@@ -17,6 +17,7 @@ feature('kernel:url', 'git@github.com:bonafide-osdev/kernel.git#52d46d1786b99f9e
 feature('lconsole:url', 'git@github.com:bonafide-osdev/lconsole.git#059e3f92551fdfe69978c44cdcc3aa8c0821d162')
 feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#51281d5f0cda8abd33aa01381d7c724d9d2c7001')
 feature('libc++:url', 'git@github.com:bonafide-osdev/libcpp.git#6b0940e3834ee254eadf8ee1b52dda0b04744dbf')
+feature('libctest:url', 'git@github.com:bonafide-osdev/libctest.git#5ea11b7616cfb76d00e418f65fd78c51e6c02f0b')
 feature('libd:url', 'git@github.com:bonafide-osdev/libd.git#ffda3238b74c6d67d290e87cd39c749bf3ae852f')
 feature('lock:url', 'git@github.com:bonafide-osdev/lock.git#3dfc4e2d2ff84ba02cb48304349e021cc4f210f5')
 feature('ne2k:url', 'git@github.com:bonafide-osdev/ne2k.git#04fee799d566a087b7a66ea6712f10bda934b303')
