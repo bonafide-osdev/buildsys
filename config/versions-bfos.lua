@@ -2,9 +2,9 @@
 
 feature('console:url', 'git@github.com:bonafide-osdev/console.git#ecb3fe9e37179f5f7dbeee68f224743a12291053')
 feature('floppy:url', 'git@github.com:bonafide-osdev/floppy.git#e6cf8fc7df4a157bc5b96f7cb7afc85bec0bef44')
+feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#85c3eed2ab7c789dbdd29e2b02a33f1dbb5d79b6')
 feature('idle:url', 'git@github.com:bonafide-osdev/idle.git#1999e0f856baac4f9c3335284c4a8254fa91a620')
 feature('kernel:url', 'git@github.com:bonafide-osdev/kernel.git#efbe166a7fa2ace6269bc0ad1625c709e17815a7')
 feature('keyb:url', 'git@github.com:bonafide-osdev/keyb.git#49cb4e0d0350a8688f5750b9af2c273f978a9320')
-feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#0a27356476b31b25c628935b3eded04eb8dbd8a3')
-feature('vfs:url', 'git@github.com:bonafide-osdev/vfs.git#162bbc4cbbca5db8e11fb25541f3cbd56b931de2')
+feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#9ecc18fe62c9ea9f9074b78171fe71e01e89153a')
 feature('video:url', 'git@github.com:bonafide-osdev/video.git#a59e00e85adaf52a4d5021d58225ed0f9c50f915')
