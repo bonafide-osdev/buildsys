@@ -26,6 +26,7 @@ local modules = {
     { package = 'empty',   bins = { 'empty' } },
     { package = 'net',     bins = { 'net' } },
     { package = 'libctest',bins = { 'libctest' } },
+    { package = 'ramdisk', bins = { 'ramdisk' } },
 }
 
 depend('kernel')

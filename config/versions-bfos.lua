@@ -24,6 +24,7 @@ feature('lock:url', 'git@github.com:bonafide-osdev/lock.git#3dfc4e2d2ff84ba02cb4
 feature('ne2k:url', 'git@github.com:bonafide-osdev/ne2k.git#04fee799d566a087b7a66ea6712f10bda934b303')
 feature('net:url', 'git@github.com:bonafide-osdev/net.git#f91fd7be88fd508aab226d4b633fda4d6f5d2207')
 feature('pci:url', 'git@github.com:bonafide-osdev/pci.git#888b1d1ce1f4965b7c0892730e710d8cb7d246af')
+feature('ramdisk:url', 'git@github.com:bonafide-osdev/ramdisk.git#a874b384d6cc1d2726d2e576ff92044da54cc48d')
 feature('serial:url', 'git@github.com:bonafide-osdev/serial.git#a1ff47207bd3c1de111738c40b8b1699854eb3fa')
 feature('vfs:url', 'git@github.com:bonafide-osdev/vfs.git#01e0345f4d8642704eb237b383780451b94ce688')
 feature('video:url', 'git@github.com:bonafide-osdev/video.git#dac76428817a1c08b2980549b0d77a45295f47ca')
