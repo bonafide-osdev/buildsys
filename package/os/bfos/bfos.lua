@@ -6,6 +6,7 @@ The programs started at boot, in the order GRUB loads them as modules
 /boot/<name>.bin by its package.
 ]]
 local modules = {
+    { package = 'auth',    bins = { 'auth' } },
     { package = 'idle',    bins = { 'idle' } },
     { package = 'console', bins = { 'console' } },
     { package = 'lock',    bins = { 'lock' } },
