@@ -31,9 +31,8 @@ local modules = {
 depend('kernel')
 -- The kernel debugger is built and put on the disk, but not loaded (svn's KDEBUG=1 did that)
 depend('kdebug')
--- The D test is built and put on the disk, but not loaded (svn r232 left it out of
--- user/Makefile: "not many people have gdc")
-depend('d_test')
+-- The D test is not built: since svn r238 it imports phobos modules that don't
+-- exist yet ("phobos is broken don't even bother"). svn never built it either.
 for _, m in ipairs(modules) do
     depend(m.package)
 end
