@@ -1,6 +1,6 @@
 -- Component sources: feature('<package>:url', '<repository>#<commit>')
 
-feature('auth:url', 'git@github.com:bonafide-osdev/auth.git#f698fcb79d5f93b40392c293e1ffab5b8181c6bc')
+feature('auth:url', 'git@github.com:bonafide-osdev/auth.git#399fd3faae9dbb70ab5e402f01ce64d7edb0705f')
 feature('c++test:url', 'git@github.com:bonafide-osdev/cpptest.git#c110809d058a3e32bd00f66cd8b9bfbc44d93f44')
 feature('console:url', 'git@github.com:bonafide-osdev/console.git#94c5f64d4db915bff7f3f8e164c5856ccf9db0b6')
 feature('floppy:url', 'git@github.com:bonafide-osdev/floppy.git#d0240f6002a869b5f777f7d03024b2e5e36e5634')
