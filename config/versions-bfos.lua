@@ -2,7 +2,7 @@
 
 feature('IPv4:url', 'git@github.com:bonafide-osdev/IPv4.git#54316f4f0ce6ce41aae5674dd9e5fea5b233a4a7')
 feature('UDP:url', 'git@github.com:bonafide-osdev/UDP.git#686bb8f76248c3fd8d6e27c16e271f3a70bef58a')
-feature('auth:url', 'git@github.com:bonafide-osdev/auth.git#ac8ef25ad49e60b64cb0ca2fbde04a2c9cd05006')
+feature('auth:url', 'git@github.com:bonafide-osdev/auth.git#dd7fc89de9f2196f5d7e6b41fb5b614820e20eb1')
 feature('beep:url', 'git@github.com:bonafide-osdev/beep.git#73b299dc3274c855034881fd3a626733ea03aa19')
 feature('console:url', 'git@github.com:bonafide-osdev/console.git#d4434145550517de6a616d884e01428c1a43a08b')
 feature('crash:url', 'git@github.com:bonafide-osdev/crash.git#8b724d0784ec9dc496b5b689ea6750d6570d2eb9')
@@ -17,7 +17,7 @@ feature('idle:url', 'git@github.com:bonafide-osdev/idle.git#bdf995b6ab9bda7eb05d
 feature('kdebug:url', 'git@github.com:bonafide-osdev/kdebug.git#9868f48a4dcd713a5b00706a2ae859a6f814bfd6')
 feature('kernel:url', 'git@github.com:bonafide-osdev/kernel.git#e114325a112f8ad7c0bffb696a7f4797256769f5')
 feature('lconsole:url', 'git@github.com:bonafide-osdev/lconsole.git#45361ebf9b76de8d1ab20a47e917bfbe453ab7d4')
-feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#7a3860de3a569040d32dc020b84ba956d639ddba')
+feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#188a242c5b67c2e544b4a8bf407cb6ebe3c4e1e5')
 feature('libc++:url', 'git@github.com:bonafide-osdev/libcpp.git#6b0940e3834ee254eadf8ee1b52dda0b04744dbf')
 feature('libd:url', 'git@github.com:bonafide-osdev/libd.git#62e903ce082885a675bdf3806670774f25b4474d')
 feature('libthing:url', 'git@github.com:bonafide-osdev/libthing.git#89c71a91e0a05cefe9acc3e442623559e28fb3fa')
