@@ -9,7 +9,7 @@ feature('keyb:url', 'git@github.com:bonafide-osdev/keyb.git#31ea71500b3e71c739f9
 feature('keyb-echo:url', 'git@github.com:bonafide-osdev/keyb-echo.git#e0542991678aa97994236f8f0221fa5253ac17c0')
 feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#15ae9bdb10f91959303b67fe833074cbe1296d2e')
 feature('lock:url', 'git@github.com:bonafide-osdev/lock.git#3dfc4e2d2ff84ba02cb48304349e021cc4f210f5')
-feature('ne2k:url', 'git@github.com:bonafide-osdev/ne2k.git#584710c904da569adb59c50613bd8b195552432b')
+feature('ne2k:url', 'git@github.com:bonafide-osdev/ne2k.git#f047a2ac5ac7fc7e4e1ccd33e42a5cf36ca3b701')
 feature('serial:url', 'git@github.com:bonafide-osdev/serial.git#dd3b2e01855313e0bc1252d2d131fd48c406efc4')
 feature('vfs:url', 'git@github.com:bonafide-osdev/vfs.git#687426d879ad3fb05fa135cb71e17ddd7df0548d')
 feature('video:url', 'git@github.com:bonafide-osdev/video.git#42901ffc9ae925da73dda888b8f7d7c7dac6ff0d')
