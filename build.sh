@@ -1,0 +1,138 @@
+#!/bin/bash
+#
+# Build BFOS with buildsyspp inside the build container.
+#
+#   ./build.sh [target] [buildsyspp options...] [-- feature=value...]
+#   ./build.sh --shell        open a shell in the build container
+#   ./build.sh --run CMD...   run a command in the build container
+#   ./build.sh --image        build the container if needed and print its name
+#
+# target defaults to bfos-x86 (targets/bfos-x86.lua).
+#
+# Environment:
+#   BFOS_REPOS  directory holding local clones of the component repositories
+#               (one directory per repository, named like the repository).
+#               When set, or when ../new exists, components are fetched from
+#               there instead of github.com. Set it to "none" to
+#               always fetch from the server.
+set -euo pipefail
+
+TOP=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+cd "${TOP}"
+
+# shellcheck source=config/buildsyspp.version
+. config/buildsyspp.version
+
+die() {
+	echo "build.sh: $*" >&2
+	exit 1
+}
+
+# --- Build container -------------------------------------------------------
+compgen -G "docker/toolchains/*.tar.xz" > /dev/null ||
+	die "no toolchain in docker/toolchains/ (build toolchain/i686-elf.config with crosstool-ng and copy toolchain-i686-elf.tar.xz here)"
+
+image_id() {
+	# Tag the image by the content of its build context, so a change to the
+	# Dockerfile or the toolchain gives a new image.
+	(cd docker && find . -type f ! -name .gitignore -print0 | sort -z |
+		xargs -0 sha256sum | sha256sum | cut -c1-16)
+}
+IMAGE="bfos-build:$(image_id)"
+if ! docker image inspect "${IMAGE}" > /dev/null 2>&1; then
+	echo "build.sh: building container ${IMAGE}"
+	docker build -t "${IMAGE}" docker
+fi
+if [ "${1:-}" = "--image" ]; then
+	echo "${IMAGE}"
+	exit
+fi
+
+# --- buildsyspp ------------------------------------------------------------
+BSPP="${TOP}/tools/buildsyspp"
+if [ ! -d "${BSPP}/.git" ]; then
+	mkdir -p tools
+	git clone -q "${BUILDSYSPP_URL}" "${BSPP}"
+fi
+if [ "$(git -C "${BSPP}" rev-parse HEAD)" != "${BUILDSYSPP_COMMIT}" ]; then
+	git -C "${BSPP}" cat-file -e "${BUILDSYSPP_COMMIT}^{commit}" 2> /dev/null ||
+		git -C "${BSPP}" fetch -q origin
+	git -C "${BSPP}" checkout -q --detach "${BUILDSYSPP_COMMIT}"
+fi
+
+# --- Run -------------------------------------------------------------------
+REPOS=${BFOS_REPOS:-}
+if [ -z "${REPOS}" ] && [ -d "${TOP}/../new" ]; then
+	REPOS="${TOP}/../new"
+fi
+[ "${REPOS}" = "none" ] && REPOS=
+
+DOCKER_ARGS=(
+	--rm --init
+	-e BUILD_UID="$(id -u)" -e BUILD_GID="$(id -g)"
+	-e HOME=/tmp/home
+	-v "${TOP}:${TOP}" -w "${TOP}"
+)
+[ -t 0 ] && DOCKER_ARGS+=(-it)
+if [ -n "${REPOS}" ]; then
+	DOCKER_ARGS+=(-v "$(cd "${REPOS}" && pwd):/repos:ro")
+fi
+if [ -d "${HOME}/.ssh" ]; then
+	DOCKER_ARGS+=(-v "${HOME}/.ssh:/tmp/home/.ssh:ro")
+fi
+if [ -n "${SSH_AUTH_SOCK:-}" ]; then
+	DOCKER_ARGS+=(-v "${SSH_AUTH_SOCK}:/tmp/ssh-agent" -e SSH_AUTH_SOCK=/tmp/ssh-agent)
+fi
+
+in_container() {
+	docker run "${DOCKER_ARGS[@]}" "${IMAGE}" "$@"
+}
+
+case "${1:-}" in
+--shell)
+	in_container /bin/bash
+	exit
+	;;
+--run)
+	shift
+	in_container "$@"
+	exit
+	;;
+esac
+
+TARGET=bfos-x86
+if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then
+	TARGET=$1
+	shift
+fi
+[ -f "targets/${TARGET}.lua" ] || die "unknown target ${TARGET}"
+
+# Pass buildsyspp options through, and add our features after any "--".
+OPTS=()
+FEATURES=()
+seen_dashdash=0
+for a in "$@"; do
+	if [ "${seen_dashdash}" = 1 ]; then
+		FEATURES+=("$a")
+	elif [ "$a" = "--" ]; then
+		seen_dashdash=1
+	else
+		OPTS+=("$a")
+	fi
+done
+[ -n "${REPOS}" ] && FEATURES+=("local-repos=/repos")
+FEATURES+=("job-limit=$(nproc)")
+
+# The script runs in the container, so its variables are expanded there.
+# shellcheck disable=SC2016
+in_container /bin/bash -ec '
+	commit=$1
+	shift
+	bspp=tools/buildsyspp
+	if [ ! -x "$bspp/buildsys" ] || [ "$(cat "$bspp/.built" 2>/dev/null)" != "$commit" ]; then
+		make -C "$bspp" clean > /dev/null 2>&1 || true
+		make -C "$bspp" -j"$(nproc)" buildsys
+		echo "$commit" > "$bspp/.built"
+	fi
+	exec "$bspp/buildsys" "$@"
+' build "${BUILDSYSPP_COMMIT}" "targets/${TARGET}.lua" "${OPTS[@]}" -- "${FEATURES[@]}"

@@ -1,0 +1,103 @@
+# Common rules for BFOS components, included by each component's Makefile
+# as $(BUILD_HELPERS)/Makefile.common.
+#
+# A component sets some of:
+#   C_CODE, ASM_CODE     sources
+#   BIN_NAME             builds $(BIN_NAME).bin / .elf with its own link.ld
+#   LIB_NAME             builds $(LIB_NAME).a
+#   INSTALL_BINS         files installed to /boot
+#   INSTALL_LIBS         files installed to the staging lib directory
+#   INSTALL_HEADERS      files installed to the staging include directory
+#   CLEAN                extra files removed by "make clean"
+
+GCC = $(GPREFIX)gcc
+GPP = $(GPREFIX)g++
+LD = $(GPREFIX)ld
+AR = $(GPREFIX)ar
+RANLIB = $(GPREFIX)ranlib
+OBJCOPY = $(GPREFIX)objcopy
+NASM ?= nasm
+
+C_OBJS = $(C_CODE:.c=.o)
+ASM_OBJS = $(ASM_CODE:.s=.o)
+OBJECTS = $(C_OBJS) $(ASM_OBJS)
+
+ifeq ($(V),1)
+Q =
+else
+Q = @
+endif
+
+WARN_CFLAGS = -Werror -Wall -Wextra -Wshadow -Wpointer-arith -Wwrite-strings \
+	-Wstrict-prototypes -Wmissing-prototypes -Wundef -Wformat=2 -Wvla
+
+SOME_CFLAGS = $(WARN_CFLAGS) -std=gnu99 -O2 -g \
+	-ffreestanding -nostdinc -nostdlib -fno-builtin \
+	-fno-pic -fno-stack-protector -fomit-frame-pointer -fno-leading-underscore \
+	-fno-asynchronous-unwind-tables -fno-unwind-tables
+
+ifeq ($(DEBUG_SCREEN),1)
+SOME_CFLAGS += -DOUT_SCREEN
+endif
+
+ifeq ($(DEBUG_BOCHS),1)
+SOME_CFLAGS += -DOUT_BOCHS
+endif
+
+ifeq ($(DEBUG),1)
+SOME_CFLAGS += -DDEBUG
+endif
+
+CFLAGS += $(SOME_CFLAGS)
+
+ALL_OBJS = $(OBJECTS)
+
+# Track header (and %include) dependencies: buildsyspp reuses a package's
+# work directory, so without these an object can outlive a header change.
+DEPS = $(OBJECTS:.o=.d)
+-include $(DEPS)
+
+%.o : %.s
+	@echo Assembling $(<)...
+	$(Q)$(NASM) $(<) -o $(@) -MD $(@:.o=.d) -MP -w+orphan-labels -w+macro-params -Werror -f elf32 -g -O0
+
+%.o : %.c
+	@echo Compiling $(<)...
+	$(Q)$(GCC) -c $(<) -o $(@) -MMD -MP $(CFLAGS)
+
+install: all
+	@mkdir -p $(DESTDIR)/boot
+	$(Q)for i in $(INSTALL_BINS); do \
+		cp $$i $(DESTDIR)/boot/; \
+	done
+
+install-dev: all
+	@mkdir -p $(DESTDIR)/include
+	$(Q)for i in $(INSTALL_HEADERS); do \
+		cp $$i $(DESTDIR)/include/; \
+	done
+	@mkdir -p $(DESTDIR)/lib
+	$(Q)for i in $(INSTALL_LIBS); do \
+		cp $$i $(DESTDIR)/lib/; \
+	done
+
+$(BIN_NAME).elf: $(ALL_OBJS)
+	@echo Linking $(@) for debugging...
+	$(Q)$(LD) --oformat elf32-i386 --no-warn-rwx-segments -o $(@) -T link.ld -Map $(@).map $(OBJECTS)
+
+# The flat image is cut from the ELF so the two always have the same layout
+# (linking each separately lets ld merge strings differently) and the ELF's
+# symbols can be used to debug what boots.
+$(BIN_NAME).bin: $(BIN_NAME).elf
+	@echo Making $(@)...
+	$(Q)$(OBJCOPY) -O binary $(<) $(@)
+
+$(LIB_NAME).a: $(ALL_OBJS)
+	$(Q)rm -f $(@)
+	$(Q)$(AR) rc $(@) $(OBJECTS)
+	$(Q)$(RANLIB) $(@)
+
+clean:
+	$(Q)rm -f $(OBJECTS) $(DEPS) $(CLEAN) $(INSTALL_BINS) $(addsuffix .map,$(INSTALL_BINS))
+
+.PHONY: all install install-dev clean

@@ -1,0 +1,52 @@
+require 'helpers/buildsys'
+require 'helpers/fetch'
+
+depend('bfos/build-helpers', 'host')
+
+bfos = {}
+
+-- Features that turn into make variables (set to 1 or 0).
+local feature_map = {
+    { feature = 'verbose',      make_opt = 'V' },
+    { feature = 'debug',        make_opt = 'DEBUG' },
+    { feature = 'debug-screen', make_opt = 'DEBUG_SCREEN' },
+    { feature = 'bochs-e9',     make_opt = 'DEBUG_BOCHS' },
+}
+
+--[[
+Build and install a BFOS component (kernel, library or program) from its
+repository. Its Makefile must include $(BUILD_HELPERS)/Makefile.common, which
+provides the all, install and install-dev targets.
+]]
+function bfos.component()
+    local bd = builddir()
+    local src = fetch_component(bd)
+
+    local common = {
+        'BUILD_HELPERS=' .. bd.staging .. '/build/',
+        'GPREFIX=' .. feature('cross-prefix'),
+        'STAGING=' .. bd.staging,
+    }
+
+    local build = {
+        '-j' .. feature('job-limit'),
+        '-l' .. feature('load-limit'),
+    }
+    for _, v in ipairs(common) do
+        table.insert(build, v)
+    end
+    for _, fm in ipairs(feature_map) do
+        local value = (feature(fm.feature) == 'yes') and '1' or '0'
+        table.insert(build, fm.make_opt .. '=' .. value)
+    end
+    bd:make(src, build)
+
+    local install = { 'install', 'DESTDIR=' .. bd.new_install }
+    local install_dev = { 'install-dev', 'DESTDIR=' .. bd.new_staging }
+    for _, v in ipairs(common) do
+        table.insert(install, v)
+        table.insert(install_dev, v)
+    end
+    bd:make(src, install)
+    bd:make(src, install_dev)
+end

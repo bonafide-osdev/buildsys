@@ -1,0 +1,3 @@
+# The buildsyspp revision this tree is built with (read by build.sh).
+BUILDSYSPP_URL=https://github.com/alliedtelesis/buildsyspp.git
+BUILDSYSPP_COMMIT=3bcaaedd8ab5a70da3a7d858697e339e82682893
