@@ -19,6 +19,7 @@ local modules = {
     { package = 'pci',     bins = { 'pci' } },
     { package = 'serial',  bins = { 'serial' } },
     { package = 'ramdisk', bins = { 'ramdisk' } },
+    { package = 'beep',    bins = { 'beep' } },
     { package = 'ext2',    bins = { 'ext2' } },
     { package = 'fat',     bins = { 'fat' } },
     { package = 'IPv4',    bins = { 'ipv4' } },
