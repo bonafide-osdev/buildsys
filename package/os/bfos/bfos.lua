@@ -13,11 +13,11 @@ local modules = {
     { package = 'video',   bins = { 'video' } },
     { package = 'ide',     bins = { 'ide' } },
     { package = 'vfs',     bins = { 'vfs' } },
-    { package = 'ne2k',    bins = { 'ne2k' } },
     { package = 'lock',    bins = { 'lock' } },
     { package = 'keyb-echo',bins = { 'keyb-echo' } },
-    { package = 'serial',  bins = { 'serial' } },
     { package = 'c++test', bins = { 'cpptest' } },
+    { package = 'ne2k',    bins = { 'ne2k' } },
+    { package = 'serial',  bins = { 'serial' } },
 }
 
 depend('kernel')
