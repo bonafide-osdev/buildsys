@@ -1,7 +1,7 @@
 -- Component sources: feature('<package>:url', '<repository>#<commit>')
 
-feature('IPv4:url', 'git@github.com:bonafide-osdev/IPv4.git#d0bb1f570e23a9c34896471774fe71e4c2c521f8')
-feature('UDP:url', 'git@github.com:bonafide-osdev/UDP.git#fb3390e23196821168cfe6747d098511b19097a3')
+feature('IPv4:url', 'git@github.com:bonafide-osdev/IPv4.git#45c06786c52dbfc6babc2e74de525a56512f6db6')
+feature('UDP:url', 'git@github.com:bonafide-osdev/UDP.git#065108d4df844cd78014d81f313a0729173dd5f6')
 feature('auth:url', 'git@github.com:bonafide-osdev/auth.git#59b36b99bd81be92b84b3d26bfacb45796b4d823')
 feature('c++test:url', 'git@github.com:bonafide-osdev/cpptest.git#059de1c3113d0e76b93873cd9cebb2cb6b581096')
 feature('console:url', 'git@github.com:bonafide-osdev/console.git#fe4f0f6bcad628a1bfd75f77e1020e3982f29a77')
@@ -10,7 +10,7 @@ feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#40b3dca12cc4289462da8e
 feature('idle:url', 'git@github.com:bonafide-osdev/idle.git#08f3d16ba41e3eec7b20fdbb1651f9bf4690cb64')
 feature('kernel:url', 'git@github.com:bonafide-osdev/kernel.git#5f994fbd9123b432bc538ec1c407124c836d7c5d')
 feature('keyb:url', 'git@github.com:bonafide-osdev/keyb.git#64180ab38832dec51186ab1fe5a05afe726dcfc5')
-feature('keyb-echo:url', 'git@github.com:bonafide-osdev/keyb-echo.git#1f6c83293d45b355f0b5a5cd5cfd624bac58df4b')
+feature('keyb-echo:url', 'git@github.com:bonafide-osdev/keyb-echo.git#2b3f11d81e6a028ba3d416a03a9d0d3f160c6a95')
 feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#69ef2832d6182a316eb7a777fadf84c996fedbf5')
 feature('libc++:url', 'git@github.com:bonafide-osdev/libcpp.git#11e9f0851fe70e3ca59e1242923a2c8a086ec7e3')
 feature('lock:url', 'git@github.com:bonafide-osdev/lock.git#3dfc4e2d2ff84ba02cb48304349e021cc4f210f5')
