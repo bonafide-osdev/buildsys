@@ -17,11 +17,11 @@ local modules = {
     { package = 'lconsole',bins = { 'lconsole' } },
     { package = 'pci',     bins = { 'pci' } },
     { package = 'serial',  bins = { 'serial' } },
+    { package = 'ramdisk', bins = { 'ramdisk' } },
     { package = 'ext2',    bins = { 'ext2' } },
     { package = 'IPv4',    bins = { 'ipv4' } },
     { package = 'UDP',     bins = { 'udp' } },
     { package = 'empty',   bins = { 'empty' } },
-    { package = 'ramdisk', bins = { 'ramdisk' } },
 }
 
 depend('kernel')
