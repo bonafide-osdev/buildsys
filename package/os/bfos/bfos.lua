@@ -15,12 +15,12 @@ local modules = {
     { package = 'ide',     bins = { 'ide' } },
     { package = 'keyb',    bins = { 'keyb' } },
     { package = 'ne2k',    bins = { 'ne2k' } },
-    { package = 'pci',     bins = { 'pci' } },
     { package = 'keyb-echo',bins = { 'keyb-echo' } },
     { package = 'c++test', bins = { 'cpptest' } },
     { package = 'IPv4',    bins = { 'ipv4' } },
     { package = 'UDP',     bins = { 'udp' } },
     { package = 'console', bins = { 'console' } },
+    { package = 'pci',     bins = { 'pci' } },
     { package = 'vfs',     bins = { 'vfs' } },
 }
 
