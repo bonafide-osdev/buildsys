@@ -28,4 +28,4 @@ feature('net:url', 'git@github.com:bonafide-osdev/net.git#f91fd7be88fd508aab226d
 feature('pci:url', 'git@github.com:bonafide-osdev/pci.git#426eb7f43428f7d02afbfb0edc518ce901dc41ae')
 feature('ramdisk:url', 'git@github.com:bonafide-osdev/ramdisk.git#3c792360b053a440bca7222caa66259534cc0c83')
 feature('serial:url', 'git@github.com:bonafide-osdev/serial.git#c230e78aa16885f0b0506b5bb28022cd43a4b469')
-feature('vfs:url', 'git@github.com:bonafide-osdev/vfs.git#5cb0fb5c485da21fe7f433f4559c109a4ec4e006')
+feature('vfs:url', 'git@github.com:bonafide-osdev/vfs.git#e0b2c1a0c6632f0aa821ab56dba7df29e4c5d4c4')
