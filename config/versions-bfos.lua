@@ -2,7 +2,7 @@
 
 feature('IPv4:url', 'git@github.com:bonafide-osdev/IPv4.git#39848f0a1f9a6b38868f378674f5c4175a59ac20')
 feature('UDP:url', 'git@github.com:bonafide-osdev/UDP.git#f63ef4876f35f1b1c0fdcbb3ae1de1ad2a086d4c')
-feature('auth:url', 'git@github.com:bonafide-osdev/auth.git#b532240fe1946895afebdbac37b94dae124ff419')
+feature('auth:url', 'git@github.com:bonafide-osdev/auth.git#59b36b99bd81be92b84b3d26bfacb45796b4d823')
 feature('c++test:url', 'git@github.com:bonafide-osdev/cpptest.git#cf81fcfa7732a24050ce2c4a5becc7c04d6ffe70')
 feature('console:url', 'git@github.com:bonafide-osdev/console.git#fe4f0f6bcad628a1bfd75f77e1020e3982f29a77')
 feature('floppy:url', 'git@github.com:bonafide-osdev/floppy.git#d0240f6002a869b5f777f7d03024b2e5e36e5634')
@@ -17,5 +17,5 @@ feature('lock:url', 'git@github.com:bonafide-osdev/lock.git#3dfc4e2d2ff84ba02cb4
 feature('ne2k:url', 'git@github.com:bonafide-osdev/ne2k.git#25359396cf564f7b17a6f4ee6f62699ac9c9c412')
 feature('pci:url', 'git@github.com:bonafide-osdev/pci.git#886785df2493432e6b5862726430decd48f25a77')
 feature('serial:url', 'git@github.com:bonafide-osdev/serial.git#9d0585e7fbce0b3638a2d37be38a2081e3fb6927')
-feature('vfs:url', 'git@github.com:bonafide-osdev/vfs.git#7a6c18671e5735d3ffe8c02192eb61556e5dbed5')
+feature('vfs:url', 'git@github.com:bonafide-osdev/vfs.git#509a1246c4ce91f82ff8f1cd6ace7a190087fb27')
 feature('video:url', 'git@github.com:bonafide-osdev/video.git#7dbc0370e2c5729745b75a3358dd19d8aec047af')
