@@ -8,8 +8,8 @@ The programs started at boot, in the order GRUB loads them as modules
 local modules = {
     { package = 'auth',    bins = { 'auth' } },
     { package = 'idle',    bins = { 'idle' } },
-    { package = 'console', bins = { 'console' } },
     { package = 'lock',    bins = { 'lock' } },
+    { package = 'console', bins = { 'console' } },
     { package = 'vfs',     bins = { 'vfs' } },
     { package = 'video',   bins = { 'video' } },
     { package = 'pci',     bins = { 'pci' } },
@@ -17,11 +17,12 @@ local modules = {
     { package = 'floppy',  bins = { 'floppy' } },
     { package = 'ide',     bins = { 'ide' } },
     { package = 'keyb',    bins = { 'keyb' } },
+    { package = 'ne2k',    bins = { 'ne2k' } },
     { package = 'keyb-echo',bins = { 'keyb-echo' } },
     { package = 'c++test', bins = { 'cpptest' } },
-    { package = 'ne2k',    bins = { 'ne2k' } },
     { package = 'IPv4',    bins = { 'ipv4' } },
     { package = 'UDP',     bins = { 'udp' } },
+    { package = 'dma',     bins = { 'dma' } },
 }
 
 depend('kernel')
