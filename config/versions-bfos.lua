@@ -1,5 +1,6 @@
 -- Component sources: feature('<package>:url', '<repository>#<commit>')
 
+feature('IPv4:url', 'git@github.com:bonafide-osdev/IPv4.git#8f3534a569a5254ca0139c1e704fdfdb92292cb7')
 feature('auth:url', 'git@github.com:bonafide-osdev/auth.git#399fd3faae9dbb70ab5e402f01ce64d7edb0705f')
 feature('c++test:url', 'git@github.com:bonafide-osdev/cpptest.git#c110809d058a3e32bd00f66cd8b9bfbc44d93f44')
 feature('console:url', 'git@github.com:bonafide-osdev/console.git#7f541c4c84627f750c428c5937d62df438d2ee9b')

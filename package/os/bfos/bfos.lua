@@ -20,6 +20,7 @@ local modules = {
     { package = 'keyb-echo',bins = { 'keyb-echo' } },
     { package = 'c++test', bins = { 'cpptest' } },
     { package = 'ne2k',    bins = { 'ne2k' } },
+    { package = 'IPv4',    bins = { 'ipv4' } },
 }
 
 depend('kernel')
