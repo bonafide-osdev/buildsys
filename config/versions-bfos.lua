@@ -15,7 +15,7 @@ feature('kdebug:url', 'git@github.com:bonafide-osdev/kdebug.git#9868f48a4dcd713a
 feature('kernel:url', 'git@github.com:bonafide-osdev/kernel.git#df32926c36a4322db2828cc83a0a6c61c691cafe')
 feature('keyb:url', 'git@github.com:bonafide-osdev/keyb.git#d1b68193160fe2ba2515e5007126f0dd8b164588')
 feature('keyb-echo:url', 'git@github.com:bonafide-osdev/keyb-echo.git#78dcb3a70c82e4eba65c9df74786efa095c6ab66')
-feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#a1eb6b2d5fa614d484226101611e7898862f10b7')
+feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#54de5fb286127aa9b19da7cb31de09516df8c5d8')
 feature('libc++:url', 'git@github.com:bonafide-osdev/libcpp.git#67d746ef1f88961b4043c7cd5d0ca516ee2a68f0')
 feature('lock:url', 'git@github.com:bonafide-osdev/lock.git#3dfc4e2d2ff84ba02cb48304349e021cc4f210f5')
 feature('ne2k:url', 'git@github.com:bonafide-osdev/ne2k.git#db757e4b80257accd79d638600b50b65efcb1b71')
