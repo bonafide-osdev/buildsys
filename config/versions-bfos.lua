@@ -7,4 +7,4 @@ feature('idle:url', 'git@github.com:bonafide-osdev/idle.git#1999e0f856baac4f9c33
 feature('kernel:url', 'git@github.com:bonafide-osdev/kernel.git#efbe166a7fa2ace6269bc0ad1625c709e17815a7')
 feature('keyb:url', 'git@github.com:bonafide-osdev/keyb.git#49cb4e0d0350a8688f5750b9af2c273f978a9320')
 feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#c6da3404b3d518770f06601bb531ec74bd48a1cc')
-feature('ne2k:url', 'git@github.com:bonafide-osdev/ne2k.git#eaba98eea026365e27cb8beeb93d01b5fae8070e')
+feature('ne2k:url', 'git@github.com:bonafide-osdev/ne2k.git#ad1402470bd62b21974f84e0bd50b6ff69ef660d')
