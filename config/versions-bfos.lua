@@ -11,7 +11,7 @@ feature('elfload:url', 'git@github.com:bonafide-osdev/elfload.git#b155003a5b5aae
 feature('elftest:url', 'git@github.com:bonafide-osdev/elftest.git#e94b210be20fb22ac4c577d76ab40c251ae0cf56')
 feature('empty:url', 'git@github.com:bonafide-osdev/empty.git#8c1ce74721402385734482c0de95105d862b1fea')
 feature('ext2:url', 'git@github.com:bonafide-osdev/ext2.git#efb1013954713978ff0ea74a90b46ba6c17cf242')
-feature('fat:url', 'git@github.com:bonafide-osdev/fat.git#742280bea68b1c7d0a99eff4fabba5a3fccd9284')
+feature('fat:url', 'git@github.com:bonafide-osdev/fat.git#50a678c5d590724fe200c9cce5c29882b4b0e64b')
 feature('floppy:url', 'git@github.com:bonafide-osdev/floppy.git#85b56ec28ffb2a29e9770582d436c8e8d119d1b5')
 feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#177c35845b01ac4367c77d2ba747d2d72b3eba2f')
 feature('idle:url', 'git@github.com:bonafide-osdev/idle.git#bdf995b6ab9bda7eb05dc1da128bda3f9fd69911')
