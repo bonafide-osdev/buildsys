@@ -7,18 +7,18 @@ The programs started at boot, in the order GRUB loads them as modules
 ]]
 local modules = {
     { package = 'idle',    bins = { 'idle' } },
-    { package = 'keyb',    bins = { 'keyb' } },
     { package = 'console', bins = { 'console' } },
-    { package = 'floppy',  bins = { 'floppy' } },
-    { package = 'video',   bins = { 'video' } },
-    { package = 'ide',     bins = { 'ide' } },
-    { package = 'vfs',     bins = { 'vfs' } },
     { package = 'lock',    bins = { 'lock' } },
+    { package = 'vfs',     bins = { 'vfs' } },
+    { package = 'video',   bins = { 'video' } },
+    { package = 'pci',     bins = { 'pci' } },
+    { package = 'serial',  bins = { 'serial' } },
+    { package = 'floppy',  bins = { 'floppy' } },
+    { package = 'keyb',    bins = { 'keyb' } },
+    { package = 'ide',     bins = { 'ide' } },
     { package = 'keyb-echo',bins = { 'keyb-echo' } },
     { package = 'c++test', bins = { 'cpptest' } },
     { package = 'ne2k',    bins = { 'ne2k' } },
-    { package = 'serial',  bins = { 'serial' } },
-    { package = 'pci',     bins = { 'pci' } },
 }
 
 depend('kernel')
