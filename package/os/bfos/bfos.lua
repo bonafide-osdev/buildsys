@@ -22,7 +22,9 @@ local modules = {
     { package = 'console', bins = { 'console' } },
     { package = 'pci',     bins = { 'pci' } },
     { package = 'vfs',     bins = { 'vfs' } },
-    { package = 'stupidfs',bins = { 'stupidfs' } },
+    { package = 'ext2',    bins = { 'ext2' } },
+    { package = 'dma',     bins = { 'dma' } },
+    { package = 'empty',   bins = { 'empty' } },
 }
 
 depend('kernel')
