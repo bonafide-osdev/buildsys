@@ -25,6 +25,7 @@ local modules = {
     { package = 'ext2',    bins = { 'ext2' } },
     { package = 'dma',     bins = { 'dma' } },
     { package = 'empty',   bins = { 'empty' } },
+    { package = 'net',     bins = { 'net' } },
 }
 
 depend('kernel')
