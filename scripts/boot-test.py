@@ -11,6 +11,7 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
   marker = <python regex that must appear>
   fail = <python regex that must not appear>   (may be repeated)
   seconds = <the longest to let it run>
+  disk = <MiB>  (attach a blank raw disk of that size as the primary master)
   qemu = <extra qemu arguments, split on spaces>  (may be repeated)
   settle = <how long to keep running once the marker shows up on the
             serial or debug port>  (default 2)
@@ -32,7 +33,7 @@ import time
 
 def read_config(path):
     conf = {"marker": None, "fail": [], "seconds": 10, "settle": 2,
-            "qemu": []}
+            "qemu": [], "disk": 0}
     with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.split("#", 1)[0].strip()
@@ -45,7 +46,7 @@ def read_config(path):
                 conf["fail"].append(value)
             elif key == "qemu":
                 conf["qemu"] += value.split()
-            elif key in ("seconds", "settle"):
+            elif key in ("seconds", "settle", "disk"):
                 conf[key] = int(value)
             elif key == "marker":
                 conf["marker"] = value
@@ -108,6 +109,13 @@ def main():
     vga = os.path.join(work, "vga.bin")
     mon = os.path.join(work, "monitor.sock")
 
+    extra = list(conf["qemu"])
+    if conf["disk"]:
+        disk = os.path.join(work, "disk.img")
+        with open(disk, "wb") as f:
+            f.truncate(conf["disk"] * 1024 * 1024)
+        extra += ["-drive", f"file={disk},format=raw,if=ide,index=0,media=disk"]
+
     qemu = subprocess.Popen([
         "qemu-system-i386",
         "-m", "32",
@@ -119,7 +127,7 @@ def main():
         "-global", "isa-debugcon.iobase=0xe9",
         "-monitor", "unix:" + mon + ",server,nowait",
         "-no-reboot",
-    ] + conf["qemu"])
+    ] + extra)
 
     reset = False
     deadline = time.time() + conf["seconds"]
