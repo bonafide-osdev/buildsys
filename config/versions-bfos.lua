@@ -12,7 +12,7 @@ feature('empty:url', 'git@github.com:bonafide-osdev/empty.git#8c1ce7472140238573
 feature('ext2:url', 'git@github.com:bonafide-osdev/ext2.git#efb1013954713978ff0ea74a90b46ba6c17cf242')
 feature('fat:url', 'git@github.com:bonafide-osdev/fat.git#50a678c5d590724fe200c9cce5c29882b4b0e64b')
 feature('floppy:url', 'git@github.com:bonafide-osdev/floppy.git#85b56ec28ffb2a29e9770582d436c8e8d119d1b5')
-feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#a7bd12d48a5518b6a67ea57c5f9333b03cb5c152')
+feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#814683f5558825bdff8b69c99ddd4212c6572341')
 feature('idle:url', 'git@github.com:bonafide-osdev/idle.git#bdf995b6ab9bda7eb05dc1da128bda3f9fd69911')
 feature('kdebug:url', 'git@github.com:bonafide-osdev/kdebug.git#9868f48a4dcd713a5b00706a2ae859a6f814bfd6')
 feature('kernel:url', 'git@github.com:bonafide-osdev/kernel.git#17ece546a358b9bb1d9ad890ca4a282568950958')
