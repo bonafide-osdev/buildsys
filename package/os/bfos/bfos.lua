@@ -35,6 +35,8 @@ depend('kernel')
 depend('kdebug')
 -- libthing is built as svn's user/Makefile did, though nothing links it yet
 depend('libthing')
+-- libvfs is built as svn's lib/Makefile did (svn r530), though nothing links it yet
+depend('libvfs')
 -- The D test is not built: since svn r238 it imports phobos modules that don't
 -- exist yet ("phobos is broken don't even bother"). svn never built it either.
 for _, m in ipairs(modules) do
