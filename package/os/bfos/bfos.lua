@@ -11,6 +11,7 @@ local modules = {
     { package = 'vfs',     bins = { 'vfs' } },
     { package = 'net',     bins = { 'net' } },
     { package = 'elfload', bins = { 'elfload' } },
+    { package = 'mouse',   bins = { 'mouse' } },
     { package = 'lconsole',bins = { 'lconsole' } },
     { package = 'dma',     bins = { 'dma' } },
     { package = 'floppy',  bins = { 'floppy' } },
