@@ -23,6 +23,7 @@ local modules = {
     { package = 'UDP',     bins = { 'udp' } },
     { package = 'empty',   bins = { 'empty' } },
     { package = 'idle',    bins = { 'idle' } },
+    { package = 'crash',   bins = { 'crash' } },
 }
 
 depend('kernel')
