@@ -21,6 +21,7 @@ local modules = {
     { package = 'c++test', bins = { 'cpptest' } },
     { package = 'ne2k',    bins = { 'ne2k' } },
     { package = 'IPv4',    bins = { 'ipv4' } },
+    { package = 'UDP',     bins = { 'udp' } },
 }
 
 depend('kernel')
