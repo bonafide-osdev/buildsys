@@ -11,7 +11,7 @@ feature('dma:url', 'git@github.com:bonafide-osdev/dma.git#1c0c0649bdf2987ac92266
 feature('elfload:url', 'git@github.com:bonafide-osdev/elfload.git#6804fa29b3687571dba42fef4061c775ec0a6404')
 feature('empty:url', 'git@github.com:bonafide-osdev/empty.git#8c1ce74721402385734482c0de95105d862b1fea')
 feature('ext2:url', 'git@github.com:bonafide-osdev/ext2.git#97ce680e318b21ac38c21dbee326ea32f58c5471')
-feature('fat:url', 'git@github.com:bonafide-osdev/fat.git#392c1ac122f65f3244352497c0efc5eab7d245ef')
+feature('fat:url', 'git@github.com:bonafide-osdev/fat.git#00f0e6d6cd91e5282be3c351b6b89583993eb39e')
 feature('floppy:url', 'git@github.com:bonafide-osdev/floppy.git#136fe2296f896eb4a231a55d10021e3de4cbb621')
 feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#797108f07c166f3553dd899317c6f8c451cf02b9')
 feature('idle:url', 'git@github.com:bonafide-osdev/idle.git#08f3d16ba41e3eec7b20fdbb1651f9bf4690cb64')
