@@ -8,3 +8,5 @@ feature('kernel:url', 'git@github.com:bonafide-osdev/kernel.git#efbe166a7fa2ace6
 feature('keyb:url', 'git@github.com:bonafide-osdev/keyb.git#49cb4e0d0350a8688f5750b9af2c273f978a9320')
 feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#2eead9243e9aae68afc881bb3dba0225a703b892')
 feature('ne2k:url', 'git@github.com:bonafide-osdev/ne2k.git#ad1402470bd62b21974f84e0bd50b6ff69ef660d')
+feature('test:url', 'git@github.com:bonafide-osdev/test.git#ce2f7a1f4fe7f567ab060f72a635f14972cc460f')
+feature('video:url', 'git@github.com:bonafide-osdev/video.git#a59e00e85adaf52a4d5021d58225ed0f9c50f915')
