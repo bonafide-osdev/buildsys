@@ -22,6 +22,7 @@ local modules = {
     { package = 'console', bins = { 'console' } },
     { package = 'pci',     bins = { 'pci' } },
     { package = 'vfs',     bins = { 'vfs' } },
+    { package = 'stupidfs',bins = { 'stupidfs' } },
 }
 
 depend('kernel')
