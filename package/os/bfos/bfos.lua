@@ -16,7 +16,6 @@ local modules = {
     { package = 'serial',  bins = { 'serial' } },
     { package = 'floppy',  bins = { 'floppy' } },
     { package = 'keyb',    bins = { 'keyb' } },
-    { package = 'ide',     bins = { 'ide' } },
     { package = 'keyb-echo',bins = { 'keyb-echo' } },
     { package = 'c++test', bins = { 'cpptest' } },
     { package = 'ne2k',    bins = { 'ne2k' } },
