@@ -6,11 +6,9 @@ The programs started at boot, in the order GRUB loads them as modules
 /boot/<name>.bin by its package.
 ]]
 local modules = {
-    { package = 'auth',    bins = { 'auth' } },
     { package = 'idle',    bins = { 'idle' } },
+    { package = 'auth',    bins = { 'auth' } },
     { package = 'lock',    bins = { 'lock' } },
-    { package = 'console', bins = { 'console' } },
-    { package = 'vfs',     bins = { 'vfs' } },
     { package = 'video',   bins = { 'video' } },
     { package = 'pci',     bins = { 'pci' } },
     { package = 'serial',  bins = { 'serial' } },
@@ -22,10 +20,12 @@ local modules = {
     { package = 'c++test', bins = { 'cpptest' } },
     { package = 'IPv4',    bins = { 'ipv4' } },
     { package = 'UDP',     bins = { 'udp' } },
-    { package = 'dma',     bins = { 'dma' } },
+    { package = 'console', bins = { 'console' } },
 }
 
 depend('kernel')
+-- The kernel debugger is built and put on the disk, but not loaded (svn's KDEBUG=1 did that)
+depend('kdebug')
 for _, m in ipairs(modules) do
     depend(m.package)
 end
