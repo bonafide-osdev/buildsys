@@ -22,6 +22,7 @@ local modules = {
     { package = 'IPv4',    bins = { 'ipv4' } },
     { package = 'UDP',     bins = { 'udp' } },
     { package = 'empty',   bins = { 'empty' } },
+    { package = 'idle',    bins = { 'idle' } },
 }
 
 depend('kernel')
