@@ -31,6 +31,9 @@ local modules = {
 depend('kernel')
 -- The kernel debugger is built and put on the disk, but not loaded (svn's KDEBUG=1 did that)
 depend('kdebug')
+-- The D test is built and put on the disk, but not loaded (svn r232 left it out of
+-- user/Makefile: "not many people have gdc")
+depend('d_test')
 for _, m in ipairs(modules) do
     depend(m.package)
 end

@@ -2,7 +2,7 @@
 # as $(BUILD_HELPERS)/Makefile.common.
 #
 # A component sets some of:
-#   C_CODE, ASM_CODE     sources
+#   C_CODE, ASM_CODE     sources (also CPP_CODE for C++ and D_CODE for D)
 #   BIN_NAME             builds $(BIN_NAME).bin / .elf with its own link.ld
 #   LIB_NAME             builds $(LIB_NAME).a
 #   INSTALL_BINS         files installed to /boot
@@ -12,6 +12,7 @@
 
 GCC = $(GPREFIX)gcc
 GPP = $(GPREFIX)g++
+GDC = $(GPREFIX)gdc
 LD = $(GPREFIX)ld
 AR = $(GPREFIX)ar
 RANLIB = $(GPREFIX)ranlib
@@ -21,7 +22,8 @@ NASM ?= nasm
 C_OBJS += $(C_CODE:.c=.o)
 CPP_OBJS += $(CPP_CODE:.cpp=.o)
 ASM_OBJS += $(ASM_CODE:.s=.o)
-OBJECTS += $(C_OBJS) $(ASM_OBJS) $(CPP_OBJS)
+D_OBJS += $(D_CODE:.d=.o)
+OBJECTS += $(C_OBJS) $(ASM_OBJS) $(CPP_OBJS) $(D_OBJS)
 
 ifeq ($(V),1)
 Q =
@@ -48,6 +50,15 @@ SOME_CXXFLAGS += $(WARN_CXXFLAGS) -std=gnu++17 -O2 -g \
 	-fno-asynchronous-unwind-tables -fno-unwind-tables \
 	-fno-rtti -fno-exceptions -fno-use-cxa-atexit -fno-threadsafe-statics
 
+# D has no runtime here (-fno-druntime): libd supplies the object module
+WARN_DFLAGS = -Werror -Wall -Wextra
+
+SOME_DFLAGS += $(WARN_DFLAGS) -O2 -g -fno-druntime \
+	-nostdinc -nostdlib -fno-builtin \
+	-fno-pic -fno-stack-protector -fomit-frame-pointer -fno-leading-underscore \
+	-fno-asynchronous-unwind-tables -fno-unwind-tables \
+	-fno-rtti -fno-exceptions
+
 ifeq ($(DEBUG_SCREEN),1)
 SOME_DEFS += -DOUT_SCREEN
 endif
@@ -64,25 +75,31 @@ endif
 
 CFLAGS += $(SOME_CFLAGS) $(SOME_DEFS)
 CXXFLAGS += $(SOME_CXXFLAGS) $(SOME_DEFS)
+DFLAGS += $(SOME_DFLAGS)
 
 ALL_OBJS += $(OBJECTS)
 
 # Track header (and %include) dependencies: buildsyspp reuses a package's
 # work directory, so without these an object can outlive a header change.
-DEPS = $(OBJECTS:.o=.d)
+# They go in .deps files, since a D source is already a .d.
+DEPS = $(OBJECTS:.o=.deps)
 -include $(DEPS)
 
 %.o : %.s
 	@echo Assembling $(<)...
-	$(Q)$(NASM) $(<) -o $(@) -MD $(@:.o=.d) -MP -w+orphan-labels -w+macro-params -Werror -f elf32 -g -O0
+	$(Q)$(NASM) $(<) -o $(@) -MD $(@:.o=.deps) -MP -w+orphan-labels -w+macro-params -Werror -f elf32 -g -O0
 
 %.o : %.c
 	@echo Compiling $(<)...
-	$(Q)$(GCC) -c $(<) -o $(@) -MMD -MP $(CFLAGS)
+	$(Q)$(GCC) -c $(<) -o $(@) -MMD -MP -MF $(@:.o=.deps) $(CFLAGS)
 
 %.o : %.cpp
 	@echo Compiling\(c++\) $(<)...
-	$(Q)$(GPP) -c $(<) -o $(@) -MMD -MP $(CXXFLAGS)
+	$(Q)$(GPP) -c $(<) -o $(@) -MMD -MP -MF $(@:.o=.deps) $(CXXFLAGS)
+
+%.o : %.d
+	@echo Compiling\(D\) $(<)...
+	$(Q)$(GDC) -c $(<) -o $(@) -MMD -MP -MF $(@:.o=.deps) $(DFLAGS)
 
 install: all
 	@mkdir -p $(DESTDIR)/boot
