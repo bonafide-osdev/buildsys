@@ -27,7 +27,6 @@ local modules = {
     { package = 'empty',   bins = { 'empty' } },
     { package = 'idle',    bins = { 'idle' } },
     { package = 'crash',   bins = { 'crash' } },
-    { package = 'elftest', bins = { 'elftest' } },
 }
 
 depend('kernel')
