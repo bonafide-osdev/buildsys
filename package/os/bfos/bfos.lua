@@ -6,25 +6,21 @@ The programs started at boot, in the order GRUB loads them as modules
 /boot/<name>.bin by its package.
 ]]
 local modules = {
-    { package = 'idle',    bins = { 'idle' } },
     { package = 'auth',    bins = { 'auth' } },
-    { package = 'lock',    bins = { 'lock' } },
-    { package = 'serial',  bins = { 'serial' } },
+    { package = 'console', bins = { 'console' } },
+    { package = 'vfs',     bins = { 'vfs' } },
+    { package = 'net',     bins = { 'net' } },
+    { package = 'dma',     bins = { 'dma' } },
     { package = 'floppy',  bins = { 'floppy' } },
     { package = 'ide',     bins = { 'ide' } },
     { package = 'ne2k',    bins = { 'ne2k' } },
-    { package = 'c++test', bins = { 'cpptest' } },
-    { package = 'IPv4',    bins = { 'ipv4' } },
-    { package = 'UDP',     bins = { 'udp' } },
-    { package = 'console', bins = { 'console' } },
     { package = 'lconsole',bins = { 'lconsole' } },
     { package = 'pci',     bins = { 'pci' } },
-    { package = 'vfs',     bins = { 'vfs' } },
+    { package = 'serial',  bins = { 'serial' } },
     { package = 'ext2',    bins = { 'ext2' } },
-    { package = 'dma',     bins = { 'dma' } },
+    { package = 'IPv4',    bins = { 'ipv4' } },
+    { package = 'UDP',     bins = { 'udp' } },
     { package = 'empty',   bins = { 'empty' } },
-    { package = 'net',     bins = { 'net' } },
-    { package = 'libctest',bins = { 'libctest' } },
     { package = 'ramdisk', bins = { 'ramdisk' } },
 }
 
