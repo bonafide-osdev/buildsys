@@ -1,7 +1,7 @@
 -- Component sources: feature('<package>:url', '<repository>#<commit>')
 
 feature('console:url', 'git@github.com:bonafide-osdev/console.git#ecb3fe9e37179f5f7dbeee68f224743a12291053')
-feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#d383efed129df2956182f24822b024ef30a4c5a1')
+feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#272da7d1ed7a49a9d1d2632a22923712ed0b898f')
 feature('idle:url', 'git@github.com:bonafide-osdev/idle.git#1999e0f856baac4f9c3335284c4a8254fa91a620')
 feature('kernel:url', 'git@github.com:bonafide-osdev/kernel.git#9f000c29a6e5766cc921f7fed0c5b53dc2761504')
 feature('keyb:url', 'git@github.com:bonafide-osdev/keyb.git#49cb4e0d0350a8688f5750b9af2c273f978a9320')
