@@ -16,7 +16,7 @@ feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#8dfc35e0a94b9aa4dc34ac
 feature('libc++:url', 'git@github.com:bonafide-osdev/libcpp.git#67d746ef1f88961b4043c7cd5d0ca516ee2a68f0')
 feature('lock:url', 'git@github.com:bonafide-osdev/lock.git#3dfc4e2d2ff84ba02cb48304349e021cc4f210f5')
 feature('ne2k:url', 'git@github.com:bonafide-osdev/ne2k.git#f3c078f327901fae924f7ac51699236fa43bf10e')
-feature('pci:url', 'git@github.com:bonafide-osdev/pci.git#8a86bb3b28dfd85eb5de93a5f46344d5c966927e')
+feature('pci:url', 'git@github.com:bonafide-osdev/pci.git#64ddd40b84de34471a4d55ca6fbc8a64b1834429')
 feature('serial:url', 'git@github.com:bonafide-osdev/serial.git#67d9affcaabb41ee0474e30293db88ff25ccb5b0')
 feature('stupidfs:url', 'git@github.com:bonafide-osdev/stupidfs.git#f6c05878f02213142d38c1e714141a6b223f3217')
 feature('vfs:url', 'git@github.com:bonafide-osdev/vfs.git#90644b8be9161be1229559497288bfd34cffd48a')
