@@ -8,7 +8,7 @@ feature('console:url', 'git@github.com:bonafide-osdev/console.git#febb2db247a1fb
 feature('d_test:url', 'git@github.com:bonafide-osdev/dtest.git#a34e66f6a2d83f1ce8050fbf1251cf5da5e67ad5')
 feature('dma:url', 'git@github.com:bonafide-osdev/dma.git#284dc9455c0183f3115983caad630c2149494201')
 feature('empty:url', 'git@github.com:bonafide-osdev/empty.git#8c1ce74721402385734482c0de95105d862b1fea')
-feature('ext2:url', 'git@github.com:bonafide-osdev/ext2.git#8b7678f39b7ac56a2bdc964f1cb2255fe845c878')
+feature('ext2:url', 'git@github.com:bonafide-osdev/ext2.git#b313fd07a8c785b2a8a52f114d0716070d934e42')
 feature('floppy:url', 'git@github.com:bonafide-osdev/floppy.git#ac774669403916478ee3f6f0c2ef1674a39eb024')
 feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#b9d8cebd3e05d76c44f52a3fa5e252da275f3e80')
 feature('idle:url', 'git@github.com:bonafide-osdev/idle.git#08f3d16ba41e3eec7b20fdbb1651f9bf4690cb64')
