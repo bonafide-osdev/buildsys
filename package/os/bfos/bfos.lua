@@ -9,8 +9,8 @@ local modules = {
     { package = 'idle',    bins = { 'idle' } },
     { package = 'keyb',    bins = { 'keyb' } },
     { package = 'console', bins = { 'console' } },
-    { package = 'shmem',   bins = { 'shmem1', 'shmem2' } },
     { package = 'ide',     bins = { 'ide' } },
+    { package = 'ne2k',    bins = { 'ne2k' } },
 }
 
 depend('kernel')
