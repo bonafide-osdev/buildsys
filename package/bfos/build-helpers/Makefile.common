@@ -19,8 +19,9 @@ OBJCOPY = $(GPREFIX)objcopy
 NASM ?= nasm
 
 C_OBJS += $(C_CODE:.c=.o)
+CPP_OBJS += $(CPP_CODE:.cpp=.o)
 ASM_OBJS += $(ASM_CODE:.s=.o)
-OBJECTS += $(C_OBJS) $(ASM_OBJS)
+OBJECTS += $(C_OBJS) $(ASM_OBJS) $(CPP_OBJS)
 
 ifeq ($(V),1)
 Q =
@@ -36,21 +37,33 @@ SOME_CFLAGS += $(WARN_CFLAGS) -std=gnu99 -O2 -g \
 	-fno-pic -fno-stack-protector -fomit-frame-pointer -fno-leading-underscore \
 	-fno-asynchronous-unwind-tables -fno-unwind-tables
 
+# C++ has no runtime support for RTTI, exceptions, __cxa_atexit or
+# thread-safe statics here
+WARN_CXXFLAGS = -Werror -Wall -Wextra -Wshadow -Wpointer-arith \
+	-Wmissing-declarations -Wundef -Wformat=2 -Wvla
+
+SOME_CXXFLAGS += $(WARN_CXXFLAGS) -std=gnu++17 -O2 -g \
+	-ffreestanding -nostdinc -nostdlib -fno-builtin \
+	-fno-pic -fno-stack-protector -fomit-frame-pointer -fno-leading-underscore \
+	-fno-asynchronous-unwind-tables -fno-unwind-tables \
+	-fno-rtti -fno-exceptions -fno-use-cxa-atexit -fno-threadsafe-statics
+
 ifeq ($(DEBUG_SCREEN),1)
-SOME_CFLAGS += -DOUT_SCREEN
+SOME_DEFS += -DOUT_SCREEN
 endif
 
 ifeq ($(DEBUG_BOCHS),1)
-SOME_CFLAGS += -DOUT_BOCHS
+SOME_DEFS += -DOUT_BOCHS
 endif
 
 ifeq ($(DEBUG),1)
-SOME_CFLAGS += -DDEBUG
+SOME_DEFS += -DDEBUG
 else
-SOME_CFLAGS += -DNDEBUG
+SOME_DEFS += -DNDEBUG
 endif
 
-CFLAGS += $(SOME_CFLAGS)
+CFLAGS += $(SOME_CFLAGS) $(SOME_DEFS)
+CXXFLAGS += $(SOME_CXXFLAGS) $(SOME_DEFS)
 
 ALL_OBJS += $(OBJECTS)
 
@@ -66,6 +79,10 @@ DEPS = $(OBJECTS:.o=.d)
 %.o : %.c
 	@echo Compiling $(<)...
 	$(Q)$(GCC) -c $(<) -o $(@) -MMD -MP $(CFLAGS)
+
+%.o : %.cpp
+	@echo Compiling\(c++\) $(<)...
+	$(Q)$(GPP) -c $(<) -o $(@) -MMD -MP $(CXXFLAGS)
 
 install: all
 	@mkdir -p $(DESTDIR)/boot

@@ -17,6 +17,7 @@ local modules = {
     { package = 'lock',    bins = { 'lock' } },
     { package = 'keyb-echo',bins = { 'keyb-echo' } },
     { package = 'serial',  bins = { 'serial' } },
+    { package = 'c++test', bins = { 'cpptest' } },
 }
 
 depend('kernel')
