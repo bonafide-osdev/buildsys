@@ -12,7 +12,7 @@ feature('idle:url', 'git@github.com:bonafide-osdev/idle.git#08f3d16ba41e3eec7b20
 feature('kernel:url', 'git@github.com:bonafide-osdev/kernel.git#12eb0e2b3c8624a5bd8bc06360178848e03c4e07')
 feature('keyb:url', 'git@github.com:bonafide-osdev/keyb.git#7d5d5d613bf2149eaa48c4f9ee31c4d2df554e81')
 feature('keyb-echo:url', 'git@github.com:bonafide-osdev/keyb-echo.git#2b3f11d81e6a028ba3d416a03a9d0d3f160c6a95')
-feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#c3bcbf4f805bf11983c2f1b53f1b20ba15401334')
+feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#61d72518c84ca314b150424053d6704b973a0e60')
 feature('libc++:url', 'git@github.com:bonafide-osdev/libcpp.git#3de9bcd0fd86c3c98d15e662da2217083725fa0f')
 feature('lock:url', 'git@github.com:bonafide-osdev/lock.git#3dfc4e2d2ff84ba02cb48304349e021cc4f210f5')
 feature('ne2k:url', 'git@github.com:bonafide-osdev/ne2k.git#4d9a0eb284e2db0990f8649d415545b9cac9d940')
