@@ -109,6 +109,11 @@ def main():
     debugcon = os.path.join(work, "debugcon.log")
     vga = os.path.join(work, "vga.bin")
     mon = os.path.join(work, "monitor.sock")
+    # A kept directory still holds the last run's logs, which would match the
+    # marker before qemu truncates them
+    for path in (serial, debugcon, vga):
+        if os.path.exists(path):
+            os.unlink(path)
 
     extra = list(conf["qemu"])
     if conf["disk"]:
