@@ -16,6 +16,7 @@ local modules = {
     { package = 'ne2k',    bins = { 'ne2k' } },
     { package = 'lock',    bins = { 'lock' } },
     { package = 'keyb-echo',bins = { 'keyb-echo' } },
+    { package = 'serial',  bins = { 'serial' } },
 }
 
 depend('kernel')
