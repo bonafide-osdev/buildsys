@@ -14,6 +14,7 @@ feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#b9d8cebd3e05d76c44f52a
 feature('idle:url', 'git@github.com:bonafide-osdev/idle.git#08f3d16ba41e3eec7b20fdbb1651f9bf4690cb64')
 feature('kdebug:url', 'git@github.com:bonafide-osdev/kdebug.git#9868f48a4dcd713a5b00706a2ae859a6f814bfd6')
 feature('kernel:url', 'git@github.com:bonafide-osdev/kernel.git#a2a47bf032b67a5abf3a8b742fa332a28740dac8')
+feature('lconsole:url', 'git@github.com:bonafide-osdev/lconsole.git#49f15e983164a03479fcc906759af3809671d04a')
 feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#819acfd95a30b71bccdf48167514f6ac12e80b97')
 feature('libc++:url', 'git@github.com:bonafide-osdev/libcpp.git#6b0940e3834ee254eadf8ee1b52dda0b04744dbf')
 feature('libctest:url', 'git@github.com:bonafide-osdev/libctest.git#5ea11b7616cfb76d00e418f65fd78c51e6c02f0b')
@@ -26,4 +27,3 @@ feature('pci:url', 'git@github.com:bonafide-osdev/pci.git#8336a3b0e5f6b14234ef28
 feature('ramdisk:url', 'git@github.com:bonafide-osdev/ramdisk.git#7160b444c5c502e03751eb69e4469b273d086b05')
 feature('serial:url', 'git@github.com:bonafide-osdev/serial.git#a1ff47207bd3c1de111738c40b8b1699854eb3fa')
 feature('vfs:url', 'git@github.com:bonafide-osdev/vfs.git#45c52d3de7a5ea444448fab877531738893eb4c5')
-feature('video:url', 'git@github.com:bonafide-osdev/video.git#c28e7d25b5e4bccde448d2fbcf404e244dd6a68c')
