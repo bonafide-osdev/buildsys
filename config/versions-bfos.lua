@@ -1,11 +1,11 @@
 -- Component sources: feature('<package>:url', '<repository>#<commit>')
 
 feature('c++test:url', 'git@github.com:bonafide-osdev/cpptest.git#c110809d058a3e32bd00f66cd8b9bfbc44d93f44')
-feature('console:url', 'git@github.com:bonafide-osdev/console.git#5c6c1c4fb59714a8c5450322f3cc24e551a97c5b')
+feature('console:url', 'git@github.com:bonafide-osdev/console.git#43dbb2b2b2757d1f4418f2a6bb3dd3e94608c92e')
 feature('floppy:url', 'git@github.com:bonafide-osdev/floppy.git#d0240f6002a869b5f777f7d03024b2e5e36e5634')
 feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#5cf4b622d8b1ff2807d75c2e11bf4a20ccf64aab')
 feature('idle:url', 'git@github.com:bonafide-osdev/idle.git#08f3d16ba41e3eec7b20fdbb1651f9bf4690cb64')
-feature('kernel:url', 'git@github.com:bonafide-osdev/kernel.git#cb37d96f101df32b60aedfc473e7eb0289692f3e')
+feature('kernel:url', 'git@github.com:bonafide-osdev/kernel.git#db5ec44d640bda1d58b3f673dfdcab78c23cde61')
 feature('keyb:url', 'git@github.com:bonafide-osdev/keyb.git#3f343dd9198009f1f86ca1ed2d86f8a2dcdf219f')
 feature('keyb-echo:url', 'git@github.com:bonafide-osdev/keyb-echo.git#e0542991678aa97994236f8f0221fa5253ac17c0')
 feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#04e5a9115d595067650e3827803b95403b01b7b1')
