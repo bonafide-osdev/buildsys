@@ -18,6 +18,7 @@ local modules = {
     { package = 'c++test', bins = { 'cpptest' } },
     { package = 'ne2k',    bins = { 'ne2k' } },
     { package = 'serial',  bins = { 'serial' } },
+    { package = 'pci',     bins = { 'pci' } },
 }
 
 depend('kernel')
