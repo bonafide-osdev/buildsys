@@ -4,7 +4,7 @@ feature('IPv4:url', 'git@github.com:bonafide-osdev/IPv4.git#801ec6eaf787c6be0064
 feature('UDP:url', 'git@github.com:bonafide-osdev/UDP.git#705bbeeccfa0df24542e0c1f9a4737e2230e79d8')
 feature('auth:url', 'git@github.com:bonafide-osdev/auth.git#e56ffc4264b3705eb3c10e32371c875e47a712cb')
 feature('c++test:url', 'git@github.com:bonafide-osdev/cpptest.git#a65826b32eef90fa48a25e3fad47c341fa227b54')
-feature('console:url', 'git@github.com:bonafide-osdev/console.git#ba21257054ef54615d81577c80b86429be219488')
+feature('console:url', 'git@github.com:bonafide-osdev/console.git#e00e2402913e4eb7a9455075db30f2438d4ff66d')
 feature('dma:url', 'git@github.com:bonafide-osdev/dma.git#6274d603ddfc604489db44a93cc545660327d9eb')
 feature('floppy:url', 'git@github.com:bonafide-osdev/floppy.git#d0240f6002a869b5f777f7d03024b2e5e36e5634')
 feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#deb8aa4eb6ff7900fdbf014585326c1589649a67')
