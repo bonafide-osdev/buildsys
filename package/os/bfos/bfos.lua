@@ -11,7 +11,7 @@ local modules = {
     { package = 'console', bins = { 'console' } },
     { package = 'floppy',  bins = { 'floppy' } },
     { package = 'video',   bins = { 'video' } },
-    { package = 'ne2k',    bins = { 'ne2k' } },
+    { package = 'vfs',     bins = { 'vfs' } },
 }
 
 depend('kernel')
