@@ -14,6 +14,7 @@ local modules = {
     { package = 'ide',     bins = { 'ide' } },
     { package = 'vfs',     bins = { 'vfs' } },
     { package = 'ne2k',    bins = { 'ne2k' } },
+    { package = 'lock',    bins = { 'lock' } },
 }
 
 depend('kernel')
