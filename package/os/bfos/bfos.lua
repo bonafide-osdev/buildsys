@@ -18,6 +18,7 @@ local modules = {
     { package = 'IPv4',    bins = { 'ipv4' } },
     { package = 'UDP',     bins = { 'udp' } },
     { package = 'console', bins = { 'console' } },
+    { package = 'lconsole',bins = { 'lconsole' } },
     { package = 'pci',     bins = { 'pci' } },
     { package = 'vfs',     bins = { 'vfs' } },
     { package = 'ext2',    bins = { 'ext2' } },
