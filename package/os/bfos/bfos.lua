@@ -15,6 +15,7 @@ local modules = {
     { package = 'vfs',     bins = { 'vfs' } },
     { package = 'ne2k',    bins = { 'ne2k' } },
     { package = 'lock',    bins = { 'lock' } },
+    { package = 'keyb-echo',bins = { 'keyb-echo' } },
 }
 
 depend('kernel')

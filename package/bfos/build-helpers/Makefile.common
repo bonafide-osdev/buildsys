@@ -46,6 +46,8 @@ endif
 
 ifeq ($(DEBUG),1)
 SOME_CFLAGS += -DDEBUG
+else
+SOME_CFLAGS += -DNDEBUG
 endif
 
 CFLAGS += $(SOME_CFLAGS)
