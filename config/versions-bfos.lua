@@ -22,6 +22,6 @@ feature('libthing:url', 'git@github.com:bonafide-osdev/libthing.git#89c71a91e0a0
 feature('ne2k:url', 'git@github.com:bonafide-osdev/ne2k.git#04fee799d566a087b7a66ea6712f10bda934b303')
 feature('net:url', 'git@github.com:bonafide-osdev/net.git#f91fd7be88fd508aab226d4b633fda4d6f5d2207')
 feature('pci:url', 'git@github.com:bonafide-osdev/pci.git#8336a3b0e5f6b14234ef28a39aa815d438d3a7dc')
-feature('ramdisk:url', 'git@github.com:bonafide-osdev/ramdisk.git#adebb52946447dc7b7f7b74c19355e41f2afa015')
+feature('ramdisk:url', 'git@github.com:bonafide-osdev/ramdisk.git#010d0c42c0bb017fa7ea88444f894c5a9ca8c6c7')
 feature('serial:url', 'git@github.com:bonafide-osdev/serial.git#0b655334ff8133bad885b64dfc247a6bd0491a49')
 feature('vfs:url', 'git@github.com:bonafide-osdev/vfs.git#4cb70c57adf73c46dadeb897980e95a43d1b8eab')
