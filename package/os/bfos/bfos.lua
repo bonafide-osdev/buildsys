@@ -15,6 +15,7 @@ local modules = {
     { package = 'pci',     bins = { 'pci' } },
     { package = 'serial',  bins = { 'serial' } },
     { package = 'floppy',  bins = { 'floppy' } },
+    { package = 'ide',     bins = { 'ide' } },
     { package = 'keyb',    bins = { 'keyb' } },
     { package = 'keyb-echo',bins = { 'keyb-echo' } },
     { package = 'c++test', bins = { 'cpptest' } },
