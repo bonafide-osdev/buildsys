@@ -10,7 +10,6 @@ local modules = {
     { package = 'keyb',    bins = { 'keyb' } },
     { package = 'console', bins = { 'console' } },
     { package = 'ide',     bins = { 'ide' } },
-    { package = 'ne2k',    bins = { 'ne2k' } },
     { package = 'floppy',  bins = { 'floppy' } },
     { package = 'test',    bins = { 'test' } },
     { package = 'video',   bins = { 'video' } },
