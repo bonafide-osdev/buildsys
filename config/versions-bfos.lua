@@ -7,7 +7,7 @@ feature('beep:url', 'git@github.com:bonafide-osdev/beep.git#73b299dc3274c8550348
 feature('console:url', 'git@github.com:bonafide-osdev/console.git#d4434145550517de6a616d884e01428c1a43a08b')
 feature('crash:url', 'git@github.com:bonafide-osdev/crash.git#332be370fbe0446640b7c91b4c914da0370e0c81')
 feature('dma:url', 'git@github.com:bonafide-osdev/dma.git#9977d9ac44a9900f7a4993c044ed649b095d08f5')
-feature('elfload:url', 'git@github.com:bonafide-osdev/elfload.git#b29ca8d27596d95785be29a47b96285a416eb2be')
+feature('elfload:url', 'git@github.com:bonafide-osdev/elfload.git#fca45bf3394dd0751f95211a5ef946ed24628bbf')
 feature('empty:url', 'git@github.com:bonafide-osdev/empty.git#8c1ce74721402385734482c0de95105d862b1fea')
 feature('ext2:url', 'git@github.com:bonafide-osdev/ext2.git#7185e2cdb2934796e8e8c66b35a856af03530dfb')
 feature('fat:url', 'git@github.com:bonafide-osdev/fat.git#56811336fb77a320ea3bf79b64c54b5be6e41578')
