@@ -17,7 +17,7 @@ feature('idle:url', 'git@github.com:bonafide-osdev/idle.git#bdf995b6ab9bda7eb05d
 feature('kdebug:url', 'git@github.com:bonafide-osdev/kdebug.git#9868f48a4dcd713a5b00706a2ae859a6f814bfd6')
 feature('kernel:url', 'git@github.com:bonafide-osdev/kernel.git#33833b19314cfffb7c895604f00d546cf7d2b258')
 feature('lconsole:url', 'git@github.com:bonafide-osdev/lconsole.git#45361ebf9b76de8d1ab20a47e917bfbe453ab7d4')
-feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#a454e5949d3b00882accf6bf8d69f6ff88ba8cb9')
+feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#f1e5ad1183bcb10914f0da7fae936eda313cb9d4')
 feature('libc++:url', 'git@github.com:bonafide-osdev/libcpp.git#6b0940e3834ee254eadf8ee1b52dda0b04744dbf')
 feature('libd:url', 'git@github.com:bonafide-osdev/libd.git#62e903ce082885a675bdf3806670774f25b4474d')
 feature('libthing:url', 'git@github.com:bonafide-osdev/libthing.git#89c71a91e0a05cefe9acc3e442623559e28fb3fa')
