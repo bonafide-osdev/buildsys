@@ -4,7 +4,7 @@ feature('IPv4:url', 'git@github.com:bonafide-osdev/IPv4.git#54316f4f0ce6ce41aae5
 feature('UDP:url', 'git@github.com:bonafide-osdev/UDP.git#686bb8f76248c3fd8d6e27c16e271f3a70bef58a')
 feature('auth:url', 'git@github.com:bonafide-osdev/auth.git#a1256049ea6c56a9d6d65345da76d51d0720d12a')
 feature('beep:url', 'git@github.com:bonafide-osdev/beep.git#73b299dc3274c855034881fd3a626733ea03aa19')
-feature('console:url', 'git@github.com:bonafide-osdev/console.git#f63f8068147b5bc2376b962a41ac8e814ea79aca')
+feature('console:url', 'git@github.com:bonafide-osdev/console.git#e8617c1696eecb43f1acf8a7dd22c66c6fabd6a3')
 feature('crash:url', 'git@github.com:bonafide-osdev/crash.git#332be370fbe0446640b7c91b4c914da0370e0c81')
 feature('dma:url', 'git@github.com:bonafide-osdev/dma.git#9977d9ac44a9900f7a4993c044ed649b095d08f5')
 feature('elfload:url', 'git@github.com:bonafide-osdev/elfload.git#0b4bb83778075b16b4cfcce152d2ec98b371d711')
