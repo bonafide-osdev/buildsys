@@ -23,7 +23,7 @@ local modules = {
     { package = 'beep',    bins = { 'beep' } },
     { package = 'ext2',    bins = { 'ext2' } },
     { package = 'fat',     bins = { 'fat' } },
-    { package = 'testfs',  bins = { 'testfs' } },
+    { package = 'memfs',   bins = { 'memfs' } },
     { package = 'IPv4',    bins = { 'ipv4' } },
     { package = 'UDP',     bins = { 'udp' } },
     { package = 'empty',   bins = { 'empty' } },
