@@ -29,6 +29,7 @@ local modules = {
     { package = 'empty',   bins = { 'empty' } },
     { package = 'idle',    bins = { 'idle' } },
     { package = 'crash',   bins = { 'crash' } },
+    { package = 'doomrts', bins = { 'doomrts' } },
 }
 
 depend('kernel')
