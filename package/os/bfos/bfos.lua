@@ -39,6 +39,8 @@ depend('kdebug')
 depend('libthing')
 -- libvfs is built as svn's lib/Makefile did (svn r530), though nothing links it yet
 depend('libvfs')
+-- libmetakit is built as svn's lib/Makefile did (svn r623), though nothing links it yet
+depend('libmetakit')
 -- The D test is not built: since svn r238 it imports phobos modules that don't
 -- exist yet ("phobos is broken don't even bother"). svn never built it either.
 for _, m in ipairs(modules) do
