@@ -8,6 +8,7 @@ The programs started at boot, in the order GRUB loads them as modules
 local modules = {
     { package = 'auth',    bins = { 'auth' } },
     { package = 'console', bins = { 'console' } },
+    { package = 'devmgr',  bins = { 'devmgr' } },
     { package = 'vfs',     bins = { 'vfs' } },
     { package = 'net',     bins = { 'net' } },
     { package = 'elfload', bins = { 'elfload' } },
