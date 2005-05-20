@@ -21,7 +21,7 @@ feature('kernel:url', 'git@github.com:bonafide-osdev/kernel.git#6a2fa33f47a9c7d6
 feature('lconsole:url', 'git@github.com:bonafide-osdev/lconsole.git#08e03ab2ec16325fd9b4ea286189f6efe24f0022')
 feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#61c8f35b6f3515b05b7b5f7122de8fc4bdb15ead')
 feature('libc++:url', 'git@github.com:bonafide-osdev/libcpp.git#9ddfb21e975c0470ffb5c22e27ed5bdd5ff49dc2')
-feature('libd:url', 'git@github.com:bonafide-osdev/libd.git#98e5a4d68326ae1f36ad80c8238a610891fef767')
+feature('libd:url', 'git@github.com:bonafide-osdev/libd.git#328373ec0e02d2417f84e3ff7c33485cb9b9ed7e')
 feature('libdevmgr:url', 'git@github.com:bonafide-osdev/libdevmgr.git#e64f3f10d7fc108849d84bebd41bbb51ceddce75')
 feature('libmetakit:url', 'git@github.com:bonafide-osdev/libmetakit.git#2367f1818f26321fce95abc9c461163b114e48fb')
 feature('libthing:url', 'git@github.com:bonafide-osdev/libthing.git#89c71a91e0a05cefe9acc3e442623559e28fb3fa')
