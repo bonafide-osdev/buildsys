@@ -12,7 +12,7 @@ feature('doomrts:url', 'git@github.com:bonafide-osdev/doomrts.git#9075a2d2802de0
 feature('elfload:url', 'git@github.com:bonafide-osdev/elfload.git#0b4bb83778075b16b4cfcce152d2ec98b371d711')
 feature('empty:url', 'git@github.com:bonafide-osdev/empty.git#8c1ce74721402385734482c0de95105d862b1fea')
 feature('ext2:url', 'git@github.com:bonafide-osdev/ext2.git#edfe59a5d6d8f6c396649c327e3bf264638a827a')
-feature('fat:url', 'git@github.com:bonafide-osdev/fat.git#8cf840834850cc41743f39ea5b68075051b127bd')
+feature('fat:url', 'git@github.com:bonafide-osdev/fat.git#45cddc6ad5a462fd65e22ffdcf8b029ef6a32a07')
 feature('floppy:url', 'git@github.com:bonafide-osdev/floppy.git#bf4ec399962f7bb0ebc7c7c37ae8b96d53d0181e')
 feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#3914dc325cdd8c9fb3c86c6d0633b059d4c31278')
 feature('idle:url', 'git@github.com:bonafide-osdev/idle.git#bdf995b6ab9bda7eb05dc1da128bda3f9fd69911')
