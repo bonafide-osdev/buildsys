@@ -9,7 +9,7 @@ feature('crash:url', 'git@github.com:bonafide-osdev/crash.git#4a71062677905ba253
 feature('devmgr:url', 'git@github.com:bonafide-osdev/devmgr.git#828ceae1237a2213158fe0257d3278cc0155b3c6')
 feature('dma:url', 'git@github.com:bonafide-osdev/dma.git#9977d9ac44a9900f7a4993c044ed649b095d08f5')
 feature('doomrts:url', 'git@github.com:bonafide-osdev/doomrts.git#9075a2d2802de07d606a4b6cb1392ffbe27a3dcf')
-feature('elfload:url', 'git@github.com:bonafide-osdev/elfload.git#47e34b0c65f3f187e391234c3cd3303bbd3ec3fc')
+feature('elfload:url', 'git@github.com:bonafide-osdev/elfload.git#ba7e20f8ff3bd9a709179152309ee3630df0414e')
 feature('empty:url', 'git@github.com:bonafide-osdev/empty.git#8c1ce74721402385734482c0de95105d862b1fea')
 feature('ext2:url', 'git@github.com:bonafide-osdev/ext2.git#edfe59a5d6d8f6c396649c327e3bf264638a827a')
 feature('fat:url', 'git@github.com:bonafide-osdev/fat.git#2caaa52e0246d7e09793b48995a36ed7c174ebf3')
