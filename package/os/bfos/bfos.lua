@@ -30,7 +30,6 @@ local modules = {
     { package = 'empty',   bins = { 'empty' } },
     { package = 'idle',    bins = { 'idle' } },
     { package = 'crash',   bins = { 'crash' } },
-    { package = 'doomrts', bins = { 'doomrts' } },
 }
 
 depend('kernel')
@@ -43,6 +42,8 @@ depend('libmetakit')
 for _, m in ipairs(modules) do
     depend(m.package)
 end
+-- doomrts is built, but not loaded (svn r700 stopped making it a module)
+depend('doomrts')
 
 bd = builddir()
 
