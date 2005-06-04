@@ -1,5 +1,5 @@
 require 'helpers/bfos'
 
-depend('lib')
+depend('libc')
 
 bfos.component()

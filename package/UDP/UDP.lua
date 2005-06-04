@@ -1,6 +1,6 @@
 require 'helpers/bfos'
 
-depend('lib')
+depend('libc')
 depend('IPv4')
 
 bfos.component()

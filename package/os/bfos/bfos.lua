@@ -36,10 +36,6 @@ local modules = {
 depend('kernel')
 -- The kernel debugger is built and put on the disk, but not loaded (svn's KDEBUG=1 did that)
 depend('kdebug')
--- libthing is built as svn's user/Makefile did, though nothing links it yet
-depend('libthing')
--- libvfs is built as svn's lib/Makefile did (svn r530), though nothing links it yet
-depend('libvfs')
 -- libmetakit is built as svn's lib/Makefile did (svn r623), though nothing links it yet
 depend('libmetakit')
 -- The D test is not built: since svn r238 it imports phobos modules that don't
