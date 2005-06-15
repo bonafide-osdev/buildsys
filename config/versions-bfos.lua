@@ -5,7 +5,7 @@ feature('UDP:url', 'git@github.com:bonafide-osdev/UDP.git#686bb8f76248c3fd8d6e27
 feature('auth:url', 'git@github.com:bonafide-osdev/auth.git#765d3e690ef7927402371c9b121dd7cf60cf63bb')
 feature('beep:url', 'git@github.com:bonafide-osdev/beep.git#73b299dc3274c855034881fd3a626733ea03aa19')
 feature('console:url', 'git@github.com:bonafide-osdev/console.git#defb3cf2fd328c2dbd1d7f041c763d53d30232d5')
-feature('crash:url', 'git@github.com:bonafide-osdev/crash.git#bf8e01b62c7db0b01a587d9738ae173fb3378488')
+feature('crash:url', 'git@github.com:bonafide-osdev/crash.git#c68b03f37ce9730de7a5b661060eb078787bf80e')
 feature('devmgr:url', 'git@github.com:bonafide-osdev/devmgr.git#29db728af039c7b12345915cf60470112f2b3559')
 feature('dma:url', 'git@github.com:bonafide-osdev/dma.git#9977d9ac44a9900f7a4993c044ed649b095d08f5')
 feature('doomrts:url', 'git@github.com:bonafide-osdev/doomrts.git#9075a2d2802de07d606a4b6cb1392ffbe27a3dcf')
