@@ -30,7 +30,7 @@ feature('libthing:url', 'git@github.com:bonafide-osdev/libthing.git#c641e50cd76d
 feature('libvfs:url', 'git@github.com:bonafide-osdev/libvfs.git#adf290e1b60929dc7af5baf694f5ff60d75f8e83')
 feature('memfs:url', 'git@github.com:bonafide-osdev/memfs.git#72fc3181276e27bbb7b8e72c619e7b662432ff9f')
 feature('mouse:url', 'git@github.com:bonafide-osdev/mouse.git#9ad3a5b7de7f0b0a8acaca08a5eeb2b756b46802')
-feature('ne2k:url', 'git@github.com:bonafide-osdev/ne2k.git#92b386ffd396841a74d5e6b0cf4fba8affa50b06')
+feature('ne2k:url', 'git@github.com:bonafide-osdev/ne2k.git#618d5193e43c22e8906d29c7ae83e0f688df72e2')
 feature('net:url', 'git@github.com:bonafide-osdev/net.git#f257c013fb98e363e0a7dc0850b8437d8423e263')
 feature('pci:url', 'git@github.com:bonafide-osdev/pci.git#bbf8635bc0d70c6e0246bb58dc7434073606f563')
 feature('ramdisk:url', 'git@github.com:bonafide-osdev/ramdisk.git#176acc971fd24398bd6ccd9a1993185d19473000')
