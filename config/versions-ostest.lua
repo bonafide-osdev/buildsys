@@ -1,4 +1,4 @@
 -- Component sources: feature('<package>:url', '<repository>#<commit>')
 
-feature('kernel:url', 'git@github.com:bonafide-osdev/kernel.git#4604f1be2a9825305585b58b782ef67b09ada204')
-feature('ostest:url', 'git@github.com:bonafide-osdev/ostest.git#fbe50c1d82e6ab52537d6327b5c8f243a24fe821')
+feature('kernel:url', 'git@github.com:bonafide-osdev/kernel.git#de37eb9559e7308292c912ff7d6283ad20ee836f')
+feature('ostest:url', 'git@github.com:bonafide-osdev/ostest.git#6c01fcc20ba6036a6e76448749113e984a4599e5')
