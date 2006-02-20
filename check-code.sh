@@ -1,8 +1,8 @@
 #!/bin/bash
 #
-# Checks to run before every commit: lint the build scripts, build the
-# bfos-x86 target and boot it in qemu. Everything runs in the build
-# container (see build.sh).
+# Checks to run before every commit: lint the build scripts, build each
+# system (bfos-x86, and mno-x86, a kernel of its own) and boot it in qemu.
+# Everything runs in the build container (see build.sh).
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
@@ -14,14 +14,31 @@ echo "== lint"
 	python3 -c "import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])" scripts/boot-test.py
 '
 
+# boot TARGET CONFIG LOGS: boot the target's CD image
+boot() {
+	local image
+	image=$(find output -path "*$1*/image/disk/*" -name boot.cd -newer config/buildsyspp.version 2> /dev/null | head -n 1)
+	if [ -z "${image}" ]; then
+		image=$(find output -path "*$1*/image/disk/*" -name boot.cd | head -n 1)
+	fi
+	[ -n "${image}" ] || { echo "check-code: no $1 boot.cd found under output/" >&2; return 1; }
+	./build.sh --run python3 scripts/boot-test.py "${image}" --config "$2" --keep "$3"
+}
+
 echo "== build"
-# --clean: rebuild every package from scratch, so nothing stale is tested
-./build.sh bfos-x86 --quietly --clean
+# --clean: rebuild every package from scratch, so nothing stale is tested.
+# (One at a time: they share output/host.)
+for target in bfos-x86 mno-x86; do
+	./build.sh "${target}" --quietly --clean
+done
 
 echo "== boot"
-image=$(find output -path "*bfos-x86*/image/disk/*" -name boot.cd -newer config/buildsyspp.version 2> /dev/null | head -n 1)
-if [ -z "${image}" ]; then
-	image=$(find output -path "*bfos-x86*/image/disk/*" -name boot.cd | head -n 1)
-fi
-[ -n "${image}" ] || { echo "check-code: no boot.cd found under output/" >&2; exit 1; }
-./build.sh --run python3 scripts/boot-test.py "${image}" --keep output/boot-test
+# (at the same time)
+boot mno-x86 config/boot-test-mno.conf output/boot-test-mno > output/check-mno.log 2>&1 &
+mno=$!
+status=0
+boot bfos-x86 config/boot-test.conf output/boot-test || status=1
+wait "${mno}" || status=1
+echo "== boot mno-x86"
+cat output/check-mno.log
+exit "${status}"

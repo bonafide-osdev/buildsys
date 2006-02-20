@@ -129,7 +129,7 @@ def main():
 
     qemu = subprocess.Popen([
         "qemu-system-i386",
-        "-m", "32",
+        "-m", "128",
         "-cdrom", args.image,
         "-boot", "d",
         "-display", "none",
