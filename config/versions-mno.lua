@@ -1,3 +1,3 @@
 -- Component sources: feature('<package>:url', '<repository>#<commit>')
 
-feature('mno:url', 'git@github.com:bonafide-osdev/migratingnetworkedos.git#3d786f924784c357fcaea55791a37dc845c4a68b')
+feature('mno:url', 'git@github.com:bonafide-osdev/migratingnetworkedos.git#16655c32645d3bbc84e330db23acc1effb4b4e58')
