@@ -1,47 +1,21 @@
 require 'helpers/buildsys'
 
 --[[
-The programs started at boot, in the order GRUB loads them as modules
-(the SUBDIRS order of the original user/Makefile). Each is installed as
-/boot/<name>.bin by its package.
+The programs started at boot, in the order GRUB loads them as modules. Each is
+installed as /boot/<name>.bin by its package.
+
+Svn r938 replaced the kernel with NPM's, whose system calls (capabilities) no
+program uses yet: svn r940 stopped building all but the kernel and libc. Each
+comes back once it's been changed to use them.
 ]]
 local modules = {
-    { package = 'auth',    bins = { 'auth' } },
-    { package = 'console', bins = { 'console' } },
-    { package = 'devmgr',  bins = { 'devmgr' } },
-    { package = 'vfs',     bins = { 'vfs' } },
-    { package = 'net',     bins = { 'net' } },
-    { package = 'elfload', bins = { 'elfload' } },
-    { package = 'mouse',   bins = { 'mouse' } },
-    { package = 'lconsole',bins = { 'lconsole' } },
-    { package = 'dma',     bins = { 'dma' } },
-    { package = 'floppy',  bins = { 'floppy' } },
-    { package = 'ide',     bins = { 'ide' } },
-    { package = 'ne2k',    bins = { 'ne2k' } },
-    { package = 'pci',     bins = { 'pci' } },
-    { package = 'serial',  bins = { 'serial' } },
-    { package = 'ramdisk', bins = { 'ramdisk' } },
-    { package = 'beep',    bins = { 'beep' } },
-    { package = 'ext2',    bins = { 'ext2' } },
-    { package = 'fat',     bins = { 'fat' } },
-    { package = 'memfs',   bins = { 'memfs' } },
-    { package = 'IPv4',    bins = { 'ipv4' } },
-    { package = 'UDP',     bins = { 'udp' } },
-    { package = 'empty',   bins = { 'empty' } },
-    { package = 'idle',    bins = { 'idle' } },
-    { package = 'crash',   bins = { 'crash' } },
 }
 
 depend('kernel')
--- The kernel debugger is built and put on the disk, but not loaded (svn's KDEBUG=1 did that)
-depend('kdebug')
--- The D test is not built: since svn r238 it imports phobos modules that don't
--- exist yet ("phobos is broken don't even bother"). svn never built it either.
+depend('lib')
 for _, m in ipairs(modules) do
     depend(m.package)
 end
--- doomrts is built, but not loaded (svn r700 stopped making it a module)
-depend('doomrts')
 
 bd = builddir()
 
