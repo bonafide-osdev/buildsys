@@ -1,14 +1,16 @@
 require 'helpers/buildsys'
 
 --[[
-The programs started at boot, in the order GRUB loads them as modules. Each is
-installed as /boot/<name>.bin by its package.
+What GRUB loads as modules, in order. Each is installed as /boot/<name>.bin by
+its package. The kernel starts the first, loader (svn r943), which starts the
+ELF programs after it.
 
-Svn r938 replaced the kernel with NPM's, whose system calls (capabilities) no
-program uses yet: svn r940 stopped building all but the kernel and libc. Each
-comes back once it's been changed to use them.
+Svn r938 replaced the kernel with NPM's, whose system calls (capabilities) few
+programs use yet: the others come back once they've been changed to use them.
 ]]
 local modules = {
+    { package = 'loader', bins = { 'loader' } },
+    { package = 'test',   bins = { 'test' } },
 }
 
 depend('kernel')
