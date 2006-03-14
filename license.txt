@@ -1,0 +1,19 @@
+This is the BGL (BFOS Global License)
+
+You are hereby granted a world-wide royalty-free non-exclusive license to any software covered by the BGL, provided at ALL times the following conditions are met:
+
+1) This licence, UNMODIFIED continues to apply to anyone to whom you distribute this software.
+2) When distributing this software, you clearly identify that it is NOT the original software, and that its not endorsed by the original copyright holders.
+3) Also,you do NOT add source code into this software that would prevent downstream from using it.
+4) You include the complete machine readable software with any version you distribute.
+5) You accept that:
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+This licence entitles you to the use of AT LEAST the source code for the software which it covers, (and binaries if they were provided) for any purpose you see fit.
+
+DEFINITIONS:
+Software: computer program including its human-readable source code.
+Distributing: to give to another, with or without cost.
+Downstream: anyone who recieves this version of the software.
+Source code: human-readable code that is interpreted or compiled for the execution of the software.
+Clearly identify: indicate in the top of the relevant source code that you made changes.
