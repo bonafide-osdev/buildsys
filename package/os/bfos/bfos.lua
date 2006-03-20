@@ -10,6 +10,7 @@ programs use yet: the others come back once they've been changed to use them.
 ]]
 local modules = {
     { package = 'loader', bins = { 'loader' } },
+    { package = 'auth',   bins = { 'auth' } },
     { package = 'test',   bins = { 'test' } },
 }
 
