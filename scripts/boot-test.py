@@ -17,6 +17,10 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
   settle = <how long to keep running once the marker shows up on the
             serial or debug port>  (default 2)
 
+With --linux it runs programs instead: kernels that were built to run on
+Linux, and their tests. Each has to end by itself with exit status 0, within
+the time, and the marker is looked for in what they all printed.
+
 Stopping soon after the marker keeps the test about booting: some old
 revisions leak kernel resources and fall over after many thousands of
 IPCs, long after a successful boot.
@@ -95,9 +99,48 @@ def read_text(path):
         return ""
 
 
+def check(conf, out, problems):
+    """Print the output and the verdict on it. Returns the exit status."""
+    for name, text in out.items():
+        print(f"----- {name} -----")
+        print(text.rstrip())
+    print("-----")
+
+    everything = "\n".join(out.values())
+    if not re.search(conf["marker"], everything):
+        problems.append(f"marker /{conf['marker']}/ not found")
+    for pattern in conf["fail"]:
+        if re.search(pattern, everything):
+            problems.append(f"failure pattern /{pattern}/ found")
+    for problem in problems:
+        print(f"boot-test: FAIL: {problem}")
+    if not problems:
+        print(f"boot-test: PASS (marker /{conf['marker']}/)")
+    return 1 if problems else 0
+
+
+def run_linux(conf, programs, work):
+    out, problems = {}, []
+    for program in programs:
+        name = os.path.basename(program)
+        log = os.path.join(work, name + ".log")
+        with open(log, "wb") as f:
+            try:
+                status = subprocess.run([program], stdin=subprocess.DEVNULL, stdout=f,
+                                        stderr=subprocess.STDOUT, check=False,
+                                        timeout=conf["seconds"]).returncode
+                if status != 0:
+                    problems.append(f"{name} ended with status {status}")
+            except subprocess.TimeoutExpired:
+                problems.append(f"{name} didn't end in {conf['seconds']} seconds")
+        out[name] = read_text(log)
+    return check(conf, out, problems)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("image")
+    ap.add_argument("image", nargs="+", help="the CD image, or programs with --linux")
+    ap.add_argument("--linux", action="store_true", help="run programs, not a CD image")
     ap.add_argument("--config", default="config/boot-test.conf")
     ap.add_argument("--keep", help="directory to keep the logs in")
     args = ap.parse_args()
@@ -105,6 +148,10 @@ def main():
     conf = read_config(args.config)
     work = args.keep or tempfile.mkdtemp(prefix="boot-test.")
     os.makedirs(work, exist_ok=True)
+    if args.linux:
+        return run_linux(conf, args.image, work)
+    if len(args.image) != 1:
+        ap.error("only one CD image can be booted")
     serial = os.path.join(work, "serial.log")
     debugcon = os.path.join(work, "debugcon.log")
     vga = os.path.join(work, "vga.bin")
@@ -130,7 +177,7 @@ def main():
     qemu = subprocess.Popen([
         "qemu-system-i386",
         "-m", "128",
-        "-cdrom", args.image,
+        "-cdrom", args.image[0],
         "-boot", "d",
         "-display", "none",
         "-serial", "file:" + serial,
@@ -165,26 +212,7 @@ def main():
     out = {"serial": read_text(serial), "debugcon": read_text(debugcon)}
     out["vga"] = vga_text(vga)
 
-    for name in ("serial", "debugcon", "vga"):
-        print(f"----- {name} -----")
-        print(out[name].rstrip())
-    print("-----")
-
-    everything = "\n".join(out.values())
-    ok = True
-    if reset:
-        print("boot-test: FAIL: qemu exited early (reset or triple fault)")
-        ok = False
-    if not re.search(conf["marker"], everything):
-        print(f"boot-test: FAIL: marker /{conf['marker']}/ not found")
-        ok = False
-    for pattern in conf["fail"]:
-        if re.search(pattern, everything):
-            print(f"boot-test: FAIL: failure pattern /{pattern}/ found")
-            ok = False
-    if ok:
-        print(f"boot-test: PASS (marker /{conf['marker']}/)")
-    return 0 if ok else 1
+    return check(conf, out, ["qemu exited early (reset or triple fault)"] if reset else [])
 
 
 if __name__ == "__main__":

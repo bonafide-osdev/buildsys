@@ -9,6 +9,7 @@ USER root
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
 	nasm \
+	gcc-multilib g++-multilib \
 	grub-common grub-pc-bin xorriso mtools \
 	qemu-system-x86 \
 	lua-check shellcheck \
