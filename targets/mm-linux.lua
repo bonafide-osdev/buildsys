@@ -2,5 +2,8 @@
 -- compiler
 feature('debug', 'yes')
 feature('cross-prefix', '')
+feature('mm:arch', 'linux')
 
 require 'targets/mm'
+
+depend('mm')

@@ -16,9 +16,10 @@ local feature_map = {
 --[[
 Build and install a BFOS component (kernel, library or program) from its
 repository. Its Makefile must include $(BUILD_HELPERS)/Makefile.common, which
-provides the all, install and install-dev targets.
+provides the all, install and install-dev targets. make_args are extra
+arguments for make.
 ]]
-function bfos.component()
+function bfos.component(make_args)
     local bd = builddir()
     local src = fetch_component(bd)
 
@@ -27,6 +28,9 @@ function bfos.component()
         'GPREFIX=' .. feature('cross-prefix'),
         'STAGING=' .. bd.staging,
     }
+    for _, v in ipairs(make_args or {}) do
+        table.insert(common, v)
+    end
 
     local build = {
         '-j' .. feature('job-limit'),

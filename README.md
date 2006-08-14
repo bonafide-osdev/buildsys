@@ -16,6 +16,7 @@ Copy the resulting `toolchain-i686-elf.tar.xz` into
     ./build.sh mno-x86      # build MNO, a kernel of its own (svn r884)
     ./build.sh npm-x86      # build NPM, which follows it (svn r933)
     ./build.sh mm-linux     # build MM, another (svn r977), as a Linux program
+    ./build.sh mm-x86       # build it as a kernel (svn r1038)
     ./check-code.sh         # lint, build, and boot the image in qemu
 
 `build.sh` builds the container when needed, fetches buildsyspp at the
