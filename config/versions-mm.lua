@@ -1,3 +1,3 @@
 -- Component sources: feature('<package>:url', '<repository>#<commit>')
 
-feature('mm:url', 'git@github.com:bonafide-osdev/mightymicro.git#19742b4d8d3e429893e6db5f92ac8eba408b4adf')
+feature('mm:url', 'git@github.com:bonafide-osdev/mightymicro.git#11fe95e877cceaf6e2a38327c0128a87b0fb8538')
