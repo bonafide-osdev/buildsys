@@ -13,8 +13,7 @@ Copy the resulting `toolchain-i686-elf.tar.xz` into
 ## Building
 
     ./build.sh              # build targets/bfos-x86.lua
-    ./build.sh npm-x86      # build NPM, a kernel of its own (svn r933)
-    ./build.sh mm-linux     # build MM, another (svn r977), as a Linux program
+    ./build.sh mm-linux     # build MM, another kernel (svn r977), as a Linux program
     ./build.sh mm-x86       # build it as a kernel (svn r1038)
     ./check-code.sh         # lint, build, and boot the image in qemu
 

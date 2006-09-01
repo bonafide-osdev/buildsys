@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # Checks to run before every commit: lint the build scripts, build each
-# system (bfos-x86; npm-x86 and mm-x86, kernels of their own) and boot
+# system (bfos-x86; mm-x86, a kernel of its own) and boot
 # it in qemu; build mm-linux, a kernel that's a Linux program, and run it.
 # Everything runs in the build container (see build.sh).
 set -euo pipefail
@@ -29,24 +29,22 @@ boot() {
 echo "== build"
 # --clean: rebuild every package from scratch, so nothing stale is tested.
 # (One at a time: they share output/host.)
-for target in bfos-x86 npm-x86 mm-x86 mm-linux; do
+for target in bfos-x86 mm-x86 mm-linux; do
 	./build.sh "${target}" --quietly --clean
 done
 
 echo "== boot"
 # (at the same time)
 declare -A pids
-for os in npm mm-x86; do
-	boot "${os%-x86}-x86" "config/boot-test-${os}.conf" "output/boot-test-${os}" > "output/check-${os}.log" 2>&1 &
-	pids[${os}]=$!
-done
+boot mm-x86 config/boot-test-mm-x86.conf output/boot-test-mm-x86 > output/check-mm-x86.log 2>&1 &
+pids[mm-x86]=$!
 # (everything it installs: there may be tests)
 ./build.sh --run python3 scripts/boot-test.py --linux output/mm-linux/mm/new/install/boot/* \
 	--config config/boot-test-mm.conf --keep output/boot-test-mm > output/check-mm.log 2>&1 &
 pids[mm]=$!
 status=0
 boot bfos-x86 config/boot-test.conf output/boot-test || status=1
-for os in mm mm-x86 npm; do
+for os in mm mm-x86; do
 	wait "${pids[${os}]}" || status=1
 	echo "== boot ${os}"
 	cat "output/check-${os}.log"

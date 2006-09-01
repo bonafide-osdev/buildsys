@@ -15,7 +15,7 @@ local modules = {
     { package = 'test',   bins = { 'test' } },
 }
 
-depend('kernel')
+depend(feature('kernel'))
 depend('lib')
 for _, m in ipairs(modules) do
     depend(m.package)
