@@ -6,7 +6,8 @@ its package. The kernel starts the first, loader (svn r943), which starts the
 ELF programs after it.
 
 Svn r938 replaced the kernel with NPM's, whose system calls (capabilities) few
-programs use yet: the others come back once they've been changed to use them.
+programs use yet. r1072 removed the others: they come back when they've been
+rewritten to use them (the old ones are on the claude-oldtrunk branch).
 ]]
 local modules = {
     { package = 'loader', bins = { 'loader' } },
