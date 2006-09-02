@@ -2,8 +2,8 @@ require 'helpers/buildsys'
 
 --[[
 What GRUB loads as modules, in order. Each is installed as /boot/<name>.bin by
-its package. The kernel starts the first, loader (svn r943), which starts the
-ELF programs after it.
+its package. The kernel starts loader (svn r943; it finds it by name from svn
+r1089), which starts the ELF programs.
 
 Svn r938 replaced the kernel with NPM's, whose system calls (capabilities) few
 programs use yet. r1072 removed the others: they come back when they've been
@@ -12,6 +12,7 @@ rewritten to use them (the old ones are on the claude-oldtrunk branch).
 local modules = {
     { package = 'loader', bins = { 'loader' } },
     { package = 'auth',   bins = { 'auth' } },
+    { package = 'devmgr', bins = { 'devmgr' } },
     { package = 'test',   bins = { 'test' } },
 }
 
