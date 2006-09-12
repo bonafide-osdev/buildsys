@@ -5,5 +5,5 @@ feature('devmgr:url', 'git@github.com:bonafide-osdev/devmgr.git#eab8fcadba42cc42
 feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#ebbba8757752e579c24f584dda1f4de10c321f0d')
 feature('libos:url', 'git@github.com:bonafide-osdev/libos.git#6eac52baa4e12d0b4c18b7d14e4bf76207cb98bd')
 feature('loader:url', 'git@github.com:bonafide-osdev/loader.git#3cae2c75088c27360547ded485a4f057605beb99')
-feature('npm:url', 'git@github.com:bonafide-osdev/networkprocessmigration.git#97f01b59ac8965fef5d9e5093806158d1425cb53')
+feature('npm:url', 'git@github.com:bonafide-osdev/networkprocessmigration.git#323581740c5e98655863dae2fe3f54c3b3b828a7')
 feature('test:url', 'git@github.com:bonafide-osdev/test.git#9738a919ae9d88c3a17cc96ffff0fefe09db5a56')
