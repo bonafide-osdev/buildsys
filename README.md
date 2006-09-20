@@ -15,6 +15,7 @@ Copy the resulting `toolchain-i686-elf.tar.xz` into
     ./build.sh              # build targets/bfos-x86.lua
     ./build.sh mm-linux     # build MM, another kernel (svn r977), as a Linux program
     ./build.sh mm-x86       # build it as a kernel (svn r1038)
+    ./build.sh initldr-x86  # build initldr (svn r1108), which will start it
     ./check-code.sh         # lint, build, and boot the image in qemu
 
 `build.sh` builds the container when needed, fetches buildsyspp at the
