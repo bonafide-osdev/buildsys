@@ -1,4 +1,4 @@
--- MM as a kernel that GRUB starts
+-- MM as a kernel, which initldr starts
 feature('debug', 'yes')
 feature('serial', 'yes')
 feature('debug-screen', 'yes')
@@ -8,3 +8,4 @@ feature('mm:arch', 'x86')
 require 'targets/mm'
 
 depend('image/disk')
+require 'config/versions-initldr'
