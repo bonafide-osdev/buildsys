@@ -13,6 +13,7 @@ local modules = {
     { package = 'loader', bins = { 'loader' } },
     { package = 'auth',   bins = { 'auth' } },
     { package = 'devmgr', bins = { 'devmgr' } },
+    { package = 'vfs',    bins = { 'vfs' } },
     { package = 'test',   bins = { 'test' } },
 }
 

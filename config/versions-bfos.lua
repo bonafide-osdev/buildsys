@@ -7,3 +7,4 @@ feature('libos:url', 'git@github.com:bonafide-osdev/libos.git#70cd7aa627f98f9d6b
 feature('loader:url', 'git@github.com:bonafide-osdev/loader.git#77a42cb6b262016d7d936e2d1fe2c13e5ffd8493')
 feature('npm:url', 'git@github.com:bonafide-osdev/networkprocessmigration.git#1506fd80dcaeae1f4bc7b2ee03e0ec6e52addb92')
 feature('test:url', 'git@github.com:bonafide-osdev/test.git#9738a919ae9d88c3a17cc96ffff0fefe09db5a56')
+feature('vfs:url', 'git@github.com:bonafide-osdev/vfs.git#5f4f842f727a8709d2419f260248f5ec8b3dffaf')
