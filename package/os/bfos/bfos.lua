@@ -14,6 +14,7 @@ local modules = {
     { package = 'auth',   bins = { 'auth' } },
     { package = 'devmgr', bins = { 'devmgr' } },
     { package = 'vfs',    bins = { 'vfs' } },
+    { package = 'console', bins = { 'console' } },
     { package = 'test',   bins = { 'test' } },
 }
 
