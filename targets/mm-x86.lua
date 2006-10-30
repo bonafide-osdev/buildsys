@@ -9,3 +9,4 @@ require 'targets/mm'
 
 depend('image/disk')
 require 'config/versions-initldr'
+require 'config/versions-bfos' -- (loader, and what it's built with)
