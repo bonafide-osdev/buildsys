@@ -1,3 +1,3 @@
 -- Component sources: feature('<package>:url', '<repository>#<commit>')
 
-feature('initldr:url', 'git@github.com:bonafide-osdev/initldr.git#483a4a8b05fb932aca43a846f85ab566d8ac571e')
+feature('initldr:url', 'git@github.com:bonafide-osdev/initldr.git#3576dc7c43effa0bcd01352c383c7a4ef10f0596')
