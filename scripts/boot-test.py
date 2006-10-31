@@ -13,6 +13,7 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
   seconds = <the longest to let it run>
   disk = <MiB>  (attach a blank raw disk of that size as the primary master)
   floppy = <KiB>  (put a blank floppy of that size, such as 1440, in drive A)
+  machine = <which qemu to use>  (default i386)
   qemu = <extra qemu arguments, split on spaces>  (may be repeated)
   settle = <how long to keep running once the marker shows up on the
             serial or debug port>  (default 2)
@@ -38,7 +39,7 @@ import time
 
 def read_config(path):
     conf = {"marker": None, "fail": [], "seconds": 10, "settle": 2,
-            "qemu": [], "disk": 0, "floppy": 0}
+            "qemu": [], "disk": 0, "floppy": 0, "machine": "i386"}
     with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.split("#", 1)[0].strip()
@@ -53,8 +54,8 @@ def read_config(path):
                 conf["qemu"] += value.split()
             elif key in ("seconds", "settle", "disk", "floppy"):
                 conf[key] = int(value)
-            elif key == "marker":
-                conf["marker"] = value
+            elif key in ("marker", "machine"):
+                conf[key] = value
             else:
                 sys.exit(f"boot-test: unknown key {key!r} in {path}")
     if conf["marker"] is None:
@@ -176,7 +177,7 @@ def main():
         extra += ["-drive", f"file={floppy},format=raw,if=floppy,index=0"]
 
     qemu = subprocess.Popen([
-        "qemu-system-i386",
+        "qemu-system-" + conf["machine"],
         "-m", str(args.memory),
         "-cdrom", args.image[0],
         "-boot", "d",

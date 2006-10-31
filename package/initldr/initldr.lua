@@ -1,3 +1,4 @@
 require 'helpers/bfos'
 
-bfos.component()
+-- (which machine it's for: see its Makefile)
+bfos.component({ 'ARCH=' .. feature('arch') })

@@ -2,7 +2,8 @@
 #
 # Checks to run before every commit: lint the build scripts, build each
 # system (bfos-x86; mm-x86, a kernel of its own, which initldr loads) and boot
-# it in qemu; build mm-linux, that kernel as a Linux program, and run it.
+# it in qemu; the same for initldr on AMD64, with its test kernel; build mm-linux,
+# MM as a Linux program, and run it.
 # Everything runs in the build container (see build.sh).
 set -euo pipefail
 
@@ -29,7 +30,7 @@ boot() {
 echo "== build"
 # --clean: rebuild every package from scratch, so nothing stale is tested.
 # (One at a time: they share output/host.)
-for target in bfos-x86 mm-x86 mm-linux; do
+for target in bfos-x86 mm-x86 initldr-AMD64 mm-linux; do
 	./build.sh "${target}" --quietly --clean
 done
 
@@ -40,6 +41,8 @@ declare -A pids
 for mb in 32 128 1024; do
 	boot mm-x86 config/boot-test-mm-x86.conf "output/boot-test-mm-x86-${mb}" "${mb}" > "output/check-mm-x86-${mb}.log" 2>&1 &
 	pids[mm-x86-${mb}]=$!
+	boot initldr-AMD64 config/boot-test-initldr-AMD64.conf "output/boot-test-initldr-AMD64-${mb}" "${mb}" > "output/check-initldr-AMD64-${mb}.log" 2>&1 &
+	pids[initldr-AMD64-${mb}]=$!
 	[ "${mb}" = 128 ] && continue
 	boot bfos-x86 config/boot-test.conf "output/boot-test-${mb}" "${mb}" > "output/check-bfos-x86-${mb}.log" 2>&1 &
 	pids[bfos-x86-${mb}]=$!
@@ -50,7 +53,8 @@ done
 pids[mm]=$!
 status=0
 boot bfos-x86 config/boot-test.conf output/boot-test 128 || status=1
-for os in bfos-x86-32 bfos-x86-1024 mm mm-x86-32 mm-x86-128 mm-x86-1024; do
+for os in bfos-x86-32 bfos-x86-1024 mm mm-x86-32 mm-x86-128 mm-x86-1024 \
+	initldr-AMD64-32 initldr-AMD64-128 initldr-AMD64-1024; do
 	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
 	echo "== boot ${os}: ${result}"
 	[ "${result}" = PASS ] || cat "output/check-${os}.log"
