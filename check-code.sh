@@ -36,10 +36,11 @@ done
 
 echo "== boot"
 # (at the same time. With little memory, qemu's usual amount, and a lot: what the
-# boot loader leaves behind in it depends on how much there is)
+# boot loader leaves behind in it depends on how much there is. mm-x86 has two
+# processors, and one in mm-x86-one)
 declare -A pids
 for mb in 32 128 1024; do
-	boot mm-x86 config/boot-test-mm-x86.conf "output/boot-test-mm-x86-${mb}" "${mb}" > "output/check-mm-x86-${mb}.log" 2>&1 &
+	boot mm-x86 config/boot-test-mm-x86-smp.conf "output/boot-test-mm-x86-${mb}" "${mb}" > "output/check-mm-x86-${mb}.log" 2>&1 &
 	pids[mm-x86-${mb}]=$!
 	boot initldr-AMD64 config/boot-test-initldr-AMD64.conf "output/boot-test-initldr-AMD64-${mb}" "${mb}" > "output/check-initldr-AMD64-${mb}.log" 2>&1 &
 	pids[initldr-AMD64-${mb}]=$!
@@ -47,13 +48,15 @@ for mb in 32 128 1024; do
 	boot bfos-x86 config/boot-test.conf "output/boot-test-${mb}" "${mb}" > "output/check-bfos-x86-${mb}.log" 2>&1 &
 	pids[bfos-x86-${mb}]=$!
 done
+boot mm-x86 config/boot-test-mm-x86.conf output/boot-test-mm-x86-one 128 > output/check-mm-x86-one.log 2>&1 &
+pids[mm-x86-one]=$!
 # (everything it installs: there may be tests)
 ./build.sh --run python3 scripts/boot-test.py --linux output/mm-linux/mm/new/install/boot/* \
 	--config config/boot-test-mm.conf --keep output/boot-test-mm > output/check-mm.log 2>&1 &
 pids[mm]=$!
 status=0
 boot bfos-x86 config/boot-test.conf output/boot-test 128 || status=1
-for os in bfos-x86-32 bfos-x86-1024 mm mm-x86-32 mm-x86-128 mm-x86-1024 \
+for os in bfos-x86-32 bfos-x86-1024 mm mm-x86-one mm-x86-32 mm-x86-128 mm-x86-1024 \
 	initldr-AMD64-32 initldr-AMD64-128 initldr-AMD64-1024; do
 	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
 	echo "== boot ${os}: ${result}"

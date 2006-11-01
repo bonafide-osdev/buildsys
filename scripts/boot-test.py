@@ -4,11 +4,15 @@
 Runs qemu headless for a while, collecting the serial port, the Bochs/qemu
 0xe9 debug port and the VGA text screen. The boot passes if:
   - qemu did not reset (a triple fault exits qemu, because of -no-reboot),
-  - the success pattern from the config file appears in the output, and
+  - the success pattern and texts from the config file appear in the output, and
   - no failure pattern appears.
 
 Config file (default config/boot-test.conf) lines, '#' starts a comment:
   marker = <python regex that must appear>
+  says = <text that must appear too, but that can have other text in it: with
+          several processors, programs can print at the same time>  (may be
+          repeated. It has to be unlike what else is printed, whose letters
+          could be taken for it)
   fail = <python regex that must not appear>   (may be repeated)
   seconds = <the longest to let it run>
   disk = <MiB>  (attach a blank raw disk of that size as the primary master)
@@ -38,7 +42,7 @@ import time
 
 
 def read_config(path):
-    conf = {"marker": None, "fail": [], "seconds": 10, "settle": 2,
+    conf = {"marker": None, "says": [], "fail": [], "seconds": 10, "settle": 2,
             "qemu": [], "disk": 0, "floppy": 0, "machine": "i386"}
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -48,8 +52,8 @@ def read_config(path):
             key, _, value = line.partition("=")
             key = key.strip()
             value = value.strip()
-            if key == "fail":
-                conf["fail"].append(value)
+            if key in ("fail", "says"):
+                conf[key].append(value)
             elif key == "qemu":
                 conf["qemu"] += value.split()
             elif key in ("seconds", "settle", "disk", "floppy"):
@@ -100,6 +104,46 @@ def read_text(path):
         return ""
 
 
+def says(everything, text, others=120):
+    """Is text there, even if what other processors printed is in the middle?
+
+    Either it's in up to three pieces (a processor can stop for a while in the
+    middle of printing), or in any number of them with at most so many other
+    characters (two were printing at the same time)."""
+    for i in range(1, len(text) + 1):
+        first = everything.find(text[:i])
+        if first == -1:
+            break
+        for j in range(i, len(text) + 1):
+            second = everything.find(text[i:j], first + i)
+            if second == -1:
+                break
+            if everything.find(text[j:], second + j - i) != -1:
+                return True
+    start = everything.find(text[0])
+    while start != -1:
+        end = start
+        for c in text[1:]:
+            end = everything.find(c, end + 1)
+            if end == -1:
+                return False
+        if end - start < len(text) + others:
+            return True
+        start = everything.find(text[0], start + 1)
+    return False
+
+
+def missing(conf, everything):
+    """What should be in the output, but isn't."""
+    lacks = []
+    if not re.search(conf["marker"], everything):
+        lacks.append(f"marker /{conf['marker']}/ not found")
+    for text in conf["says"]:
+        if not says(everything, text):
+            lacks.append(f"'{text}' not found")
+    return lacks
+
+
 def check(conf, out, problems):
     """Print the output and the verdict on it. Returns the exit status."""
     for name, text in out.items():
@@ -108,8 +152,7 @@ def check(conf, out, problems):
     print("-----")
 
     everything = "\n".join(out.values())
-    if not re.search(conf["marker"], everything):
-        problems.append(f"marker /{conf['marker']}/ not found")
+    problems += missing(conf, everything)
     for pattern in conf["fail"]:
         if re.search(pattern, everything):
             problems.append(f"failure pattern /{pattern}/ found")
@@ -196,8 +239,7 @@ def main():
         if qemu.poll() is not None:
             reset = True
             break
-        if not seen and re.search(conf["marker"],
-                                  read_text(serial) + "\n" + read_text(debugcon)):
+        if not seen and not missing(conf, read_text(serial) + "\n" + read_text(debugcon)):
             seen = True
             deadline = min(deadline, time.time() + conf["settle"])
         time.sleep(0.2)
