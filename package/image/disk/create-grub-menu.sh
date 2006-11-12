@@ -1,6 +1,7 @@
 #!/bin/sh
 # Write boot/grub/grub.cfg: load initldr if there is one, else the kernel, then
-# each module listed in boot/modules.list, in that order.
+# each module listed in boot/modules.list (with what's after its name), in that
+# order.
 set -e
 
 GRUB_CONF=boot/grub/grub.cfg
@@ -16,9 +17,9 @@ mkdir -p boot/grub
 	echo "terminal_output console serial"
 	echo "menuentry BFOS {"
 	echo "	multiboot /boot/$KERNEL"
-	while read -r m; do
+	while read -r m args; do
 		[ -n "$m" ] || continue
-		echo "	module /boot/$m $m"
+		echo "	module /boot/$m $m${args:+ $args}"
 	done < boot/modules.list
 	echo "}"
 } > "$GRUB_CONF"

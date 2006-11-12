@@ -4,7 +4,7 @@ globals = {
     -- buildsyspp
     'builddir', 'depend', 'feature', 'intercept', 'name',
     -- helpers
-    'bfos', 'fetch_component',
+    'bfos', 'programs', 'fetch_component',
     -- package-level variables shared with helpers
     'bd', 'helper_files', 'rootfs_tarball', 'tarball_name',
 }

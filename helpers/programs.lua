@@ -1,0 +1,41 @@
+--[[
+The programs that an image has. GRUB loads them as modules, in this order. Each
+is installed as /boot/<name>.bin by the package of the same name. The kernel
+starts loader (svn r943; NPM's finds it by name from svn r1089), which starts the
+others, as they're ELF programs.
+
+A program's type says who loader tells about it (svn r1166): 'a' is auth, and 'd'
+is devmgr (it's a driver).
+
+Svn r938 replaced the kernel with NPM's, whose system calls (capabilities) few
+programs use yet. r1072 removed the others: they come back when they've been
+rewritten to use them (the old ones are on the claude-oldtrunk branch).
+]]
+programs = {}
+
+local list = {
+    { name = 'loader' },
+    { name = 'auth' },
+    { name = 'devmgr', type = 'a' },
+    { name = 'vfs', type = 'a' },
+    { name = 'console', type = 'd' },
+    { name = 'test' },
+}
+
+-- Depend on the programs, and write /boot/modules.list: they're after the
+-- modules in first (if there are any).
+function programs.install(first)
+    local lines = first or {}
+    for _, p in ipairs(list) do
+        depend(p.name)
+        table.insert(lines, p.name .. '.bin' .. (p.type and (' ' .. p.type) or ''))
+    end
+
+    local bd = builddir()
+    bd:mkdir(bd.new_install, {'boot'})
+    local args = { '-c', 'printf "%s\\n" "$@" > "$0"', bd.new_install .. '/boot/modules.list' }
+    for _, l in ipairs(lines) do
+        table.insert(args, l)
+    end
+    bd:cmd('', 'sh', args)
+end

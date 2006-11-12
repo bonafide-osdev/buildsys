@@ -1,4 +1,5 @@
 require 'helpers/buildsys'
+require 'helpers/programs'
 
 -- MM (mighty micro, svn r1038). GRUB starts initldr, which starts it (since svn
 -- r1119): it's the first module. MM starts loader (since svn r1135), which starts
@@ -7,17 +8,4 @@ require 'helpers/buildsys'
 depend('initldr')
 depend('mm')
 
-local modules = { 'loader', 'auth', 'devmgr', 'vfs', 'console', 'test' }
-
-bd = builddir()
-
-bd:mkdir(bd.new_install, {'boot'})
-local args = {
-    '-c', 'printf "%s\\n" "$@" > "$0"', bd.new_install .. '/boot/modules.list',
-    'kernel.bin',
-}
-for _, m in ipairs(modules) do
-    depend(m)
-    table.insert(args, m .. '.bin')
-end
-bd:cmd('', 'sh', args)
+programs.install({ 'kernel.bin' })
