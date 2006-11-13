@@ -19,6 +19,7 @@ local list = {
     { name = 'devmgr', type = 'a' },
     { name = 'vfs', type = 'a' },
     { name = 'console', type = 'd' },
+    { name = 'pci', type = 'd' },
     { name = 'test' },
 }
 
