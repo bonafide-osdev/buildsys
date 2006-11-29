@@ -8,6 +8,6 @@ feature('libauth:url', 'git@github.com:bonafide-osdev/libauth.git#f6b4ac468a814d
 feature('libos:url', 'git@github.com:bonafide-osdev/libos.git#05c2a2b019083f54566836c5080b93e587170d15')
 feature('loader:url', 'git@github.com:bonafide-osdev/loader.git#d7fa0e6cf2015ae98ad70f8e33e5ae0c9e751399')
 feature('npm:url', 'git@github.com:bonafide-osdev/networkprocessmigration.git#7bcd4b25e1a306d31312fc819eb23375a6f7a4b2')
-feature('pci:url', 'git@github.com:bonafide-osdev/pci.git#3a1745f064c305e9f0d752077870be975c84b231')
+feature('pci:url', 'git@github.com:bonafide-osdev/pci.git#1d79d3821988248fef6be0bd6334af800039aeaa')
 feature('test:url', 'git@github.com:bonafide-osdev/test.git#9738a919ae9d88c3a17cc96ffff0fefe09db5a56')
 feature('vfs:url', 'git@github.com:bonafide-osdev/vfs.git#5f4f842f727a8709d2419f260248f5ec8b3dffaf')
