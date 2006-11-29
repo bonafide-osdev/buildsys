@@ -1,7 +1,7 @@
 -- Component sources: feature('<package>:url', '<repository>#<commit>')
 
 feature('auth:url', 'git@github.com:bonafide-osdev/auth.git#5292f079b7d20993dbab3852e58475ab2ec13f9b')
-feature('console:url', 'git@github.com:bonafide-osdev/console.git#0e72bc77947bf3c97425809f4d0a2c970f50f6f9')
+feature('console:url', 'git@github.com:bonafide-osdev/console.git#f5bcabef57c09ac9d86682d20b6bb460a817bd81')
 feature('devmgr:url', 'git@github.com:bonafide-osdev/devmgr.git#dd690a9e2246e252138d5441071b2af8f0436279')
 feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#295fb3a3b074a4ec15820f0359341ee7a7442d5b')
 feature('libauth:url', 'git@github.com:bonafide-osdev/libauth.git#f6b4ac468a814dffedfbb16c03deceeb0676af5b')
