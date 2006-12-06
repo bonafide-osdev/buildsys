@@ -20,6 +20,8 @@ local list = {
     { name = 'vfs', type = 'a' },
     { name = 'console', type = 'd' },
     { name = 'pci', type = 'd' },
+    { name = 'keyboard', type = 'd' },
+    { name = 'mouse', type = 'd' },
     { name = 'test' },
 }
 
