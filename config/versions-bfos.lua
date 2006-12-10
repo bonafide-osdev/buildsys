@@ -3,6 +3,7 @@
 feature('auth:url', 'git@github.com:bonafide-osdev/auth.git#5292f079b7d20993dbab3852e58475ab2ec13f9b')
 feature('console:url', 'git@github.com:bonafide-osdev/console.git#f5bcabef57c09ac9d86682d20b6bb460a817bd81')
 feature('devmgr:url', 'git@github.com:bonafide-osdev/devmgr.git#ce4ae468325e4055585ab74e672a38f192713cdf')
+feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#59633470c667f599b08b3045bac5786590e40d37')
 feature('keyboard:url', 'git@github.com:bonafide-osdev/keyboard.git#2836cc16a28a6ba6190275e6fd7d152130236e3f')
 feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#21dc9ece2374b1ee327db5199de2188909699bdd')
 feature('libauth:url', 'git@github.com:bonafide-osdev/libauth.git#f6b4ac468a814dffedfbb16c03deceeb0676af5b')
