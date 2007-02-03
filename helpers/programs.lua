@@ -22,6 +22,7 @@ local list = {
     { name = 'pci', type = 'd' },
     { name = 'ide', type = 'd' },
     { name = 'test' },
+    { name = 'dtest' },
 }
 
 -- Depend on the programs, and write /boot/modules.list: they're after the

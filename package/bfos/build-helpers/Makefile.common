@@ -52,14 +52,12 @@ SOME_CXXFLAGS += $(WARN_CXXFLAGS) -std=gnu++17 -O2 -g \
 	-fno-asynchronous-unwind-tables -fno-unwind-tables \
 	-fno-rtti -fno-exceptions -fno-use-cxa-atexit -fno-threadsafe-statics
 
-# D has no runtime here (-fno-druntime): libd supplies the object module
+# D's runtime is libd. Exceptions need the unwind tables that C goes without
 WARN_DFLAGS = -Werror -Wall -Wextra
 
-SOME_DFLAGS += $(WARN_DFLAGS) -O2 -g -fno-druntime \
+SOME_DFLAGS += $(WARN_DFLAGS) -O2 -g -fversion=BFOS \
 	-nostdinc -nostdlib -fno-builtin \
-	-fno-pic -fno-stack-protector -fomit-frame-pointer -fno-leading-underscore \
-	-fno-asynchronous-unwind-tables -fno-unwind-tables \
-	-fno-rtti -fno-exceptions
+	-fno-pic -fno-stack-protector -fomit-frame-pointer -fno-leading-underscore
 
 ifeq ($(DEBUG_SCREEN),1)
 SOME_DEFS += -DOUT_SCREEN
@@ -103,9 +101,11 @@ DEPS = $(OBJECTS:.o=.deps)
 	@echo Compiling\(c++\) $(<)...
 	$(Q)$(GPP) -c $(<) -o $(@) -MMD -MP -MF $(@:.o=.deps) $(CXXFLAGS)
 
+# (gdc's -MMD leaves out the modules that are imported, and without -MT it
+# leaves out the object's folder)
 %.o : %.d
 	@echo Compiling\(D\) $(<)...
-	$(Q)$(GDC) -c $(<) -o $(@) -MMD -MP -MF $(@:.o=.deps) $(DFLAGS)
+	$(Q)$(GDC) -c $(<) -o $(@) -MD -MP -MF $(@:.o=.deps) -MT $(@) $(DFLAGS)
 
 install: all
 	@mkdir -p $(DESTDIR)/boot
