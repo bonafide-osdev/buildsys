@@ -7,7 +7,7 @@ feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#164de5ad92e61a5e892bfe
 feature('keyboard:url', 'git@github.com:bonafide-osdev/keyboard.git#500a3edfebd30b5565330e56bbbfba821d150709')
 feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#2749eae72a3c6a8c446d0ad8d4cfd755c62dd991')
 feature('libauth:url', 'git@github.com:bonafide-osdev/libauth.git#b62e7a590f61f810fefcc83ae0f98902a6b0e887')
-feature('loader:url', 'git@github.com:bonafide-osdev/loader.git#234692aa5cb617ce1e361bd5442fae04ad49a442')
+feature('loader:url', 'git@github.com:bonafide-osdev/loader.git#aec0047900f87aa830872cd68ec4f3e7efc8f0a7')
 feature('mouse:url', 'git@github.com:bonafide-osdev/mouse.git#10ebb1b52d80b78cfb926de9cae67b15cb77fcea')
 feature('npm:url', 'git@github.com:bonafide-osdev/networkprocessmigration.git#8ec463ea56dbd849f58fe2ce6ea2eef0d6e38758')
 feature('pci:url', 'git@github.com:bonafide-osdev/pci.git#800520a35703de7dab3490a2b7f133ad14526766')
