@@ -102,8 +102,9 @@ DEPS = $(OBJECTS:.o=.deps)
 	$(Q)$(GPP) -c $(<) -o $(@) -MMD -MP -MF $(@:.o=.deps) $(CXXFLAGS)
 
 # (gdc's -MMD leaves out the modules that are imported, and without -MT it
-# leaves out the object's folder)
-%.o : %.d
+# leaves out the object's folder. Only for D_CODE's objects: a work directory
+# can still have a main.c that main.d has replaced)
+$(D_OBJS) : %.o : %.d
 	@echo Compiling\(D\) $(<)...
 	$(Q)$(GDC) -c $(<) -o $(@) -MD -MP -MF $(@:.o=.deps) -MT $(@) $(DFLAGS)
 
