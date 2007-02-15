@@ -2,11 +2,11 @@
 
 feature('auth:url', 'git@github.com:bonafide-osdev/auth.git#f065352f001e6d2d794fd294292770ec01ace86c')
 feature('console:url', 'git@github.com:bonafide-osdev/console.git#b163c8d6f634dc9c74a603e7e6bfa6f12bcb127f')
-feature('devmgr:url', 'git@github.com:bonafide-osdev/devmgr.git#2d609596f9ef181981a78aa548a6527554e128ff')
+feature('devmgr:url', 'git@github.com:bonafide-osdev/devmgr.git#942757a8fa1ae88c8276d63d2cc08da9125dfce4')
 feature('dtest:url', 'git@github.com:bonafide-osdev/dtest.git#262cd5df7c2c7dbbadc55380f7f6d64c0afda931')
 feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#164de5ad92e61a5e892bfe25a8e12f8b0a8fd8a7')
 feature('keyboard:url', 'git@github.com:bonafide-osdev/keyboard.git#500a3edfebd30b5565330e56bbbfba821d150709')
-feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#bc0dc5145cd4445089a8d44040375dafe44f0f41')
+feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#07e82fd4a08ff998b5d30e8bbc7a40c7586f2a7e')
 feature('libauth:url', 'git@github.com:bonafide-osdev/libauth.git#b62e7a590f61f810fefcc83ae0f98902a6b0e887')
 feature('libd:url', 'git@github.com:bonafide-osdev/libd.git#9d82d683eebc7166e0306c3ac528468332a174dd')
 feature('loader:url', 'git@github.com:bonafide-osdev/loader.git#008c0400117b92758abc063e8bf2607f0dc23b8c')
