@@ -26,4 +26,10 @@ Component sources are pinned in `config/versions-bfos.lua`.
 When `BFOS_REPOS` points at local clones of the component repositories
 they are used instead of the server.
 
+The C library is [newlib](https://sourceware.org/newlib/): `package/newlib`
+downloads its release into `dl/`, checks it against `Digest`, and applies
+`bfos.patch`, which is all that we've changed (its licences are in the
+release's `COPYING.NEWLIB`). Our own parts (the system calls, malloc, locks and
+threads) are in the `lib` repository.
+
 `config/boot-test.conf` says what successful boot output looks like.

@@ -1,0 +1,107 @@
+Add BFOS to newlib
+
+- config.sub: it's an operating system.
+- configure.host: BFOS's lib has the system calls and malloc. The posix directory
+  is left out, as it needs a dirent.h.
+- sys/features.h: there are threads. (pthread.h has more than lib does so far)
+- misc/lock.c: lib has real locks, so these ones that do nothing are left out.
+- sys/types.h: BFOS's own types, as svn r1320 had there. newlib's own files don't
+  see them, as some have a different u32.
+
+--- a/config.sub
++++ b/config.sub
+@@ -1735,7 +1735,7 @@
+ 	     | bosx* | nextstep* | cxux* | aout* | elf* | oabi* \
+ 	     | ptx* | coff* | ecoff* | winnt* | domain* | vsta* \
+ 	     | udi* | lites* | ieee* | go32* | aux* | hcos* \
+-	     | chorusrdb* | cegcc* | glidix* | serenity* \
++	     | chorusrdb* | cegcc* | glidix* | serenity* | bfos* \
+ 	     | cygwin* | msys* | pe* | moss* | proelf* | rtems* \
+ 	     | midipix* | mingw32* | mingw64* | mint* \
+ 	     | uxpv* | beos* | mpeix* | udk* | moxiebox* \
+--- a/newlib/configure.host
++++ b/newlib/configure.host
+@@ -625,6 +625,14 @@
+         # turn off unsupported items in posix directory 
+ 	newlib_cflags="${newlib_cflags} -D_NO_GETLOGIN -D_NO_GETPWENT -D_NO_GETUT -D_NO_GETPASS -D_NO_SIGSET -D_NO_WORDEXP -D_NO_POPEN -D_NO_POSIX_SPAWN"
+ 	;;
++# BFOS's lib has the system calls (_XYZ_r), and malloc, which gets its memory
++# from them
++  *-*-bfos*)
++	default_newlib_io_c99_formats="yes"
++	default_newlib_io_long_long="yes"
++	syscall_dir=syscalls
++	newlib_cflags="${newlib_cflags} -D__bfos__ -DMALLOC_PROVIDED -DREENTRANT_SYSCALLS_PROVIDED"
++	;;
+ # VxWorks supplies its own version of malloc, and the newlib one
+ # doesn't work because VxWorks does not have sbrk.
+   *-wrs-vxworks*)
+--- a/newlib/libc/include/sys/features.h
++++ b/newlib/libc/include/sys/features.h
+@@ -580,6 +580,11 @@
+ 
+ #endif /* __CYGWIN__ */
+ 
++#ifdef __bfos__
++/* (only mutexes so far) */
++#define _POSIX_THREADS				1
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+--- a/newlib/libc/include/sys/types.h
++++ b/newlib/libc/include/sys/types.h
+@@ -221,6 +221,41 @@
+ #include <sys/_pthreadtypes.h>
+ #include <machine/types.h>
+ 
++/* BFOS's own types, which its kernels and programs use. (newlib has some files
++ * with a different u32) */
++#if defined(__bfos__) && !defined(_LIBC)
++#include <stdbool.h>
++#include <stddef.h>
++
++typedef unsigned char u8;
++typedef unsigned short u16;
++typedef unsigned int u32;
++typedef unsigned long long u64;
++
++typedef signed char s8;
++typedef signed short s16;
++typedef signed int s32;
++typedef signed long long s64;
++
++/* an address */
++#ifdef __LP64__
++typedef u64 pointer;
++#else
++typedef u32 pointer;
++#endif
++
++typedef struct size_2ds {
++	size_t x;
++	size_t y;
++} size_2d;
++
++typedef struct size_3ds {
++	size_t x;
++	size_t y;
++	size_t z;
++} size_3d;
++#endif
++
+ #endif  /* !__need_inttypes */
+ 
+ #undef __need_inttypes
+--- a/newlib/libc/misc/lock.c
++++ b/newlib/libc/misc/lock.c
+@@ -81,7 +81,7 @@
+ 
+ /* dummy lock routines and static locks for single-threaded apps */
+ 
+-#ifndef __SINGLE_THREAD__
++#if !defined(__SINGLE_THREAD__) && !defined(__bfos__) /* (BFOS has real ones) */
+ 
+ #include <sys/lock.h>
+ 

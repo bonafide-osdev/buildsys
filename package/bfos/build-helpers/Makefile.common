@@ -73,6 +73,11 @@ else
 SOME_DEFS += -DNDEBUG
 endif
 
+# What uses libc adds this to its flags: newlib's headers and BFOS's, and then
+# gcc's (stdarg.h and so on)
+LIBC_CFLAGS = -D__bfos__ -isystem $(STAGING)/include \
+	-isystem $(shell $(GCC) -print-file-name=include)
+
 CFLAGS += $(SOME_CFLAGS) $(SOME_DEFS)
 CXXFLAGS += $(SOME_CXXFLAGS) $(SOME_DEFS)
 DFLAGS += $(SOME_DFLAGS)
@@ -89,17 +94,18 @@ DEPS = $(OBJECTS:.o=.deps)
 	@echo Assembling $(<)...
 	$(Q)$(NASM) $(<) -o $(@) -MD $(@:.o=.deps) -MP -w+orphan-labels -w+macro-params -Werror -f elf32 -g -O0
 
+# (-MMD would leave out libc's headers, as they're found with -isystem)
 %.o : %.c
 	@echo Compiling $(<)...
-	$(Q)$(GCC) -c $(<) -o $(@) -MMD -MP -MF $(@:.o=.deps) $(CFLAGS)
+	$(Q)$(GCC) -c $(<) -o $(@) -MD -MP -MF $(@:.o=.deps) $(CFLAGS)
 
 %.o : %.cpp
 	@echo Compiling\(c++\) $(<)...
-	$(Q)$(GPP) -c $(<) -o $(@) -MMD -MP -MF $(@:.o=.deps) $(CXXFLAGS)
+	$(Q)$(GPP) -c $(<) -o $(@) -MD -MP -MF $(@:.o=.deps) $(CXXFLAGS)
 
 %.o : %.cc
 	@echo Compiling\(c++\) $(<)...
-	$(Q)$(GPP) -c $(<) -o $(@) -MMD -MP -MF $(@:.o=.deps) $(CXXFLAGS)
+	$(Q)$(GPP) -c $(<) -o $(@) -MD -MP -MF $(@:.o=.deps) $(CXXFLAGS)
 
 # (gdc's -MMD leaves out the modules that are imported, and without -MT it
 # leaves out the object's folder. Only for D_CODE's objects: a work directory
