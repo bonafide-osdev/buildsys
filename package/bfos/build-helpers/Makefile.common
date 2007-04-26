@@ -18,6 +18,8 @@ AR = $(GPREFIX)ar
 RANLIB = $(GPREFIX)ranlib
 OBJCOPY = $(GPREFIX)objcopy
 NASM ?= nasm
+# (as the compiler's: AMD64 or x86)
+NASM_FORMAT := $(if $(filter x86_64-%,$(notdir $(GPREFIX))),elf64,elf32)
 
 C_OBJS += $(C_CODE:.c=.o)
 CPP_OBJS += $(CPP_CODE:.cpp=.o)
@@ -92,7 +94,7 @@ DEPS = $(OBJECTS:.o=.deps)
 
 %.o : %.s
 	@echo Assembling $(<)...
-	$(Q)$(NASM) $(<) -o $(@) -MD $(@:.o=.deps) -MP -w+orphan-labels -w+macro-params -Werror -f elf32 -g -O0
+	$(Q)$(NASM) $(<) -o $(@) -MD $(@:.o=.deps) -MP -w+orphan-labels -w+macro-params -Werror -f $(NASM_FORMAT) -g -O0
 
 # (-MMD would leave out libc's headers, as they're found with -isystem)
 %.o : %.c

@@ -5,9 +5,10 @@ inside a Docker container.
 
 ## Setup
 
-The build container needs the i686-elf cross toolchain, built with
-crosstool-ng from `toolchain/i686-elf.config`.
-Copy the resulting `toolchain-i686-elf.tar.xz` into
+The build container needs the i686-elf and x86_64-elf cross toolchains, built
+with crosstool-ng from `toolchain/i686-elf.config` and
+`toolchain/x86_64-elf.config`. Copy the resulting
+`toolchain-i686-elf.tar.xz` and `toolchain-x86_64-elf.tar.xz` into
 `docker/toolchains/`.
 
 ## Building
@@ -15,6 +16,7 @@ Copy the resulting `toolchain-i686-elf.tar.xz` into
     ./build.sh              # build targets/bfos-x86.lua
     ./build.sh mm-linux     # build MM, another kernel (svn r977), as a Linux program
     ./build.sh mm-x86       # build it as a kernel (svn r1038), with initldr to start it
+    ./build.sh mm-AMD64     # the same for AMD64 (svn r1344)
     ./build.sh initldr-AMD64 # build initldr for AMD64 (svn r1149), with a kernel to test it
     ./check-code.sh         # lint, build, and boot the image in qemu
 

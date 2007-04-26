@@ -29,8 +29,10 @@ die() {
 }
 
 # --- Build container -------------------------------------------------------
-compgen -G "docker/toolchains/*.tar.xz" > /dev/null ||
-	die "no toolchain in docker/toolchains/ (build toolchain/i686-elf.config with crosstool-ng and copy toolchain-i686-elf.tar.xz here)"
+for t in i686-elf x86_64-elf; do
+	[ -f "docker/toolchains/toolchain-$t.tar.xz" ] ||
+		die "no $t toolchain in docker/toolchains/ (build toolchain/$t.config with crosstool-ng and copy toolchain-$t.tar.xz here)"
+done
 
 image_id() {
 	# Tag the image by the content of its build context, so a change to the

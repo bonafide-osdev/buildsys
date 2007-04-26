@@ -8,5 +8,5 @@ bd = builddir()
 bd:mkdir(bd.new_install, {'boot'})
 bd:cmd('', 'sh', {
     '-c', 'printf "%s\\n" "$@" > "$0"', bd.new_install .. '/boot/modules.list',
-    'test.bin',
+    'ldrtest.bin',
 })

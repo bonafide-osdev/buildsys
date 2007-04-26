@@ -17,7 +17,7 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
   seconds = <the longest to let it run>
   disk = <MiB>  (attach a blank raw disk of that size as the primary master)
   floppy = <KiB>  (put a blank floppy of that size, such as 1440, in drive A)
-  machine = <which qemu to use>  (default i386)
+  machine = <which qemu to use>  (default i386; --machine is instead of this)
   qemu = <extra qemu arguments, split on spaces>  (may be repeated)
   settle = <how long to keep running once the marker shows up on the
             serial or debug port>  (default 2)
@@ -187,10 +187,13 @@ def main():
     ap.add_argument("--linux", action="store_true", help="run programs, not a CD image")
     ap.add_argument("--config", default="config/boot-test.conf")
     ap.add_argument("--memory", type=int, default=128, help="the machine's memory, in MB")
+    ap.add_argument("--machine", help="which qemu to use, instead of what the config says")
     ap.add_argument("--keep", help="directory to keep the logs in")
     args = ap.parse_args()
 
     conf = read_config(args.config)
+    if args.machine:
+        conf["machine"] = args.machine
     work = args.keep or tempfile.mkdtemp(prefix="boot-test.")
     os.makedirs(work, exist_ok=True)
     if args.linux:
