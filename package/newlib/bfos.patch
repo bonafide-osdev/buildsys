@@ -3,7 +3,9 @@ Add BFOS to newlib
 - config.sub: it's an operating system.
 - configure.host: BFOS's lib has the system calls and malloc. The posix directory
   is left out, as it needs a dirent.h.
-- sys/features.h: there are threads. (pthread.h has more than lib does so far)
+- sys/features.h, sys/config.h: there are threads, each with its own errno. (pthread.h has
+  more than lib does so far)
+- sys/_pthreadtypes.h: a thread and a mutex are what lib has.
 - misc/lock.c: lib has real locks, so these ones that do nothing are left out.
 - sys/types.h: BFOS's own types, as svn r1320 had there. newlib's own files don't
   see them, as some have a different u32.
@@ -36,6 +38,60 @@ Add BFOS to newlib
  # VxWorks supplies its own version of malloc, and the newlib one
  # doesn't work because VxWorks does not have sbrk.
    *-wrs-vxworks*)
+--- a/newlib/libc/include/sys/config.h
++++ b/newlib/libc/include/sys/config.h
+@@ -316,4 +316,9 @@
+ #define _MB_EXTENDED_CHARSETS_WINDOWS 1
+ #endif
+ 
++/* each thread has its own errno, and so on: lib has __getreent */
++#ifdef __bfos__
++#define __DYNAMIC_REENT__
++#endif
++
+ #endif /* __SYS_CONFIG_H__ */
+--- a/newlib/libc/include/sys/_pthreadtypes.h
++++ b/newlib/libc/include/sys/_pthreadtypes.h
+@@ -26,7 +26,9 @@
+  *  2.5 Primitive System Data Types,  P1003.1c/D10, p. 19.
+  */
+ 
+-#if defined(__XMK__)
++#if defined(__bfos__)
++typedef struct __pthread *pthread_t;     /* (lib's threads.h has it) */
++#elif defined(__XMK__)
+ typedef unsigned int pthread_t;          /* identify a thread */
+ #else
+ typedef __uint32_t pthread_t;            /* identify a thread */
+@@ -151,7 +153,16 @@
+ } pthread_mutexattr_t;
+ 
+ #else /* !defined(__XMK__) */
++#if defined(__bfos__)
++typedef struct {
++  int       locked;
++  int       type;
++  int       again;       /* how many more times its owner has locked it */
++  pthread_t owner;       /* (not for PTHREAD_MUTEX_NORMAL) */
++} pthread_mutex_t;
++#else
+ typedef __uint32_t pthread_mutex_t;      /* identify a mutex */
++#endif
+ 
+ typedef struct {
+   int   is_initialized;
+@@ -169,7 +180,11 @@
+ } pthread_mutexattr_t;
+ #endif /* !defined(__XMK__) */
+ 
++#if defined(__bfos__)
++#define _PTHREAD_MUTEX_INITIALIZER { 0, PTHREAD_MUTEX_NORMAL, 0, 0 }
++#else
+ #define _PTHREAD_MUTEX_INITIALIZER ((pthread_mutex_t) 0xFFFFFFFF)
++#endif
+ 
+ /* Condition Variables */
+ 
 --- a/newlib/libc/include/sys/features.h
 +++ b/newlib/libc/include/sys/features.h
 @@ -580,6 +580,11 @@
@@ -43,8 +99,8 @@ Add BFOS to newlib
  #endif /* __CYGWIN__ */
  
 +#ifdef __bfos__
-+/* (only mutexes so far) */
 +#define _POSIX_THREADS				1
++#define _UNIX98_THREAD_MUTEX_ATTRIBUTES		1
 +#endif
 +
  #ifdef __cplusplus
