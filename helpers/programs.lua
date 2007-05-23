@@ -5,7 +5,7 @@ starts loader (svn r943; NPM's finds it by name from svn r1089), which starts th
 others, as they're ELF programs.
 
 A program's type says who loader tells about it (svn r1166): 'a' is auth, and 'd'
-is devmgr (it's a driver).
+is devmgr (it's a driver). Those with load = false are only built (and installed).
 
 Svn r938 replaced the kernel with NPM's, whose system calls (capabilities) few
 programs use yet. r1072 removed the others: they come back when they've been
@@ -21,6 +21,7 @@ local list = {
     { name = 'console', type = 'a' },
     { name = 'pci', type = 'd' },
     { name = 'ide', type = 'd' },
+    { name = 'rtl8139', type = 'd', load = false },
     { name = 'test' },
     { name = 'dtest', type = 'a' },
 }
@@ -31,7 +32,9 @@ function programs.install(first)
     local lines = first or {}
     for _, p in ipairs(list) do
         depend(p.name)
-        table.insert(lines, p.name .. '.bin' .. (p.type and (' ' .. p.type) or ''))
+        if p.load ~= false then
+            table.insert(lines, p.name .. '.bin' .. (p.type and (' ' .. p.type) or ''))
+        end
     end
 
     local bd = builddir()
