@@ -22,6 +22,7 @@ local list = {
     { name = 'pci', type = 'd' },
     { name = 'ide', type = 'd' },
     { name = 'rtl8139', type = 'd' },
+    { name = 'video', type = 'd' },
     { name = 'test' },
     { name = 'dtest', type = 'a' },
 }
