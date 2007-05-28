@@ -1,7 +1,8 @@
 -- MM as a kernel, which initldr starts
 feature('debug', 'yes')
 feature('serial', 'yes')
-feature('debug-screen', 'yes')
+-- (yes: the debug output goes to the screen too, instead of the console)
+feature('debug-screen', 'no')
 feature('bochs-e9', 'yes')
 feature('mm:arch', 'x86')
 feature('initldr:arch', 'x86')

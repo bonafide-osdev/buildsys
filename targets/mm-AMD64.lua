@@ -1,7 +1,8 @@
 -- MM as a kernel for AMD64, which initldr starts. initldr is a 32-bit program there too
 feature('debug', 'yes')
 feature('serial', 'yes')
-feature('debug-screen', 'yes')
+-- (yes: the debug output goes to the screen too, instead of the console)
+feature('debug-screen', 'no')
 feature('bochs-e9', 'yes')
 feature('target-tuple', 'x86_64-elf')
 feature('mm:arch', 'AMD64')

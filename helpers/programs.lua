@@ -25,6 +25,8 @@ local list = {
     { name = 'video', type = 'd' },
     { name = 'test' },
     { name = 'dtest', type = 'a' },
+    { name = 'ping' },
+    { name = 'pong' },
 }
 
 -- Depend on the programs, and write /boot/modules.list: they're after the
