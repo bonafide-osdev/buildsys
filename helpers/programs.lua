@@ -22,6 +22,8 @@ local list = {
     { name = 'net', type = 'a' },
     { name = 'pci', type = 'd' },
     { name = 'ide', type = 'd' },
+    { name = 'keyboard', type = 'd' },
+    { name = 'mouse', type = 'd' },
     { name = 'rtl8139', type = 'd' },
     { name = 'video', type = 'd' },
     { name = 'test' },
