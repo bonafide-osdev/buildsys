@@ -1,7 +1,7 @@
 -- Component sources: feature('<package>:url', '<repository>#<commit>')
 
 feature('auth:url', 'git@github.com:bonafide-osdev/auth.git#c52d5878dd036e8fd5a7a36e0ddc6d2e59682cc5')
-feature('console:url', 'git@github.com:bonafide-osdev/console.git#aadc0a475866925abcdf6a4d83d47c75ce02c562')
+feature('console:url', 'git@github.com:bonafide-osdev/console.git#5e42b862ea10be394dab6e7c020f2c50a519dad2')
 feature('devmgr:url', 'git@github.com:bonafide-osdev/devmgr.git#dc78f2a0f9650ba711bb51d3ee3f39543ceef14f')
 feature('dtest:url', 'git@github.com:bonafide-osdev/dtest.git#a2d25b7628883a04a5050040e33cfecd1921c09f')
 feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#c2a31705575db71256a7c3aa69c7484faea13942')
@@ -20,4 +20,4 @@ feature('pong:url', 'git@github.com:bonafide-osdev/pong.git#b3ba6b1a7a126a6a9d8f
 feature('rtl8139:url', 'git@github.com:bonafide-osdev/rtl8139.git#eb3458ccdef6b59e40c91c7fc7559e050666499e')
 feature('test:url', 'git@github.com:bonafide-osdev/test.git#2aefd246a930cd7f349bc4666aec3df0f09baac5')
 feature('vfs:url', 'git@github.com:bonafide-osdev/vfs.git#1711999ea9a35e32e80e2dd6b64e78b4585404fc')
-feature('video:url', 'git@github.com:bonafide-osdev/video.git#ca94377c501e1fc496c19bdcb4916b1348eefe80')
+feature('video:url', 'git@github.com:bonafide-osdev/video.git#49d970be558984a02154438e9d98578a85e12bc5')
