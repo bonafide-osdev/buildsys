@@ -30,6 +30,7 @@ local list = {
     { name = 'dtest', type = 'a' },
     { name = 'ping' },
     { name = 'pong' },
+    { name = 'sleep' },
 }
 
 -- Depend on the programs, and write /boot/modules.list: they're after the

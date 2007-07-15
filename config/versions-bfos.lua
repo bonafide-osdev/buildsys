@@ -18,6 +18,7 @@ feature('pci:url', 'git@github.com:bonafide-osdev/pci.git#c49a2e81fe366de26cbf31
 feature('ping:url', 'git@github.com:bonafide-osdev/ping.git#d85fb55b25ecd54d969bb6458dd31f8b32c1210f')
 feature('pong:url', 'git@github.com:bonafide-osdev/pong.git#b3ba6b1a7a126a6a9d8fda542d85b65e639135ea')
 feature('rtl8139:url', 'git@github.com:bonafide-osdev/rtl8139.git#eb3458ccdef6b59e40c91c7fc7559e050666499e')
+feature('sleep:url', 'git@github.com:bonafide-osdev/sleep.git#592e6d82dc5fd518f377a5c83433f82369dee929')
 feature('test:url', 'git@github.com:bonafide-osdev/test.git#2aefd246a930cd7f349bc4666aec3df0f09baac5')
 feature('vfs:url', 'git@github.com:bonafide-osdev/vfs.git#1711999ea9a35e32e80e2dd6b64e78b4585404fc')
 feature('video:url', 'git@github.com:bonafide-osdev/video.git#58e6debf55ae9ea9cdb0d3083a74b7f0b84dc091')
