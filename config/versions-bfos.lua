@@ -5,7 +5,7 @@ feature('console:url', 'git@github.com:bonafide-osdev/console.git#964847bdb2915a
 feature('devmgr:url', 'git@github.com:bonafide-osdev/devmgr.git#dc78f2a0f9650ba711bb51d3ee3f39543ceef14f')
 feature('dtest:url', 'git@github.com:bonafide-osdev/dtest.git#a2d25b7628883a04a5050040e33cfecd1921c09f')
 feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#c2a31705575db71256a7c3aa69c7484faea13942')
-feature('keyboard:url', 'git@github.com:bonafide-osdev/keyboard.git#5e8e45580e18eb8d226dd24ed423d14fcf52e909')
+feature('keyboard:url', 'git@github.com:bonafide-osdev/keyboard.git#edc8a58ad5aa1c9a06512d645afa18d261a73fa6')
 feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#b5576e7466a09dbdb7b144730536422fa9ea46de')
 feature('libauth:url', 'git@github.com:bonafide-osdev/libauth.git#2a74d691fb994bfb553ce2b2014a2cdba9d15ca0')
 feature('libd:url', 'git@github.com:bonafide-osdev/libd.git#34545750cc6e39649e79b09d711c1e0c7105771e')
