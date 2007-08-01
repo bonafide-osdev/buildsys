@@ -12,7 +12,7 @@ feature('libd:url', 'git@github.com:bonafide-osdev/libd.git#34545750cc6e39649e79
 feature('libdevmgr:url', 'git@github.com:bonafide-osdev/libdevmgr.git#c0d2ae2eaf08ed96831a3d7a348d18759606d567')
 feature('loader:url', 'git@github.com:bonafide-osdev/loader.git#5a4510b24c3227f8a9f517525f6f0484258fe884')
 feature('mouse:url', 'git@github.com:bonafide-osdev/mouse.git#07d8b6f629eca5b82257fe92f4577a2ce3017149')
-feature('net:url', 'git@github.com:bonafide-osdev/net.git#3ca746c9b0570b7a41e65345ef597a595757b26c')
+feature('net:url', 'git@github.com:bonafide-osdev/net.git#4303b607b537b2b16282b4071f59552da74971a6')
 feature('npm:url', 'git@github.com:bonafide-osdev/networkprocessmigration.git#648b2747b3378349661a3ce4f22a742bb17319b3')
 feature('pci:url', 'git@github.com:bonafide-osdev/pci.git#c49a2e81fe366de26cbf317f59fad72443d1a926')
 feature('ping:url', 'git@github.com:bonafide-osdev/ping.git#d85fb55b25ecd54d969bb6458dd31f8b32c1210f')
