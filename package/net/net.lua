@@ -1,6 +1,7 @@
 require 'helpers/bfos'
 
 depend('lib')
-depend('libd')
+depend('libauth')
+depend('libdevmgr')
 
 bfos.component()
