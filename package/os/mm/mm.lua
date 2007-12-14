@@ -8,4 +8,4 @@ require 'helpers/programs'
 depend('initldr')
 depend('mm')
 
-programs.install({ 'kernel.bin' })
+programs.install('mm', { 'kernel.bin' })

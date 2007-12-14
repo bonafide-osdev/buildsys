@@ -4,4 +4,4 @@ require 'helpers/programs'
 depend(feature('kernel'))
 depend('lib')
 
-programs.install()
+programs.install('npm')

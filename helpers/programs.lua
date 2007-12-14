@@ -10,6 +10,9 @@ is devmgr (it's a driver).
 Svn r938 replaced the kernel with NPM's, whose system calls (capabilities) few
 programs use yet. r1072 removed the others: they come back when they've been
 rewritten to use them (the old ones are on the claude-oldtrunk branch).
+
+One with 'only' is just for that kernel ('npm' or 'mm'): NPM's doesn't do
+everything that the compliance tests test.
 ]]
 programs = {}
 
@@ -31,15 +34,18 @@ local list = {
     { name = 'ping' },
     { name = 'pong' },
     { name = 'sleep' },
+    { name = 'compliance', only = 'mm' },
 }
 
--- Depend on the programs, and write /boot/modules.list: they're after the
+-- Depend on the programs for a kernel, and write /boot/modules.list: they're after the
 -- modules in first (if there are any).
-function programs.install(first)
+function programs.install(kernel, first)
     local lines = first or {}
     for _, p in ipairs(list) do
-        depend(p.name)
-        table.insert(lines, p.name .. '.bin' .. (p.type and (' ' .. p.type) or ''))
+        if p.only == nil or p.only == kernel then
+            depend(p.name)
+            table.insert(lines, p.name .. '.bin' .. (p.type and (' ' .. p.type) or ''))
+        end
     end
 
     local bd = builddir()

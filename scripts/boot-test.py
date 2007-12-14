@@ -14,7 +14,8 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
           repeated. It has to be unlike what else is printed, whose letters
           could be taken for it)
   fail = <python regex that must not appear>   (may be repeated)
-  ready = <text that says it's ready for keys to be pressed>
+  ready = <text that says it's ready for keys to be pressed> (all of these, in any
+          order)
   keys = <which keys to press then: qemu's names for them, split on spaces>
           (may be repeated)
   screen = <text that must be on the screen at the end>   (may be repeated)
@@ -46,7 +47,7 @@ import time
 
 
 def read_config(path):
-    conf = {"marker": None, "says": [], "fail": [], "ready": None, "keys": [], "screen": [],
+    conf = {"marker": None, "says": [], "fail": [], "ready": [], "keys": [], "screen": [],
             "seconds": 10, "settle": 2,
             "qemu": [], "disk": 0, "floppy": 0, "machine": "i386"}
     with open(path, encoding="utf-8") as f:
@@ -57,19 +58,19 @@ def read_config(path):
             key, _, value = line.partition("=")
             key = key.strip()
             value = value.strip()
-            if key in ("fail", "says", "screen"):
+            if key in ("fail", "says", "screen", "ready"):
                 conf[key].append(value)
             elif key in ("qemu", "keys"):
                 conf[key] += value.split()
             elif key in ("seconds", "settle", "disk", "floppy"):
                 conf[key] = int(value)
-            elif key in ("marker", "machine", "ready"):
+            elif key in ("marker", "machine"):
                 conf[key] = value
             else:
                 sys.exit(f"boot-test: unknown key {key!r} in {path}")
     if conf["marker"] is None:
         sys.exit(f"boot-test: no marker in {path}")
-    if conf["keys"] and conf["ready"] is None:
+    if conf["keys"] and not conf["ready"]:
         sys.exit(f"boot-test: keys, but not when to press them, in {path}")
     return conf
 
@@ -256,7 +257,7 @@ def main():
         if qemu.poll() is not None:
             reset = True
             break
-        if not pressed and says(read_text(debugcon), conf["ready"]):
+        if not pressed and all(says(read_text(debugcon), r) for r in conf["ready"]):
             pressed = True
             monitor(mon, *("sendkey " + key for key in conf["keys"]))
         if pressed and not seen and not missing(conf, read_text(serial) + "\n" + read_text(debugcon)):
