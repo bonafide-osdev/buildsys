@@ -34,6 +34,7 @@ local list = {
     { name = 'ping' },
     { name = 'pong' },
     { name = 'sleep' },
+    { name = 'testconsole', type = 'a' },
     { name = 'compliance', only = 'mm' },
 }
 
