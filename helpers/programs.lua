@@ -30,6 +30,7 @@ local list = {
     { name = 'rtl8139', type = 'd' },
     { name = 'video', type = 'd' },
     { name = 'serial', type = 'd' },
+    { name = 'ramdisk', type = 'd' },
     { name = 'test' },
     { name = 'dtest', type = 'a' },
     { name = 'ping' },
