@@ -21,6 +21,8 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
   screen = <text that must be on the screen at the end>   (may be repeated)
   seconds = <the longest to let it run>
   disk = <MiB>  (attach a blank raw disk of that size as the primary master)
+  file = <NAME.TXT and its text>  (put this file on the disk, which then has one
+          partition, with FAT on it. May be repeated)
   floppy = <KiB>  (put a blank floppy of that size, such as 1440, in drive A)
   machine = <which qemu to use>  (default i386; --machine is instead of this)
   qemu = <extra qemu arguments, split on spaces>  (may be repeated)
@@ -40,6 +42,7 @@ import argparse
 import os
 import re
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -49,7 +52,7 @@ import time
 def read_config(path):
     conf = {"marker": None, "says": [], "fail": [], "ready": [], "keys": [], "screen": [],
             "seconds": 10, "settle": 2,
-            "qemu": [], "disk": 0, "floppy": 0, "machine": "i386"}
+            "qemu": [], "disk": 0, "file": [], "floppy": 0, "machine": "i386"}
     with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.split("#", 1)[0].strip()
@@ -58,7 +61,7 @@ def read_config(path):
             key, _, value = line.partition("=")
             key = key.strip()
             value = value.strip()
-            if key in ("fail", "says", "screen", "ready"):
+            if key in ("fail", "says", "screen", "ready", "file"):
                 conf[key].append(value)
             elif key in ("qemu", "keys"):
                 conf[key] += value.split()
@@ -72,7 +75,28 @@ def read_config(path):
         sys.exit(f"boot-test: no marker in {path}")
     if conf["keys"] and not conf["ready"]:
         sys.exit(f"boot-test: keys, but not when to press them, in {path}")
+    if conf["file"] and not conf["disk"]:
+        sys.exit(f"boot-test: files, but no disk for them, in {path}")
     return conf
+
+
+def make_fat(disk, mib, files):
+    """Give the disk one partition, with these files on it."""
+    start = 63
+    size = mib * 2048 - start
+    with open(disk, "r+b") as f:
+        f.seek(446)
+        # (not bootable, and FAT12. The cylinders, heads and sectors aren't used)
+        f.write(struct.pack("<B3sB3sII", 0, b"", 1, b"", start, size))
+        f.seek(510)
+        f.write(b"\x55\xaa")
+    where = f"{disk}@@{start * 512}"
+    subprocess.run(["mformat", "-i", where, "-H", str(start), "-T", str(size), "-h", "16",
+                    "-s", "63", "-c", "8", "::"], check=True)
+    for file in files:
+        name, _, text = file.partition(" ")
+        subprocess.run(["mcopy", "-i", where, "-", "::" + name], input=text.encode() + b"\n",
+                       check=True)
 
 
 def monitor(sock_path, *commands):
@@ -229,6 +253,8 @@ def main():
         disk = os.path.join(work, "disk.img")
         with open(disk, "wb") as f:
             f.truncate(conf["disk"] * 1024 * 1024)
+        if conf["file"]:
+            make_fat(disk, conf["disk"], conf["file"])
         extra += ["-drive", f"file={disk},format=raw,if=ide,index=0,media=disk"]
     if conf["floppy"]:
         floppy = os.path.join(work, "floppy.img")
