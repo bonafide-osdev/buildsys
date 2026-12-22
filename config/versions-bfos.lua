@@ -29,7 +29,7 @@ feature('libmetakit:url', 'git@github.com:bonafide-osdev/libmetakit.git#2367f181
 feature('libthing:url', 'git@github.com:bonafide-osdev/libthing.git#9bb5198f7e228b4ddbbc671c8bf758b908d19a61')
 feature('libvfs:url', 'git@github.com:bonafide-osdev/libvfs.git#2d15a73fa0f0f01278c08771f11e73b58dfc6378')
 feature('memfs:url', 'git@github.com:bonafide-osdev/memfs.git#92e0d81824e511a72f9133502eae55114afe1041')
-feature('mouse:url', 'git@github.com:bonafide-osdev/mouse.git#cbfa485e3c12e7d94aca79b54c15439d12099493')
+feature('mouse:url', 'git@github.com:bonafide-osdev/mouse.git#aeb8e459284f9a33b76a11efd2765af9d87924a8')
 feature('ne2k:url', 'git@github.com:bonafide-osdev/ne2k.git#b70dfa382e9e13f25e5b7a30339b254b340f5a2e')
 feature('net:url', 'git@github.com:bonafide-osdev/net.git#0abcf0e6b822a999067966b7ea909df9879e4754')
 feature('pci:url', 'git@github.com:bonafide-osdev/pci.git#dcc26ba675a74e53c5fe695951195e08da98e821')
