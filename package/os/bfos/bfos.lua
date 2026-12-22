@@ -4,9 +4,6 @@ require 'helpers/buildsys'
 The programs started at boot, in the order GRUB loads them as modules
 (the SUBDIRS order of the original user/Makefile). Each is installed as
 /boot/<name>.bin by its package.
-
-Not built since svn r797: ramdisk and doomrts, which don't use the new kernel's
-IPC yet.
 ]]
 local modules = {
     { package = 'auth',    bins = { 'auth' } },
@@ -23,6 +20,7 @@ local modules = {
     { package = 'ne2k',    bins = { 'ne2k' } },
     { package = 'pci',     bins = { 'pci' } },
     { package = 'serial',  bins = { 'serial' } },
+    { package = 'ramdisk', bins = { 'ramdisk' } },
     { package = 'beep',    bins = { 'beep' } },
     { package = 'ext2',    bins = { 'ext2' } },
     { package = 'fat',     bins = { 'fat' } },
@@ -42,6 +40,8 @@ depend('kdebug')
 for _, m in ipairs(modules) do
     depend(m.package)
 end
+-- doomrts is built, but not loaded (svn r700 stopped making it a module)
+depend('doomrts')
 
 bd = builddir()
 
