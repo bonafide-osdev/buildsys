@@ -5,12 +5,13 @@ The programs started at boot, in the order GRUB loads them as modules
 (the SUBDIRS order of the original user/Makefile). Each is installed as
 /boot/<name>.bin by its package.
 
-Not built since svn r797: devmgr, ramdisk and doomrts, which don't use the new
-kernel's IPC yet.
+Not built since svn r797: ramdisk and doomrts, which don't use the new kernel's
+IPC yet.
 ]]
 local modules = {
     { package = 'auth',    bins = { 'auth' } },
     { package = 'console', bins = { 'console' } },
+    { package = 'devmgr',  bins = { 'devmgr' } },
     { package = 'vfs',     bins = { 'vfs' } },
     { package = 'net',     bins = { 'net' } },
     { package = 'elfload', bins = { 'elfload' } },
