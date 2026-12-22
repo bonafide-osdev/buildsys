@@ -19,9 +19,9 @@ echo "== build"
 ./build.sh bfos-x86 --quietly --clean
 
 echo "== boot"
-image=$(find output -path "*/image/disk/*" -name boot.cd -newer config/buildsyspp.version 2> /dev/null | head -n 1)
+image=$(find output -path "*bfos-x86*/image/disk/*" -name boot.cd -newer config/buildsyspp.version 2> /dev/null | head -n 1)
 if [ -z "${image}" ]; then
-	image=$(find output -path "*/image/disk/*" -name boot.cd | head -n 1)
+	image=$(find output -path "*bfos-x86*/image/disk/*" -name boot.cd | head -n 1)
 fi
 [ -n "${image}" ] || { echo "check-code: no boot.cd found under output/" >&2; exit 1; }
 ./build.sh --run python3 scripts/boot-test.py "${image}" --keep output/boot-test

@@ -11,4 +11,4 @@ globals = {
 max_line_length = 100
 
 -- Generated, one long line per component.
-files['config/versions-bfos.lua'] = { max_line_length = false }
+files['config/versions-*.lua'] = { max_line_length = false }
