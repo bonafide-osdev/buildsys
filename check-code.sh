@@ -15,7 +15,7 @@ echo "== lint"
 	python3 -c "import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])" scripts/boot-test.py
 '
 
-# boot TARGET CONFIG LOGS: boot the target's CD image
+# boot TARGET CONFIG LOGS MEMORY: boot the target's CD image
 boot() {
 	local image
 	image=$(find output -path "*$1*/image/disk/*" -name boot.cd -newer config/buildsyspp.version 2> /dev/null | head -n 1)
@@ -23,7 +23,7 @@ boot() {
 		image=$(find output -path "*$1*/image/disk/*" -name boot.cd | head -n 1)
 	fi
 	[ -n "${image}" ] || { echo "check-code: no $1 boot.cd found under output/" >&2; return 1; }
-	./build.sh --run python3 scripts/boot-test.py "${image}" --config "$2" --keep "$3"
+	./build.sh --run python3 scripts/boot-test.py "${image}" --config "$2" --keep "$3" --memory "$4"
 }
 
 echo "== build"
@@ -34,19 +34,26 @@ for target in bfos-x86 mm-x86 mm-linux; do
 done
 
 echo "== boot"
-# (at the same time)
+# (at the same time. With little memory, qemu's usual amount, and a lot: what the
+# boot loader leaves behind in it depends on how much there is)
 declare -A pids
-boot mm-x86 config/boot-test-mm-x86.conf output/boot-test-mm-x86 > output/check-mm-x86.log 2>&1 &
-pids[mm-x86]=$!
+for mb in 32 128 1024; do
+	boot mm-x86 config/boot-test-mm-x86.conf "output/boot-test-mm-x86-${mb}" "${mb}" > "output/check-mm-x86-${mb}.log" 2>&1 &
+	pids[mm-x86-${mb}]=$!
+	[ "${mb}" = 128 ] && continue
+	boot bfos-x86 config/boot-test.conf "output/boot-test-${mb}" "${mb}" > "output/check-bfos-x86-${mb}.log" 2>&1 &
+	pids[bfos-x86-${mb}]=$!
+done
 # (everything it installs: there may be tests)
 ./build.sh --run python3 scripts/boot-test.py --linux output/mm-linux/mm/new/install/boot/* \
 	--config config/boot-test-mm.conf --keep output/boot-test-mm > output/check-mm.log 2>&1 &
 pids[mm]=$!
 status=0
-boot bfos-x86 config/boot-test.conf output/boot-test || status=1
-for os in mm mm-x86; do
-	wait "${pids[${os}]}" || status=1
-	echo "== boot ${os}"
-	cat "output/check-${os}.log"
+boot bfos-x86 config/boot-test.conf output/boot-test 128 || status=1
+for os in bfos-x86-32 bfos-x86-1024 mm mm-x86-32 mm-x86-128 mm-x86-1024; do
+	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
+	echo "== boot ${os}: ${result}"
+	[ "${result}" = PASS ] || cat "output/check-${os}.log"
 done
+[ "${status}" = 0 ] && echo "check-code: PASS"
 exit "${status}"

@@ -142,6 +142,7 @@ def main():
     ap.add_argument("image", nargs="+", help="the CD image, or programs with --linux")
     ap.add_argument("--linux", action="store_true", help="run programs, not a CD image")
     ap.add_argument("--config", default="config/boot-test.conf")
+    ap.add_argument("--memory", type=int, default=128, help="the machine's memory, in MB")
     ap.add_argument("--keep", help="directory to keep the logs in")
     args = ap.parse_args()
 
@@ -176,7 +177,7 @@ def main():
 
     qemu = subprocess.Popen([
         "qemu-system-i386",
-        "-m", "128",
+        "-m", str(args.memory),
         "-cdrom", args.image[0],
         "-boot", "d",
         "-display", "none",
