@@ -96,6 +96,10 @@ endif
 endif
 CXXFLAGS += $(SOME_CXXFLAGS) $(SOME_DEFS)
 DFLAGS += $(SOME_DFLAGS)
+# (programs too: D has tables of addresses, which would be with the code otherwise)
+ifeq ($(SHARED_LIBS),1)
+DFLAGS += -fPIC
+endif
 
 ALL_OBJS += $(OBJECTS)
 
