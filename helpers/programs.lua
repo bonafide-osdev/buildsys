@@ -13,8 +13,19 @@ rewritten to use them (the old ones are on the claude-oldtrunk branch).
 
 One with 'only' is just for that kernel ('npm' or 'mm'): NPM's doesn't do
 everything that the compliance tests test.
+
+Shared libraries (feature 'shared-libs') are modules too, of type 's': loader puts
+them in the programs that need them.
 ]]
 programs = {}
+
+local libraries = {
+    { package = 'lib', name = 'libc' },
+    { package = 'libdevmgr', name = 'libdevmgr' },
+    { package = 'libauth', name = 'libauth' },
+    { package = 'libthing', name = 'libthing' },
+    { package = 'libconsole', name = 'libcon' },
+}
 
 local list = {
     { name = 'loader' },
@@ -47,10 +58,17 @@ local list = {
 -- modules in first (if there are any).
 function programs.install(kernel, first)
     local lines = first or {}
+    local shared = (feature('shared-libs') == 'yes')
     for _, p in ipairs(list) do
         if p.only == nil or p.only == kernel then
             depend(p.name)
             table.insert(lines, p.name .. '.bin' .. (p.type and (' ' .. p.type) or ''))
+        end
+        if p.name == 'loader' and shared then
+            for _, l in ipairs(libraries) do
+                depend(l.package)
+                table.insert(lines, l.name .. '.so s')
+            end
         end
     end
 

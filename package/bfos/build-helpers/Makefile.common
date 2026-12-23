@@ -5,6 +5,9 @@
 #   C_CODE, ASM_CODE     sources (also CPP_CODE for C++ and D_CODE for D)
 #   BIN_NAME             builds $(BIN_NAME).bin / .elf with its own link.ld
 #   LIB_NAME             builds $(LIB_NAME).a
+#   SHARED_LIB           builds $(SHARED_LIB).so too (from the same objects), if there are
+#                        shared libraries, and installs it
+#   SHARED_DEPS          other things that it's linked with
 #   INSTALL_BINS         files installed to /boot
 #   INSTALL_LIBS         files installed to the staging lib directory
 #   INSTALL_HEADERS      files installed to the staging include directory
@@ -81,6 +84,16 @@ LIBC_CFLAGS = -D__bfos__ -isystem $(STAGING)/include \
 	-isystem $(shell $(GCC) -print-file-name=include)
 
 CFLAGS += $(SOME_CFLAGS) $(SOME_DEFS)
+# (what's in a shared library can be anywhere, so programs can have the same copy)
+ifeq ($(SHARED_LIBS),1)
+ifneq ($(SHARED_LIB),)
+CFLAGS += -fPIC
+all: boot/$(SHARED_LIB).so
+INSTALL_BINS += boot/$(SHARED_LIB).so
+INSTALL_LIBS += $(SHARED_LIB).so
+CLEAN += $(SHARED_LIB).so
+endif
+endif
 CXXFLAGS += $(SOME_CXXFLAGS) $(SOME_DEFS)
 DFLAGS += $(SOME_DFLAGS)
 
@@ -147,6 +160,17 @@ $(LIB_NAME).a: $(ALL_OBJS)
 	$(Q)rm -f $(@)
 	$(Q)$(AR) rc $(@) $(OBJECTS)
 	$(Q)$(RANLIB) $(@)
+
+# loader puts it in programs. (-z text: only its data needs to be changed for where it is)
+$(SHARED_LIB).so: $(ALL_OBJS) $(SHARED_DEPS)
+	@echo Linking $(@)...
+	$(Q)$(LD) -shared -soname $(@) --hash-style=sysv -z text -z max-page-size=0x1000 --no-undefined \
+		-Map $(@).map -o $(@) $(or $(SHARED_OBJECTS),$(OBJECTS)) $(SHARED_DEPS) $(SHARED_LDOPTS)
+
+# (what boots doesn't have the debugging information)
+boot/$(SHARED_LIB).so: $(SHARED_LIB).so
+	@mkdir -p boot
+	$(Q)$(OBJCOPY) --strip-debug $(<) $(@)
 
 clean:
 	$(Q)rm -f $(OBJECTS) $(DEPS) $(CLEAN) $(INSTALL_BINS) $(addsuffix .map,$(INSTALL_BINS))
