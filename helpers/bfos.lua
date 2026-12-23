@@ -11,6 +11,7 @@ local feature_map = {
     { feature = 'debug',        make_opt = 'DEBUG' },
     { feature = 'debug-screen', make_opt = 'DEBUG_SCREEN' },
     { feature = 'bochs-e9',     make_opt = 'DEBUG_BOCHS' },
+    { feature = 'shared-libs',  make_opt = 'SHARED_LIBS' },
 }
 
 --[[
@@ -31,6 +32,10 @@ function bfos.component(make_args)
     for _, v in ipairs(make_args or {}) do
         table.insert(common, v)
     end
+    for _, fm in ipairs(feature_map) do
+        local value = (feature(fm.feature) == 'yes') and '1' or '0'
+        table.insert(common, fm.make_opt .. '=' .. value)
+    end
 
     local build = {
         '-j' .. feature('job-limit'),
@@ -38,10 +43,6 @@ function bfos.component(make_args)
     }
     for _, v in ipairs(common) do
         table.insert(build, v)
-    end
-    for _, fm in ipairs(feature_map) do
-        local value = (feature(fm.feature) == 'yes') and '1' or '0'
-        table.insert(build, fm.make_opt .. '=' .. value)
     end
     bd:make(src, build)
 

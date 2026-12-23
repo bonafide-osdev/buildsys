@@ -19,6 +19,8 @@ bd:patch('newlib-' .. version, 1, { 'bfos.patch' })
 local host = feature('target-tuple'):gsub('%-elf$', '-bfos')
 local tool = feature('cross-prefix')
 
+-- lib makes libc.so with this, so it's position independent if there are shared libraries. Linking
+-- with that needs newlib's assembly to say what's a function (SOTYPE_FUNCTION)
 bd:mkdir('', 'build')
 bd:cmd('build', '../newlib-' .. version .. '/newlib/configure', {
     '--host=' .. host,
@@ -29,7 +31,9 @@ bd:cmd('build', '../newlib-' .. version .. '/newlib/configure', {
     'AS=' .. tool .. 'as',
     'AR=' .. tool .. 'ar',
     'RANLIB=' .. tool .. 'ranlib',
-    'CFLAGS=-O2 -g -ffreestanding -fno-pic -fno-stack-protector' ..
+    'CFLAGS=-O2 -g -ffreestanding -fno-stack-protector' ..
+        ((feature('shared-libs') == 'yes') and ' -fPIC' or ' -fno-pic') ..
+        ' -D_I386MACH_NEED_SOTYPE_FUNCTION' ..
         ' -fomit-frame-pointer -fno-asynchronous-unwind-tables',
 })
 bd:make('build', {
