@@ -14,6 +14,10 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
           repeated. It has to be unlike what else is printed, whose letters
           could be taken for it)
   fail = <python regex that must not appear>   (may be repeated)
+  ready = <text that says it's ready for keys to be pressed>
+  keys = <which keys to press then: qemu's names for them, split on spaces>
+          (may be repeated)
+  screen = <text that must be on the screen at the end>   (may be repeated)
   seconds = <the longest to let it run>
   disk = <MiB>  (attach a blank raw disk of that size as the primary master)
   floppy = <KiB>  (put a blank floppy of that size, such as 1440, in drive A)
@@ -42,7 +46,8 @@ import time
 
 
 def read_config(path):
-    conf = {"marker": None, "says": [], "fail": [], "seconds": 10, "settle": 2,
+    conf = {"marker": None, "says": [], "fail": [], "ready": None, "keys": [], "screen": [],
+            "seconds": 10, "settle": 2,
             "qemu": [], "disk": 0, "floppy": 0, "machine": "i386"}
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -52,22 +57,25 @@ def read_config(path):
             key, _, value = line.partition("=")
             key = key.strip()
             value = value.strip()
-            if key in ("fail", "says"):
+            if key in ("fail", "says", "screen"):
                 conf[key].append(value)
-            elif key == "qemu":
-                conf["qemu"] += value.split()
+            elif key in ("qemu", "keys"):
+                conf[key] += value.split()
             elif key in ("seconds", "settle", "disk", "floppy"):
                 conf[key] = int(value)
-            elif key in ("marker", "machine"):
+            elif key in ("marker", "machine", "ready"):
                 conf[key] = value
             else:
                 sys.exit(f"boot-test: unknown key {key!r} in {path}")
     if conf["marker"] is None:
         sys.exit(f"boot-test: no marker in {path}")
+    if conf["keys"] and conf["ready"] is None:
+        sys.exit(f"boot-test: keys, but not when to press them, in {path}")
     return conf
 
 
-def monitor(sock_path, command):
+def monitor(sock_path, *commands):
+    """Give qemu these commands, one at a time."""
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     s.connect(sock_path)
     s.settimeout(2)
@@ -75,8 +83,10 @@ def monitor(sock_path, command):
         s.recv(4096)
     except socket.timeout:
         pass
-    s.sendall(command.encode() + b"\n")
-    time.sleep(0.5)
+    for command in commands:
+        s.sendall(command.encode() + b"\n")
+        time.sleep(0.2)
+    time.sleep(0.3)
     s.close()
 
 
@@ -153,6 +163,9 @@ def check(conf, out, problems):
 
     everything = "\n".join(out.values())
     problems += missing(conf, everything)
+    for text in conf["screen"]:
+        if text not in out.get("vga", ""):
+            problems.append(f"'{text}' isn't on the screen")
     for pattern in conf["fail"]:
         if re.search(pattern, everything):
             problems.append(f"failure pattern /{pattern}/ found")
@@ -235,18 +248,24 @@ def main():
         "-no-reboot",
     ] + extra)
 
-    reset = False
+    reset, problems = False, []
     deadline = time.time() + conf["seconds"]
     seen = False
+    pressed = not conf["keys"]
     while time.time() < deadline:
         if qemu.poll() is not None:
             reset = True
             break
-        if not seen and not missing(conf, read_text(serial) + "\n" + read_text(debugcon)):
+        if not pressed and says(read_text(debugcon), conf["ready"]):
+            pressed = True
+            monitor(mon, *("sendkey " + key for key in conf["keys"]))
+        if pressed and not seen and not missing(conf, read_text(serial) + "\n" + read_text(debugcon)):
             seen = True
             deadline = min(deadline, time.time() + conf["settle"])
         time.sleep(0.2)
 
+    if not pressed:
+        problems.append("it wasn't ready for keys")
     if not reset:
         monitor(mon, "pmemsave 0xb8000 4000 " + vga)
         monitor(mon, "quit")
@@ -259,7 +278,9 @@ def main():
     out = {"serial": read_text(serial), "debugcon": read_text(debugcon)}
     out["vga"] = vga_text(vga)
 
-    return check(conf, out, ["qemu exited early (reset or triple fault)"] if reset else [])
+    if reset:
+        problems.append("qemu exited early (reset or triple fault)")
+    return check(conf, out, problems)
 
 
 if __name__ == "__main__":
