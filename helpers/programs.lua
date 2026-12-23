@@ -21,6 +21,7 @@ programs = {}
 
 local libraries = {
     { package = 'lib', name = 'libc' },
+    { package = 'libd', name = 'libd' },
     { package = 'libdevmgr', name = 'libdevmgr' },
     { package = 'libauth', name = 'libauth' },
     { package = 'libthing', name = 'libthing' },
