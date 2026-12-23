@@ -31,6 +31,7 @@ local list = {
     { name = 'video', type = 'd' },
     { name = 'serial', type = 'd' },
     { name = 'ramdisk', type = 'd' },
+    { name = 'floppy', type = 'd' },
     { name = 'fat', type = 'd' },
     { name = 'test' },
     { name = 'dtest', type = 'a' },

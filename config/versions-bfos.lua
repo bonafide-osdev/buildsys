@@ -6,6 +6,7 @@ feature('console:url', 'git@github.com:bonafide-osdev/console.git#bc3c0fb6e28b45
 feature('devmgr:url', 'git@github.com:bonafide-osdev/devmgr.git#52fef24bdb1409d35acff37a2e1461702b6ad891')
 feature('dtest:url', 'git@github.com:bonafide-osdev/dtest.git#a2d25b7628883a04a5050040e33cfecd1921c09f')
 feature('fat:url', 'git@github.com:bonafide-osdev/fat.git#18adfe69e19734df67c580772073ce953d5f5224')
+feature('floppy:url', 'git@github.com:bonafide-osdev/floppy.git#8c4801005c4d6d711890d970b14da2d35bc443a0')
 feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#88678d76a0e2d8886cb5cca785ed9822f4a70491')
 feature('keyboard:url', 'git@github.com:bonafide-osdev/keyboard.git#d87b5f7df436cd403c8dd904d0558981d679ec95')
 feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#a0df930a439e2173638f2a3ee4f46d66f3e78707')

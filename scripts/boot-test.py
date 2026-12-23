@@ -24,6 +24,7 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
   file = <NAME.TXT and its text>  (put this file on the disk, which then has one
           partition, with FAT on it. May be repeated)
   floppy = <KiB>  (put a blank floppy of that size, such as 1440, in drive A)
+  floppy_file = <NAME.TXT> <text>  (make it a FAT disk with this file; can be repeated)
   machine = <which qemu to use>  (default i386; --machine is instead of this)
   qemu = <extra qemu arguments, split on spaces>  (may be repeated)
   settle = <how long to keep running once the marker shows up on the
@@ -52,7 +53,7 @@ import time
 def read_config(path):
     conf = {"marker": None, "says": [], "fail": [], "ready": [], "keys": [], "screen": [],
             "seconds": 10, "settle": 2,
-            "qemu": [], "disk": 0, "file": [], "floppy": 0, "machine": "i386"}
+            "qemu": [], "disk": 0, "file": [], "floppy": 0, "floppy_file": [], "machine": "i386"}
     with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.split("#", 1)[0].strip()
@@ -61,7 +62,7 @@ def read_config(path):
             key, _, value = line.partition("=")
             key = key.strip()
             value = value.strip()
-            if key in ("fail", "says", "screen", "ready", "file"):
+            if key in ("fail", "says", "screen", "ready", "file", "floppy_file"):
                 conf[key].append(value)
             elif key in ("qemu", "keys"):
                 conf[key] += value.split()
@@ -75,6 +76,8 @@ def read_config(path):
         sys.exit(f"boot-test: no marker in {path}")
     if conf["keys"] and not conf["ready"]:
         sys.exit(f"boot-test: keys, but not when to press them, in {path}")
+    if conf["floppy_file"] and not conf["floppy"]:
+        sys.exit(f"boot-test: files, but no floppy for them, in {path}")
     if conf["file"] and not conf["disk"]:
         sys.exit(f"boot-test: files, but no disk for them, in {path}")
     return conf
@@ -93,6 +96,10 @@ def make_fat(disk, mib, files):
     where = f"{disk}@@{start * 512}"
     subprocess.run(["mformat", "-i", where, "-H", str(start), "-T", str(size), "-h", "16",
                     "-s", "63", "-c", "8", "::"], check=True)
+    add_files(where, files)
+
+
+def add_files(where, files):
     for file in files:
         name, _, text = file.partition(" ")
         subprocess.run(["mcopy", "-i", where, "-", "::" + name], input=text.encode() + b"\n",
@@ -260,6 +267,9 @@ def main():
         floppy = os.path.join(work, "floppy.img")
         with open(floppy, "wb") as f:
             f.truncate(conf["floppy"] * 1024)
+        if conf["floppy_file"]:
+            subprocess.run(["mformat", "-i", floppy, "-f", str(conf["floppy"]), "::"], check=True)
+            add_files(floppy, conf["floppy_file"])
         extra += ["-drive", f"file={floppy},format=raw,if=floppy,index=0"]
 
     qemu = subprocess.Popen([
