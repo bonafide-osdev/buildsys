@@ -11,6 +11,9 @@ Svn r938 replaced the kernel with NPM's, whose system calls (capabilities) few
 programs use yet. r1072 removed the others: they come back when they've been
 rewritten to use them (the old ones are on the claude-oldtrunk branch).
 
+A program of type 'o' is optional: loader keeps it until someone asks for it (F2 on the
+console, or crash's run).
+
 One with 'only' is just for that kernel ('npm' or 'mm'): NPM's doesn't do
 everything that the compliance tests test.
 
@@ -53,6 +56,7 @@ local list = {
     { name = 'testconsole', type = 'a' },
     { name = 'testthing', type = 'a' },
     { name = 'compliance', only = 'mm' },
+    { name = 'crash', type = 'o' },
 }
 
 -- Depend on the programs for a kernel, and write /boot/modules.list: they're after the

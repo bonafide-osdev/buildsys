@@ -18,6 +18,7 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
           order)
   keys = <which keys to press then: qemu's names for them, split on spaces>
           (may be repeated)
+  then = <text to wait for before the keys that come after this line>
   screen = <text that must be on the screen at the end>   (may be repeated)
   seconds = <the longest to let it run>
   disk = <MiB>  (attach a blank raw disk of that size as the primary master)
@@ -64,8 +65,14 @@ def read_config(path):
             value = value.strip()
             if key in ("fail", "says", "screen", "ready", "file", "floppy_file"):
                 conf[key].append(value)
-            elif key in ("qemu", "keys"):
+            elif key == "qemu":
                 conf[key] += value.split()
+            elif key == "keys":  # (a list of what to wait for, and the keys to press then)
+                if not conf["keys"]:
+                    conf["keys"].append((None, []))
+                conf["keys"][-1][1].extend(value.split())
+            elif key == "then":
+                conf["keys"].append((value, []))
             elif key in ("seconds", "settle", "disk", "floppy"):
                 conf[key] = int(value)
             elif key in ("marker", "machine"):
@@ -288,21 +295,24 @@ def main():
     reset, problems = False, []
     deadline = time.time() + conf["seconds"]
     seen = False
-    pressed = not conf["keys"]
+    waiting = list(conf["keys"])
     while time.time() < deadline:
         if qemu.poll() is not None:
             reset = True
             break
-        if not pressed and all(says(read_text(debugcon), r) for r in conf["ready"]):
-            pressed = True
-            monitor(mon, *("sendkey " + key for key in conf["keys"]))
-        if pressed and not seen and not missing(conf, read_text(serial) + "\n" + read_text(debugcon)):
+        if waiting:
+            text, keys = waiting[0]
+            if all(says(read_text(debugcon), r) for r in (conf["ready"] if text is None else [text])):
+                waiting.pop(0)
+                monitor(mon, *("sendkey " + key for key in keys))
+        if not waiting and not seen and not missing(conf, read_text(serial) + "\n" + read_text(debugcon)):
             seen = True
             deadline = min(deadline, time.time() + conf["settle"])
         time.sleep(0.2)
 
-    if not pressed:
-        problems.append("it wasn't ready for keys")
+    if waiting:
+        problems.append("it wasn't ready for keys" if waiting[0][0] is None else
+                        f"it never said '{waiting[0][0]}', so no keys were pressed after that")
     if not reset:
         monitor(mon, "pmemsave 0xb8000 4000 " + vga)
         monitor(mon, "quit")
