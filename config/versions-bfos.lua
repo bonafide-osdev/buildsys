@@ -1,7 +1,7 @@
 -- Component sources: feature('<package>:url', '<repository>#<commit>')
 
 feature('auth:url', 'git@github.com:bonafide-osdev/auth.git#368a8bddbe3632eae56be454f3a9bc824d57bf01')
-feature('cluster:url', 'git@github.com:bonafide-osdev/cluster.git#ad9c11bf47d15cbb9d46dd3d9bd82107a294aa97')
+feature('cluster:url', 'git@github.com:bonafide-osdev/cluster.git#f0dc5cc57397c151a0687eca347fe880bd8aedc3')
 feature('compliance:url', 'git@github.com:bonafide-osdev/compliance.git#ee493a212281c02e9f1af00d53901af99a38b2bc')
 feature('console:url', 'git@github.com:bonafide-osdev/console.git#eb74c08475013a7e1f274694b9ae7e16718f1557')
 feature('crash:url', 'git@github.com:bonafide-osdev/crash.git#f4fbc1dc2f948d805d6b8208f82f6554b6960a45')
@@ -14,7 +14,7 @@ feature('floppy:url', 'git@github.com:bonafide-osdev/floppy.git#74e6bde4184aeec5
 feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#499cad8f6eb4a6bd3a56cfd7a4e3c35097632dc2')
 feature('iso9660:url', 'git@github.com:bonafide-osdev/iso9660.git#ef24acf71e04dfedf00015c26338602ddea803ee')
 feature('keyboard:url', 'git@github.com:bonafide-osdev/keyboard.git#7dbf78925064a58878846d1feb79ab914b0b993c')
-feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#b4b5603670f8ae67ce858749790da4f625936139')
+feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#d0242acbaa0283d2c5e70c1d9ba334bdea56e022')
 feature('libauth:url', 'git@github.com:bonafide-osdev/libauth.git#49142d7d8b191fb0c375e30c9105b58ff8e45f7d')
 feature('libconsole:url', 'git@github.com:bonafide-osdev/libconsole.git#82c8475dcf18ee41bf1fd677e5a05683cd2b688d')
 feature('libd:url', 'git@github.com:bonafide-osdev/libd.git#9a8bc658fc1cec09ab32564b8c5563ec43e4d153')
