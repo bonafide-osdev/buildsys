@@ -109,9 +109,10 @@ class Network(threading.Thread):
 
 class Machine:
     """One of them. mac is its network card's address. extra: more options for
-    qemu. programs: which it starts (a set from helpers/programs.lua)."""
+    qemu. programs: which it starts (a set from helpers/programs.lua).
+    card: which sort of network card."""
 
-    def __init__(self, args, work, name, mac, network, extra=(), programs="net"):
+    def __init__(self, args, work, name, mac, network, extra=(), programs="net", card="e1000"):
         self.name = name
         self.work = os.path.join(work, name)
         os.makedirs(self.work, exist_ok=True)
@@ -125,7 +126,7 @@ class Machine:
             "-display", "none", "-serial", "null", "-debugcon", "file:" + self.log,
             "-global", "isa-debugcon.iobase=0xe9", "-monitor", "unix:" + self.monitor + ",server,nowait",
             "-no-reboot", "-smbios", "type=1,version=bfos-" + programs,
-            "-netdev", network + ",id=n", "-device", "e1000,netdev=n,mac=" + mac, *extra])
+            "-netdev", network + ",id=n", "-device", card + ",netdev=n,mac=" + mac, *extra])
 
     def said(self):
         """All that it's said."""
@@ -173,14 +174,14 @@ class Machine:
             if "Pairing successful" not in self.screen():
                 self.press("ctrl-1")
 
-    def crash(self):
+    def crash(self, user="tester", password="imatester"):
         """Log in, and start crash. (It's ready)"""
-        self.type("tester")
-        self.type("imatester")
-        self.wait("has said 'yes' about 'tester'", 20)
+        self.type(user)
+        self.type(password)
+        self.wait(f"has said 'yes' about '{user}'", 20)
         self.press("f2")
         self.type("crash")
-        self.wait("'tester' is looking at 'crash'", 20)
+        self.wait(f"'{user}' is looking at 'crash'", 20)
 
     def screen(self):
         """What's on its screen."""

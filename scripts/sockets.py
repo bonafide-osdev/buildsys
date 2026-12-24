@@ -105,6 +105,22 @@ def check(m):
     m.never(two.BAD)
 
 
+def not_everyone(args, work):
+    """Someone who isn't allowed to can't change the network, but can look at it."""
+    m = two.Machine(args, work, "visitor", "52:54:00:12:34:57", "user", card=args.card)
+    try:
+        m.ready(60)
+        m.crash("visitor", "justlooking")
+        m.type("network 1 auto")
+        m.wait_screen("You're not allowed to", 10)
+        m.type("network")
+        m.wait_screen("1: 52:54:00:12:34:57 10.0.2.15, through 10.0.2.2", 10)
+        m.never(two.BAD)
+    finally:
+        m.qemu.kill()
+        m.qemu.wait()
+
+
 def main():
     """Run the checks."""
     ap = argparse.ArgumentParser()
@@ -112,11 +128,15 @@ def main():
     ap.add_argument("--keep", help="directory to keep the logs in")
     ap.add_argument("--machine", default="i386", help="which qemu to use")
     ap.add_argument("--memory", type=int, default=128, help="the machine's memory, in MB")
+    ap.add_argument("--card", default="e1000", help="its network card (e1000, rtl8139 or virtio-net-pci)")
     args = ap.parse_args()
     work = os.path.abspath(args.keep or tempfile.mkdtemp(prefix="sockets."))
-    m = two.Machine(args, work, "sockets", "52:54:00:12:34:56", "user")
+    m = two.Machine(args, work, "sockets", "52:54:00:12:34:56", "user", card=args.card)
     try:
         check(m)
+        if args.card == "e1000":  # (it's the same for all of them)
+            print("sockets: who can change the network ?")
+            not_everyone(args, work)
     except two.Failed as e:
         print(f"sockets: FAIL: {e}")
         print("\n".join(line for line in m.said().split("\n")

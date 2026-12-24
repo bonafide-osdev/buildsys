@@ -278,6 +278,43 @@ def new_card(net):
     raise two.Failed("it still uses the old one")
 
 
+def by_hand(net, m):
+    """Say what its address is. We're the gateway, and know a name."""
+    for wrong in ("169.254.7.9", "169.254.7.0/24", "127.0.0.1/8", f"169.254.7.9/24 {NOBODY}"):
+        m.type(f"network 1 address {wrong}")
+    m.wait_screen("Usage: network", 5)
+    m.wait_screen("It can't be that", 5)
+    old, new = net.them, "169.254.7.9"
+    m.type(f"network 1 address {new}/24 {US} {US}")
+    m.wait(f"device 1's address was set to {new}", 5)
+    m.type("network")
+    m.wait_screen(f"{new}, through {US}, DNS {US}", 5)
+    net.clear()
+    for them, answers in ((old, False), (new, True)):
+        net.send(ip_packet(US, them, ICMP, icmp(8, 0, b"\0\x07\0\x01")))
+        need(bool(net.get(ICMP, 2)) == answers, f"it's wrong about who has {them}")
+    m.type("lookup bfos.test")
+    p = need(net.get(UDP, 5, lambda p: p.inside[2:4] == b"\0\x35"), "it didn't ask for a name")
+    need(p.src == new, f"it asked from {p.src}")
+    question = p.inside[8:]
+    answer = b"\xc0\x0c\0\x01\0\x01\0\0\0\x3c\0\x04" + socket.inet_aton("10.9.9.9")
+    head = question[:2] + b"\x81\x80\0\x01\0\x01\0\0\0\0"
+    sport = struct.unpack(">H", p.inside[:2])[0]
+    net.send(ip_packet(US, new, UDP, udp(53, sport, head + question[12:] + answer)))
+    m.wait_screen("10.9.9.9", 5)
+    net.clear()
+    m.type("send 10.9.9.9 4321 hello")
+    time.sleep(1)
+    need([p for p in net.packets if p.dst == "10.9.9.9" and p.to_mac == net.mac], "it doesn't use the gateway")
+    # (we've no DHCP server, so it's the same as before)
+    start = m.said().count("looking for a DHCP server")
+    m.type("network 1 auto")
+    time.sleep(1)
+    need(m.said().count("looking for a DHCP server") > start, "it doesn't look for a DHCP server")
+    m.type("network")
+    m.wait_screen("has no address yet", 5)
+
+
 def check(m, net, image):
     """Do all of it."""
     m.ready(60)
@@ -298,6 +335,8 @@ def check(m, net, image):
             small_network(net, m, "/bfos/boot/libc.so", f.read())
     print("packets: does it notice that a computer has another network card ?")
     new_card(net)
+    print("packets: can someone say what its address is ?")
+    by_hand(net, m)
     m.never(two.BAD.replace("|is damaged", ""))
 
 
