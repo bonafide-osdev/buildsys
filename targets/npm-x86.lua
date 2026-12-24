@@ -1,5 +1,5 @@
--- BFOS for x86, with NPM as its kernel. (No keyboard, screen or network: NPM can't give
--- drivers what they need)
+-- BFOS for x86, with NPM as its kernel. (It has the same system calls as MM, but only uses
+-- one processor)
 feature('debug', 'yes')
 feature('serial', 'yes')
 -- (yes: the debug output goes to the screen too, instead of the console)
