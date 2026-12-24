@@ -3,7 +3,8 @@
 feature('debug', 'yes')
 feature('cross-prefix', '')
 feature('mm:arch', 'linux')
+feature('os', 'mm')
 
-require 'targets/mm'
+require 'config/defaults'
 
 depend('mm')
