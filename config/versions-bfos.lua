@@ -8,7 +8,7 @@ feature('crash:url', 'git@github.com:bonafide-osdev/crash.git#65d263bef0413203cf
 feature('devmgr:url', 'git@github.com:bonafide-osdev/devmgr.git#52fef24bdb1409d35acff37a2e1461702b6ad891')
 feature('dtest:url', 'git@github.com:bonafide-osdev/dtest.git#0bb7911a583a68027fdb996eda9a284a4293c34a')
 feature('e1000:url', 'git@github.com:bonafide-osdev/e1000.git#57b523cf05e235581a269cb856f0d66c40633661')
-feature('fat:url', 'git@github.com:bonafide-osdev/fat.git#38942d03ea4552cec04a387ef57bbe5189d73252')
+feature('fat:url', 'git@github.com:bonafide-osdev/fat.git#07c7751fc0fdc5043fb4b05abb1e41661b452974')
 feature('floppy:url', 'git@github.com:bonafide-osdev/floppy.git#74e6bde4184aeec5ce79075341dad027a2b66e19')
 feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#9abc80b45abfed3922d9717db3a55c36957d112c')
 feature('keyboard:url', 'git@github.com:bonafide-osdev/keyboard.git#7dbf78925064a58878846d1feb79ab914b0b993c')

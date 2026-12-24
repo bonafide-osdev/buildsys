@@ -78,8 +78,13 @@ for os in bfos-x86 npm-x86; do
 	boot "${os}" config/boot-test-users.conf "output/boot-test-${os}-users" 128 > "output/check-${os}-users.log" 2>&1 &
 	pids[${os}-users]=$!
 done
+# (FAT32, and long names)
+for os in bfos-x86 npm-x86; do
+	boot "${os}" config/boot-test-fat.conf "output/boot-test-${os}-fat" 128 > "output/check-${os}-fat.log" 2>&1 &
+	pids[${os}-fat]=$!
+done
 for os in bfos-AMD64-one bfos-AMD64-32 bfos-AMD64-128 bfos-AMD64-1024 \
-	bfos-AMD64-users bfos-x86-users npm-x86-users; do
+	bfos-AMD64-users bfos-x86-users npm-x86-users bfos-x86-fat npm-x86-fat; do
 	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
 	echo "== boot ${os}: ${result}"
 	[ "${result}" = PASS ] || cat "output/check-${os}.log"

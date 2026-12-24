@@ -34,6 +34,8 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
   file_after = <NAME.TXT> <text>  (once it's ended, the hard disk's first partition has this file. Its
             lines have a space between them here. That's checked with fsck.fat too)
   virtio_after = <NAME.TXT> <text>  (the same, for the virtio disk)
+  virtio_fat32 = <MiB>  (how big the virtio disk is, and it has FAT32)
+                 A file's name can be in quotes, if it has spaces: "some file.txt" and its text
   udp_echo = <port>  (answer UDP packets that come to this port of the computer that qemu's on,
             which is 10.0.2.2 for the machine: the answer is "heard " and the same)
   floppy = <KiB>  (put a blank floppy of that size, such as 1440, in drive A)
@@ -67,7 +69,7 @@ import time
 def read_config(path):
     conf = {"marker": None, "says": [], "fail": [], "ready": [], "keys": [], "screen": [],
             "seconds": 10, "settle": 2,
-            "qemu": [], "disk": 0, "file": [], "logical_file": [], "cd_file": [], "virtio_file": [], "virtio_after": [], "file_after": [], "udp_echo": 0, "floppy": 0, "floppy_file": [], "machine": "i386"}
+            "qemu": [], "disk": 0, "file": [], "logical_file": [], "cd_file": [], "virtio_file": [], "virtio_after": [], "file_after": [], "udp_echo": 0, "floppy": 0, "virtio_fat32": 0, "floppy_file": [], "machine": "i386"}
     with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.split("#", 1)[0].strip()
@@ -87,7 +89,7 @@ def read_config(path):
                 conf["keys"][-1][1].extend(value.split())
             elif key == "then":
                 conf["keys"].append((value, []))
-            elif key in ("seconds", "settle", "disk", "floppy", "udp_echo"):
+            elif key in ("seconds", "settle", "disk", "floppy", "virtio_fat32", "udp_echo"):
                 conf[key] = int(value)
             elif key in ("marker", "machine"):
                 conf[key] = value
@@ -148,9 +150,25 @@ def make_fat(disk, mib, files, logical):
         add_files(format_fat(disk, half + i * each + start, each - start, 1), [file])
 
 
+def format_fat32(disk, label):
+    """Make the whole disk a FAT32 file system."""
+    subprocess.run(["mkfs.fat", "-F", "32", "-s", "1", "-n", label, disk], check=True,
+                   stdout=subprocess.DEVNULL)
+    return disk
+
+
+def split_file(file):
+    """A file's name (which can be in quotes), and its text."""
+    if file.startswith('"'):
+        name, _, text = file[1:].partition('" ')
+    else:
+        name, _, text = file.partition(" ")
+    return name, text
+
+
 def add_files(where, files):
     for file in files:
-        name, _, text = file.partition(" ")
+        name, text = split_file(file)
         subprocess.run(["mcopy", "-i", where, "-", "::" + name], input=text.encode() + b"\n",
                        check=True)
 
@@ -163,7 +181,7 @@ def check_fat(disk, files, which):
     if fsck.returncode != 0:
         wrong.append(f"fsck.fat found something wrong with the {which} disk: " + " ".join(fsck.stdout.split()))
     for entry in files:
-        name, _, text = entry.partition(" ")
+        name, text = split_file(entry)
         got = subprocess.run(["mtype", "-i", disk, "::" + name], stdout=subprocess.PIPE,
                              stderr=subprocess.DEVNULL, check=False).stdout.decode("latin-1")
         got = " ".join(got.split("\n")).strip()
@@ -373,8 +391,12 @@ def main():
     virtio = os.path.join(work, "virtio.img")
     if conf["virtio_file"]:
         with open(virtio, "wb") as f:
-            f.truncate(4 * 1024 * 1024)
-        add_files(format_fat(virtio, 0, 4 * 2048, 4, "VIRTIO"), conf["virtio_file"])
+            f.truncate((conf["virtio_fat32"] or 4) * 1024 * 1024)
+        if conf["virtio_fat32"]:
+            where = format_fat32(virtio, "VIRTIO")
+        else:
+            where = format_fat(virtio, 0, 4 * 2048, 4, "VIRTIO")
+        add_files(where, conf["virtio_file"])
         extra += ["-drive", f"file={virtio},format=raw,if=none,id=virtio",
                   "-device", "virtio-blk-pci,drive=virtio"]
     if conf["floppy"]:
