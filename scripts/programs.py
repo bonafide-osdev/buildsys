@@ -130,6 +130,9 @@ def fault(m):
     m.wait_screen("showargs stopped without saying why", 15)
     m.type("showargs after")
     m.wait_screen("It has 2: [showargs] [after]", 15)
+    print("programs: does a process's cap say that it has ended ?")
+    m.type("endings")
+    m.wait_screen("endings: all right", 30)
 
 
 def main():
