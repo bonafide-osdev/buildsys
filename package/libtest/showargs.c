@@ -7,6 +7,8 @@
  *   busy       never end: one thread's busy, one's asleep, one's waiting for a message, and one for
  *              another thread
  *   nap        end after 3 seconds
+ *   file NAME  print what's in a file
+ *   use N      use N pages of memory until a line is typed
  * (scripts/programs.py looks at what's on the screen) */
 
 #include <pthread.h>
@@ -14,7 +16,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "auth/auth.h"
 #include "sys/os.h"
+#include "vfs/file.h"
 
 static void *leave(void *status)
 {
@@ -95,6 +99,21 @@ int main(int argc, char **argv)
 		static char text[10001];
 		memset(text, '.', sizeof(text) - 1);
 		printf("%s\nThat was %u\n", text, (unsigned)strlen(text));
+	} else if (strcmp(what, "file") == 0 && argc > 2) {
+		auth_init_connect();
+		vfs_files_for_libc();
+		FILE *file = fopen(argv[2], "r");
+		int c;
+		while (file != NULL && (c = getc(file)) != EOF)
+			putchar(c);
+		return file == NULL;
+	} else if (strcmp(what, "use") == 0 && argc > 2) {
+		const size_t size = (size_t)atoi(argv[2]) * 4096;
+		char *memory = balloc(size);
+		if (memory != NULL)
+			memset(memory, 1, size);
+		printf("It %s %s pages\n", (memory != NULL) ? "uses" : "can't use", argv[2]);
+		getchar();
 	}
 	return 0;
 }

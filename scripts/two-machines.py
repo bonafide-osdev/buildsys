@@ -264,6 +264,7 @@ def find(machines):
 
 def lose(a, b, ids, connected):
     """One that stops for a while is waited for, but not for ever. (connected: so are its programs)"""
+    before = len(b.said())
     if connected:
         b.type("run clustertest")
         a.wait(f"CLUSTERTEST: waiting for machine {ids[1]} to go", 30)
@@ -287,7 +288,7 @@ def lose(a, b, ids, connected):
     b.wait(f"CLUSTER: machine {ids[0]} had given up on us", 10)
     if connected:
         b.wait("CLUSTERTEST: whoever asked for tests is gone", 5)
-        b.at = 0
+        b.at = before
         b.wait(f"CLUSTER: machine {ids[0]} had given up on us", 5)
     b.wait(f"CLUSTER: found machine {ids[0]} at", 10)
     a.wait(f"CLUSTER: found machine {ids[1]} at", 10)
@@ -327,6 +328,124 @@ def programs(a, others):
     return stopped[0]
 
 
+def make_disk(image, work):
+    """A disk that only the first machine has. Returns qemu's options for it."""
+    disk = os.path.join(work, "only.img")
+    os.makedirs(work, exist_ok=True)
+    with tempfile.TemporaryDirectory() as root:
+        with open(os.path.join(root, "only.txt"), "w", encoding="utf-8") as f:
+            f.write("This is on the first machine\n")
+        os.mkdir(os.path.join(root, "lib"))
+        subprocess.run(["xorriso", "-osirrox", "on", "-indev", image,
+                        "-extract", "/lib/libinlib.so", os.path.join(root, "lib/libinlib.so")],
+                       check=True, stderr=subprocess.DEVNULL)
+        with open(disk, "wb") as f:
+            f.truncate(8 << 20)
+        subprocess.run(["mke2fs", "-q", "-F", "-t", "ext2", "-L", "HARD", "-d", root, disk], check=True)
+    return ["-drive", f"file={disk},format=raw,if=ide,index=0"]
+
+
+def lose_program(a, b, ids, stop):
+    """a has a program running on b, and stop (one of them) stops for so long that it's given up on."""
+    a.type(f"on {ids[1]} showargs read {stop.name}")
+    a.wait_screen(f"[read] [{stop.name}]", 30)
+    a.at, b.at = len(a.said()), len(b.said())
+    boot_test.monitor(stop.monitor, "stop")
+    if stop is a:
+        b.wait(f"CLUSTER: machine {ids[0]} is dead", 45)
+        b.wait("PROCESS: .* is ended, as the machine that it was for is gone", 5)
+    else:
+        a.wait(f"CLUSTER: machine {ids[1]} is dead", 45)
+    boot_test.monitor(stop.monitor, "cont")
+    # (a's crash is waiting for a line to give it, so it finds out after that)
+    (b if stop is a else a).wait("CLUSTER: found machine", 15)
+    a.press("ret")
+    a.wait_screen("showargs stopped without saying why", 15)
+    if stop is b:
+        b.wait("PROCESS: .* is ended, as the machine that it was for is gone", 15)
+    for m, other in ((a, ids[1]), (b, ids[0])):
+        m.at = m.said().rindex("CLUSTER: machine")
+        m.wait(f"CLUSTER: found machine {other} at", 15)
+
+
+def full(a, b, ids):
+    """b has too little memory for a's program (or for all of it), so that's refused, and nothing else is wrong."""
+    a.type(f"on {ids[1]} showargs return 5")
+    a.wait_screen("(showargs returned 5)", 60)
+    b.at = 0
+    # (the first is too little to make a process, and the second for what's in it)
+    for left, name in ((100, "showargs"), (200, "uselibs")):
+        use = int(re.findall(r"\((\d+) pages are free\)", b.said())[-1]) - left
+        b.type(f"showargs use {use}")
+        b.wait_screen(f"It uses {use} pages", 60)
+        a.type(f"on {ids[1]} {name}")
+        a.wait_screen(f"Couldn't start {name}", 60)
+        b.press("ret")
+        time.sleep(2)
+        a.type(f"on {ids[1]} showargs return {left}")
+        a.wait_screen(f"(showargs returned {left})", 60)
+
+
+def elsewhere(a, b, ids):
+    """Programs that a starts on b, which are the same as any others for whoever uses a."""
+    on = f"on {ids[1]} "
+    b.at = len(b.said())
+    a.type(on + "showargs return 7")
+    a.wait_screen("It has 3: [showargs] [return] [7]", 60)
+    a.wait_screen("(showargs returned 7)", 5)
+    b.wait("NET: started a program for machine", 5)
+    # (this one's libraries are beside it, and on the :lib: mount point)
+    a.type(on + "uselibs")
+    a.wait_screen("LIBTEST: both libraries work", 60)
+    # (only a has this disk)
+    a.type(on + 'showargs file "/hard/only.txt"')
+    a.wait_screen("on the first machine", 60)
+    a.type(on + "showargs lots")
+    a.wait_screen("That was 10000", 60)
+    a.type(on + "showargs read")
+    a.wait_screen("It has 2: [showargs] [read]", 60)
+    a.type("typed here")
+    a.wait_screen("Line 1 is <typed here>", 10)
+    a.press("ctrl-d")
+    a.wait_screen("There were 1 lines", 10)
+    a.type(on + "showargs exit 9")
+    a.wait_screen("(showargs returned 9)", 60)
+    stop(a, on, b, 9)
+
+
+def stop(screen, on, machine, number):
+    """Ctrl-C ends a program, which is on some machine, and all of its threads."""
+    machine.at = len(machine.said())
+    screen.type(f"{on}showargs busy {number}")
+    screen.wait_screen(f"[busy] [{number}]", 60)
+    screen.press("ctrl-c")
+    machine.wait("Destroyed process 'showargs'", 15)
+
+
+def shell(a, b, ids, ip, machines, all_ids):
+    """A shell that a starts on b has a screen on a, a's address and a's files. It can start programs
+    anywhere that a can, and end them."""
+    a.type(f"on {ids[1]} crash")
+    a.wait("LOADER: started 'crash' for user 1 on another machine", 60)
+    a.press("f1", "ctrl-2")
+    a.wait_screen("$", 60)
+    a.type("serve 80 /hard/only.txt")
+    a.wait_screen("$serve", 10)
+    time.sleep(2)
+    b.type(f"fetch {ip}/")
+    b.wait_screen("This is on the first machine", 30)
+    a.wait_screen("Sent ", 30)
+    for i, m in enumerate(machines):
+        stop(a, f"on {all_ids[i]} ", m, i + 1)
+    a.type("manystops")
+    a.wait_screen("200 were stopped", 240)
+    a.type("killme")
+    a.press("f1", "ctrl-1")
+    time.sleep(1)
+    a.type("echo back")
+    a.wait_screen("\nback", 10)
+
+
 def main():
     """Run the checks."""
     ap = argparse.ArgumentParser()
@@ -344,8 +463,9 @@ def main():
     try:
         # (the ends of these are the same, so the first address that they choose could be)
         for i, name in enumerate("abc" if args.three else "ab"):
+            extra = make_disk(args.image, work) if name == "a" else []
             machines.append(Machine(args, work, name, f"52:54:0{i}:12:34:56",
-                                    f"socket,connect=127.0.0.1:{network.port}", programs="cluster"))
+                                    f"socket,connect=127.0.0.1:{network.port}", extra, "cluster"))
             time.sleep(1)
         a, b = machines[:2]
         print("two-machines: do they have addresses ?")
@@ -362,7 +482,15 @@ def main():
             print("two-machines: can their programs talk to each other ?")
             network.loss = args.loss
             b = programs(a, machines[1:])
+            print("two-machines: can one run programs on the other ?")
+            pair = [ids[0], ids[machines.index(b)]]
+            elsewhere(a, b, pair)
             network.loss = 0
+            full(a, b, pair)
+            shell(a, b, pair, ips[0], machines, ids)
+            print("two-machines: and if either of them is lost ?")
+            lose_program(a, b, pair, a)
+            lose_program(a, b, pair, b)
             print(f"two-machines: the network: {network.counts}")
         print("two-machines: do they notice when one's gone ?")
         lose(a, b, [ids[0], ids[machines.index(b)]], args.kernel == "npm")

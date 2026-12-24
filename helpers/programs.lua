@@ -89,7 +89,7 @@ local sets = {
         'crash', 'iso9660', 'memfs', 'e1000', 'rtl8139', 'virtio-net',
     } },
     { name = 'cluster', title = 'BFOS with other machines', programs = {
-        'crash', 'iso9660', 'memfs', 'e1000', 'clustertest',
+        'crash', 'iso9660', 'ext2', 'memfs', 'e1000', 'clustertest',
     } },
 }
 

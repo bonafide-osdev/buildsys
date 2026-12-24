@@ -7,6 +7,7 @@ depend('lib')
 depend('libauth')
 depend('libthing')
 depend('libudp')
+depend('libvfs')
 
 bd = builddir()
 
