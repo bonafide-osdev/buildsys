@@ -31,6 +31,8 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
             May be repeated)
   virtio_file = <NAME.TXT and its text>  (give it a virtio disk of 4 MiB, without partitions, with
             this file on it. May be repeated: they're on the same disk)
+  udp_echo = <port>  (answer UDP packets that come to this port of the computer that qemu's on,
+            which is 10.0.2.2 for the machine: the answer is "heard " and the same)
   floppy = <KiB>  (put a blank floppy of that size, such as 1440, in drive A)
   floppy_file = <NAME.TXT> <text>  (make it a FAT disk with this file; can be repeated)
   machine = <which qemu to use>  (default i386; --machine is instead of this)
@@ -55,13 +57,14 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 
 def read_config(path):
     conf = {"marker": None, "says": [], "fail": [], "ready": [], "keys": [], "screen": [],
             "seconds": 10, "settle": 2,
-            "qemu": [], "disk": 0, "file": [], "logical_file": [], "cd_file": [], "virtio_file": [], "floppy": 0, "floppy_file": [], "machine": "i386"}
+            "qemu": [], "disk": 0, "file": [], "logical_file": [], "cd_file": [], "virtio_file": [], "udp_echo": 0, "floppy": 0, "floppy_file": [], "machine": "i386"}
     with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.split("#", 1)[0].strip()
@@ -81,7 +84,7 @@ def read_config(path):
                 conf["keys"][-1][1].extend(value.split())
             elif key == "then":
                 conf["keys"].append((value, []))
-            elif key in ("seconds", "settle", "disk", "floppy"):
+            elif key in ("seconds", "settle", "disk", "floppy", "udp_echo"):
                 conf[key] = int(value)
             elif key in ("marker", "machine"):
                 conf[key] = value
@@ -279,6 +282,19 @@ def run_linux(conf, programs, work):
     return check(conf, out, problems)
 
 
+def udp_echo(port):
+    """Answer UDP packets, until the test ends."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.bind(("127.0.0.1", port))
+
+    def answer():
+        while True:
+            data, sender = sock.recvfrom(2048)
+            sock.sendto(b"heard " + data, sender)
+
+    threading.Thread(target=answer, daemon=True).start()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("image", nargs="+", help="the CD image, or programs with --linux")
@@ -332,6 +348,9 @@ def main():
             subprocess.run(["mformat", "-i", floppy, "-f", str(conf["floppy"]), "::"], check=True)
             add_files(floppy, conf["floppy_file"])
         extra += ["-drive", f"file={floppy},format=raw,if=floppy,index=0"]
+
+    if conf["udp_echo"]:
+        udp_echo(conf["udp_echo"])
 
     qemu = subprocess.Popen([
         "qemu-system-" + conf["machine"],

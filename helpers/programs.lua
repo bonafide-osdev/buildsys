@@ -30,6 +30,7 @@ local libraries = {
     { package = 'libthing', name = 'libthing' },
     { package = 'libconsole', name = 'libcon' },
     { package = 'libvfs', name = 'libvfs' },
+    { package = 'libudp', name = 'libudp' },
 }
 
 local list = {
