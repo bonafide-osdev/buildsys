@@ -132,6 +132,10 @@ bfos-AMD64 bfos-AMD64 libs --hungry --memory 32
 bfos-x86 bfos-x86 sockets
 npm-x86 npm-x86 sockets
 bfos-AMD64 bfos-AMD64 sockets
+bfos-x86-rtl8139 bfos-x86 sockets --card rtl8139
+npm-x86-rtl8139 npm-x86 sockets --card rtl8139
+bfos-AMD64-virtio bfos-AMD64 sockets --card virtio-net-pci
+npm-x86-virtio npm-x86 sockets --card virtio-net-pci
 bfos-x86 bfos-x86 sets
 npm-x86 npm-x86 sets
 EOF

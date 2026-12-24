@@ -112,9 +112,10 @@ def main():
     ap.add_argument("--keep", help="directory to keep the logs in")
     ap.add_argument("--machine", default="i386", help="which qemu to use")
     ap.add_argument("--memory", type=int, default=128, help="the machine's memory, in MB")
+    ap.add_argument("--card", default="e1000", help="its network card (e1000, rtl8139 or virtio-net-pci)")
     args = ap.parse_args()
     work = os.path.abspath(args.keep or tempfile.mkdtemp(prefix="sockets."))
-    m = two.Machine(args, work, "sockets", "52:54:00:12:34:56", "user")
+    m = two.Machine(args, work, "sockets", "52:54:00:12:34:56", "user", card=args.card)
     try:
         check(m)
     except two.Failed as e:
