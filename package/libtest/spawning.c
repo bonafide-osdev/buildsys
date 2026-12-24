@@ -1,0 +1,324 @@
+/* Do posix_spawn, waitpid, pipes and signals work ? With no arguments it tries them all, and what it
+ * starts is itself, with one that says what to be. (scripts/programs.py looks at what's on the screen) */
+
+#define _GNU_SOURCE /* (pipe2) */
+#include <errno.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <spawn.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include "sys/os.h"
+#include "auth/auth.h"
+#include "vfs/file.h"
+
+#define ME "/bfos/progs/spawning.bin"
+#define LINES 5000
+
+static int wrong = 0, tests = 0;
+
+static void check(const char *what, bool ok)
+{
+	tests++;
+	if (!ok) {
+		wrong++;
+		printf("WRONG: %s (errno %d)\n", what, errno);
+	}
+}
+
+/* ---- What it can be ---- */
+
+static volatile sig_atomic_t got_usr1;
+
+static void on_usr1(int sig)
+{
+	got_usr1 = sig;
+	if (write(1, "caught\n", 7) != 7)
+		_exit(99);
+}
+
+static int be(int argc, char **argv)
+{
+	const char *what = argv[1];
+	if (strcmp(what, "status") == 0)
+		return atoi(argv[2]);
+	if (strcmp(what, "say") == 0) {
+		char where[200];
+		printf("%d %s %s %s\n", argc, argv[argc - 1], getenv("COLOUR"), getcwd(where, sizeof(where)));
+		return 0;
+	}
+	if (strcmp(what, "errors") == 0) {
+		printf("out\n");
+		fflush(stdout);
+		fprintf(stderr, "err\n");
+		return 0;
+	}
+	if (strcmp(what, "count") == 0) {
+		for (int i = 0; i < LINES; i++)
+			printf("line %d\n", i);
+		return 0;
+	}
+	if (strcmp(what, "add") == 0) { /* how many lines, and what do their numbers come to ? */
+		int number, lines = 0;
+		long sum = 0;
+		while (scanf("line %d\n", &number) == 1) {
+			lines++;
+			sum += number;
+		}
+		printf("%d %ld\n", lines, sum);
+		return 0;
+	}
+	if (strcmp(what, "catch") == 0) {
+		signal(SIGUSR1, on_usr1);
+		if (write(1, "ready\n", 6) != 6)
+			return 1;
+		while (!got_usr1)
+			pause();
+		return 12;
+	}
+	if (strcmp(what, "wait") == 0) {
+		if (write(1, "ready\n", 6) != 6)
+			return 1;
+		while (1)
+			pause();
+	}
+	if (strcmp(what, "parent") == 0) { /* it has one of its own, with the same stdout */
+		char me[] = ME, wait[] = "wait";
+		char *arguments[] = { me, wait, NULL };
+		if (posix_spawn(NULL, ME, NULL, NULL, arguments, NULL) != 0)
+			return 1;
+		while (1)
+			pause();
+	}
+	if (strcmp(what, "files") == 0) /* are only these open ? */
+		return (fcntl(0, F_GETFD) != -1) | (fcntl(1, F_GETFD) != -1) << 1 | (fcntl(2, F_GETFD) != -1) << 2
+			| (fcntl(3, F_GETFD) != -1) << 3 | (fcntl(4, F_GETFD) != -1) << 4;
+	return 98;
+}
+
+/* ---- Trying them ---- */
+
+static pid_t start(const char *what, const char *more, posix_spawn_file_actions_t *actions)
+{
+	char me[] = ME, first[20], second[20];
+	char *arguments[] = { me, first, second, NULL };
+	strcpy(first, what);
+	strcpy(second, more);
+	pid_t pid = -1;
+	const int why = posix_spawn(&pid, ME, actions, NULL, arguments, NULL);
+	if (why != 0) {
+		errno = why;
+		check(what, false);
+		return -1;
+	}
+	return pid;
+}
+
+static int status_of(pid_t pid)
+{
+	int status = -1;
+	return waitpid(pid, &status, 0) == pid ? status : -1;
+}
+
+/* Start one with its stdout to a pipe. Returns the end to read */
+static int start_to_pipe(const char *what, const char *more, pid_t *pid)
+{
+	int ends[2];
+	posix_spawn_file_actions_t actions;
+	if (pipe2(ends, O_CLOEXEC) != 0) {
+		check("pipe2", false);
+		return -1;
+	}
+	posix_spawn_file_actions_init(&actions);
+	posix_spawn_file_actions_adddup2(&actions, ends[1], 1);
+	*pid = start(what, more, &actions);
+	posix_spawn_file_actions_destroy(&actions);
+	close(ends[1]);
+	return ends[0];
+}
+
+/* Read all that there is until the end */
+static size_t read_all(int fd, char *to, size_t max)
+{
+	size_t length = 0;
+	ssize_t got;
+	while (length < max - 1 && (got = read(fd, to + length, max - 1 - length)) > 0)
+		length += got;
+	to[length] = '\0';
+	return length;
+}
+
+static bool next_line(int fd, const char *line)
+{
+	char text[20] = "";
+	return read(fd, text, strlen(line)) == (ssize_t)strlen(line) && strcmp(text, line) == 0;
+}
+
+static volatile sig_atomic_t children;
+
+static void on_child(int sig)
+{
+	(void)sig;
+	children++;
+}
+
+static void try_starting(void)
+{
+	char text[200];
+	pid_t pid, other;
+	int status, fd;
+	signal(SIGCHLD, on_child);
+	status = status_of(start("status", "7", NULL));
+	check("a status", WIFEXITED(status) && WEXITSTATUS(status) == 7);
+	pid = start("status", "3", NULL);
+	other = start("status", "4", NULL);
+	check("they have their own ids", pid > 1 && other > 1 && pid != other && pid != getpid());
+	check("the second of two", WEXITSTATUS(status_of(other)) == 4);
+	check("and the first", WEXITSTATUS(status_of(pid)) == 3);
+	check("there are no more", waitpid(-1, &status, 0) == -1 && errno == ECHILD);
+	thread_sleep(100);
+	check("SIGCHLD", children > 0);
+	signal(SIGCHLD, SIG_DFL);
+
+	char gone[] = "/bfos/progs/none";
+	char *arguments[] = { gone, NULL };
+	check("one that isn't there", posix_spawn(&pid, gone, NULL, NULL, arguments, NULL) == ENOENT);
+	check("nor in PATH", posix_spawnp(&pid, "none", NULL, NULL, arguments, NULL) == ENOENT);
+
+	setenv("COLOUR", "blue", 1);
+	check("chdir", chdir("/bfos/progs/../progs") == 0);
+	fd = start_to_pipe("say", "two words", &pid);
+	read_all(fd, text, sizeof(text));
+	check("what it's given", strcmp(text, "3 two words blue /bfos/progs\n") == 0);
+	close(fd);
+	status_of(pid);
+	check("a path from there", access("spawning.bin", R_OK) == 0 && access("none", R_OK) == -1 && errno == ENOENT);
+	check("PATH", setenv("PATH", "/none:/bfos/progs", 1) == 0);
+	char name[] = "spawning", what[] = "status", nine[] = "9";
+	char *found[] = { name, what, nine, NULL };
+	check("found in PATH", posix_spawnp(&pid, name, NULL, NULL, found, NULL) == 0 && WEXITSTATUS(status_of(pid)) == 9);
+	check("out of there", chdir("/") == 0);
+}
+
+static void try_files(void)
+{
+	char text[200];
+	pid_t pid, other;
+	int ends[2];
+	posix_spawn_file_actions_t actions;
+	/* (both to one file: they have the same place in it) */
+	posix_spawn_file_actions_init(&actions);
+	posix_spawn_file_actions_addopen(&actions, 1, "/mem/out.txt", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	posix_spawn_file_actions_adddup2(&actions, 1, 2);
+	check("to a file", status_of(start("errors", "", &actions)) == 0);
+	posix_spawn_file_actions_destroy(&actions);
+	int fd = open("/mem/out.txt", O_RDONLY);
+	read_all(fd, text, sizeof(text));
+	check("what's in it", strcmp(text, "out\nerr\n") == 0);
+	close(fd);
+	unlink("/mem/out.txt");
+
+	/* count | add, with what add says to another pipe */
+	pid = -1;
+	fd = start_to_pipe("count", "", &pid);
+	posix_spawn_file_actions_init(&actions);
+	check("pipe", pipe2(ends, O_CLOEXEC) == 0);
+	posix_spawn_file_actions_adddup2(&actions, fd, 0);
+	posix_spawn_file_actions_adddup2(&actions, ends[1], 1);
+	other = start("add", "", &actions);
+	posix_spawn_file_actions_destroy(&actions);
+	close(fd);
+	close(ends[1]);
+	read_all(ends[0], text, sizeof(text));
+	close(ends[0]);
+	char expected[40];
+	snprintf(expected, sizeof(expected), "%d %ld\n", LINES, (long)LINES * (LINES - 1) / 2);
+	check("one to another", strcmp(text, expected) == 0);
+	check("they ended", status_of(pid) == 0 && status_of(other) == 0);
+
+	/* (nothing reads what it says) */
+	fd = start_to_pipe("count", "", &pid);
+	close(fd);
+	const int status = status_of(pid);
+	check("SIGPIPE", WIFSIGNALED(status) && WTERMSIG(status) == SIGPIPE);
+
+	/* 3 is for it, and 4 isn't */
+	check("dups", dup2(1, 3) == 3 && dup2(1, 4) == 4 && fcntl(4, F_SETFD, FD_CLOEXEC) == 0);
+	check("which it has", WEXITSTATUS(status_of(start("files", "", NULL))) == 0xf);
+	close(3);
+	close(4);
+	posix_spawn_file_actions_init(&actions);
+	posix_spawn_file_actions_addclose(&actions, 0);
+	check("without one", WEXITSTATUS(status_of(start("files", "", &actions))) == 6);
+	posix_spawn_file_actions_destroy(&actions);
+}
+
+static void try_signals(void)
+{
+	pid_t pid;
+	int status = 0;
+	int fd = start_to_pipe("catch", "", &pid);
+	check("it's ready", next_line(fd, "ready\n"));
+	check("it hasn't ended", waitpid(pid, &status, WNOHANG) == 0);
+	check("kill", kill(pid, 0) == 0 && kill(pid, SIGUSR1) == 0);
+	check("it caught it", next_line(fd, "caught\n"));
+	check("and ended", WEXITSTATUS(status_of(pid)) == 12);
+	close(fd);
+	check("nobody's called that", kill(pid, SIGUSR1) == -1 && errno == ESRCH);
+
+	static const int ends[] = { SIGTERM, SIGKILL, SIGINT };
+	for (size_t i = 0; i < sizeof(ends) / sizeof(ends[0]); i++) {
+		fd = start_to_pipe("wait", "", &pid);
+		next_line(fd, "ready\n");
+		kill(pid, ends[i]);
+		status = status_of(pid);
+		check("what ended it", WIFSIGNALED(status) && WTERMSIG(status) == ends[i]);
+		close(fd);
+	}
+
+	/* Once the first is gone, so is what it started: then nothing has the pipe */
+	char text[20];
+	fd = start_to_pipe("parent", "", &pid);
+	check("a grandchild", next_line(fd, "ready\n"));
+	kill(pid, SIGKILL);
+	check("it ends too", read_all(fd, text, sizeof(text)) == 0);
+	status_of(pid);
+	close(fd);
+
+	/* Ours */
+	sigset_t set, old;
+	sigemptyset(&set);
+	sigaddset(&set, SIGUSR1);
+	signal(SIGUSR1, on_child);
+	children = 0;
+	sigprocmask(SIG_BLOCK, &set, &old);
+	raise(SIGUSR1);
+	check("blocked", children == 0 && sigpending(&set) == 0 && sigismember(&set, SIGUSR1));
+	sigprocmask(SIG_SETMASK, &old, NULL);
+	check("and then not", children == 1);
+	signal(SIGALRM, on_child);
+	alarm(1);
+	pause();
+	check("alarm", children == 2 && alarm(0) == 0);
+}
+
+int main(int argc, char **argv)
+{
+	set_description("spawning");
+	if (!auth_init_connect())
+		return 97;
+	vfs_files_for_libc();
+	if (argc > 1)
+		return be(argc, argv);
+	try_starting();
+	try_files();
+	try_signals();
+	printf("%d things tried, %d wrong\n", tests, wrong);
+	printf("spawning: %s\n", wrong ? "some are WRONG" : "all right");
+	return wrong;
+}

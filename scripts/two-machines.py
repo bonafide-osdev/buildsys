@@ -148,7 +148,7 @@ class Machine:
 
     def never(self, pattern):
         """It can't have said this at all."""
-        found = re.search(pattern, self.said())
+        found = re.search(pattern, re.sub(ON_PURPOSE, "", self.said()))
         if found:
             raise Failed(f"{self.name} said '{found.group(0)}'")
 
@@ -210,6 +210,8 @@ class Machine:
         return found.group(1)
 
 
+# (endings has showargs do this, to see whether it hears about it)
+ON_PURPOSE = r"PF @ 0x0 \{[^}]*\}\s+'showargs' has crashed"
 BAD = r"PF @|has crashed|Assertion|(?i:panic)|DIDNT|is damaged|not sure how"
 
 
@@ -411,6 +413,8 @@ def elsewhere(a, b, ids):
     a.wait_screen("There were 1 lines", 10)
     a.type(on + "showargs exit 9")
     a.wait_screen("(showargs returned 9)", 60)
+    a.type(on + "endings")  # (what it starts is on the first machine, so it has caps for those there)
+    a.wait_screen("endings: all right", 60)
     stop(a, on, b, 9)
 
 
