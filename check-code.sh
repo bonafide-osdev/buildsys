@@ -71,7 +71,15 @@ for mb in 32 128 1024; do
 done
 boot bfos-AMD64 config/boot-test-one.conf output/boot-test-bfos-AMD64-one 128 --machine x86_64 > output/check-bfos-AMD64-one.log 2>&1 &
 pids[bfos-AMD64-one]=$!
-for os in bfos-AMD64-one bfos-AMD64-32 bfos-AMD64-128 bfos-AMD64-1024; do
+# (each user has their own mount points)
+boot bfos-AMD64 config/boot-test-users.conf output/boot-test-bfos-AMD64-users 128 --machine x86_64 > output/check-bfos-AMD64-users.log 2>&1 &
+pids[bfos-AMD64-users]=$!
+for os in bfos-x86 npm-x86; do
+	boot "${os}" config/boot-test-users.conf "output/boot-test-${os}-users" 128 > "output/check-${os}-users.log" 2>&1 &
+	pids[${os}-users]=$!
+done
+for os in bfos-AMD64-one bfos-AMD64-32 bfos-AMD64-128 bfos-AMD64-1024 \
+	bfos-AMD64-users bfos-x86-users npm-x86-users; do
 	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
 	echo "== boot ${os}: ${result}"
 	[ "${result}" = PASS ] || cat "output/check-${os}.log"

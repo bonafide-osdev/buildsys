@@ -1,0 +1,29 @@
+# Who can use BFOS. The boot loader loads this for auth, so it's on the CD: changing it
+# needs a new one. (So anyone who has the CD can read the passwords)
+#
+#  user NAME NUMBER                 what's after it is theirs. (Each number is from 1, and
+#                                   nobody else's)
+#  password PASSWORD                they can log in with this. (Or with any of them, if there
+#                                   are more)
+#  mount NAME DISK[:/DIRECTORY]     :NAME:/ (or /NAME/) is this directory. DISK is the disk's
+#        [read-only]                label, or "mem" for the files that are only in memory
+#  mount *                          they have every disk, by its label or number
+#
+# Someone with no mount points can't use any files.
+
+user tester 1
+	password imatester
+	password testpass
+	mount home hard:/home/tester
+	mount *
+
+user scott 2
+	password scottspass
+	mount home hard:/home/scott
+	mount *
+
+# (for trying what someone who hasn't got every disk can do)
+user visitor 3
+	password justlooking
+	mount files hard:/ read-only
+	mount tmp mem:/
