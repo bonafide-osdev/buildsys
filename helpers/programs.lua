@@ -14,8 +14,8 @@ rewritten to use them (the old ones are on the claude-oldtrunk branch).
 A program of type 'o' is optional: loader keeps it until someone asks for it (F2 on the
 console, or crash's run).
 
-One with 'only' is just for that kernel ('npm' or 'mm'): NPM's doesn't do
-everything that the compliance tests test.
+One with 'only' is just for that kernel ('npm' or 'mm'). (None are: they have the same
+system calls.)
 
 Shared libraries (feature 'shared-libs') are modules too, of type 's': loader puts
 them in the programs that need them.
@@ -61,7 +61,7 @@ local list = {
     { name = 'sleep' },
     { name = 'testconsole', type = 'a' },
     { name = 'testthing', type = 'a' },
-    { name = 'compliance', only = 'mm' },
+    { name = 'compliance' },
     { name = 'crash', type = 'o' },
 }
 
