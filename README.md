@@ -18,6 +18,7 @@ with crosstool-ng from `toolchain/i686-elf.config` and
     ./build.sh npm-x86      # with NPM, the other kernel (svn r1074)
     ./build.sh mm-linux     # build just MM, as a Linux program (svn r977)
     ./build.sh initldr-AMD64 # build initldr for AMD64 (svn r1149), with a kernel to test it
+    ./build.sh bfos-tools   # build the compiler for BFOS, and what's made with it (see below)
     ./check-code.sh         # lint, build, and boot the image in qemu
 
 `build.sh` builds the container when needed, fetches buildsyspp at the
@@ -35,3 +36,19 @@ release's `COPYING.NEWLIB`). Our own parts (the system calls, malloc, locks and
 threads) are in the `lib` repository.
 
 `config/boot-test*.conf` say what successful boot output looks like.
+
+## Programs from somewhere else
+
+BFOS itself is made with a bare metal compiler. Programs that weren't written for it
+are made with `i686-pc-bfos-gcc` (`package/tools/cross-gcc`), which defines
+`__bfos__`, and links them with what connects them to the file systems before `main`
+(`package/tools/posix`). The `bfos-tools` target makes that compiler, then uses it to make
+one that runs on BFOS, and puts it all on a disk, `output/bfos-tools/install/tools.img`.
+It takes about an hour the first time, so nothing else needs it.
+
+BFOS has the disk at `/tools`, and crash looks for programs in `/tools/bin`:
+
+    qemu-system-i386 -m 512 -cdrom output/bfos-x86/install/boot.cd \
+        -drive file=output/bfos-tools/install/tools.img,format=raw,if=virtio
+
+`scripts/tools.py` tries what's on it.
