@@ -90,92 +90,50 @@ for os in bfos-x86 npm-x86; do
 		boot "${os}" "config/boot-test-${fs}.conf" "output/boot-test-${os}-${fs}" 128 > "output/check-${os}-${fs}.log" 2>&1 &
 		pids[${os}-${fs}]=$!
 	done
-	# (CDs, which are taken out and put in)
-	./build.sh --run python3 scripts/discs.py "output/${os}/install/boot.cd" \
-		--keep "output/discs-${os}" > "output/check-${os}-discs.log" 2>&1 &
-	pids[${os}-discs]=$!
 done
-for os in bfos-x86-fat npm-x86-fat bfos-x86-ext2 npm-x86-ext2 bfos-x86-discs npm-x86-discs; do
+for os in bfos-x86-fat npm-x86-fat bfos-x86-ext2 npm-x86-ext2; do
 	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
 	echo "== boot ${os}: ${result}"
 	[ "${result}" = PASS ] || cat "output/check-${os}.log"
 done
-# Two machines at once, with a network to themselves
-for os in bfos-x86 npm-x86; do
-	kernel=mm
-	[ "${os}" = npm-x86 ] && kernel=npm
-	./build.sh --run python3 scripts/two-machines.py "output/${os}/install/boot.cd" --kernel "${kernel}" \
-		--keep "output/two-machines-${os}" > "output/check-${os}-two.log" 2>&1 &
-	pids[${os}-two]=$!
-done
-# (and shared libraries that are on disks, and a lot of programs)
-for os in bfos-x86 npm-x86 bfos-AMD64; do
-	machine=i386
-	[ "${os}" = bfos-AMD64 ] && machine=x86_64
-	# (NPM doesn't refuse memory that it hasn't got yet)
-	hungry=()
-	[ "${os}" = npm-x86 ] || hungry=(--hungry --memory 32)
-	./build.sh --run python3 scripts/libs.py "output/${os}/install/boot.cd" --machine "${machine}" "${hungry[@]}" \
-		--keep "output/libs-${os}" > "output/check-${os}-libs.log" 2>&1 &
-	pids[${os}-libs]=$!
-done
-for os in bfos-x86-two npm-x86-two bfos-x86-libs npm-x86-libs bfos-AMD64-libs; do
-	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
-	echo "== ${os}: ${result}"
-	[ "${result}" = PASS ] || cat "output/check-${os}.log"
-done
-# (and the standard socket calls, with real servers)
-for os in bfos-x86 npm-x86 bfos-AMD64; do
-	machine=i386
-	[ "${os}" = bfos-AMD64 ] && machine=x86_64
-	./build.sh --run python3 scripts/sockets.py "output/${os}/install/boot.cd" --machine "${machine}" \
-		--keep "output/sockets-${os}" > "output/check-${os}-sockets.log" 2>&1 &
-	pids[${os}-sockets]=$!
-done
-for os in bfos-x86 npm-x86; do # (and with packets that nothing honest would send)
-	./build.sh --run python3 scripts/packets.py "output/${os}/install/boot.cd" \
-		--keep "output/packets-${os}" > "output/check-${os}-packets.log" 2>&1 &
-	pids[${os}-packets]=$!
-done
-for os in bfos-x86-sockets npm-x86-sockets bfos-AMD64-sockets bfos-x86-packets npm-x86-packets; do
-	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
-	echo "== ${os}: ${result}"
-	[ "${result}" = PASS ] || cat "output/check-${os}.log"
-done
-# (and programs that crash starts: their arguments, what they say, Ctrl-C, and ping)
-for os in bfos-x86 npm-x86 bfos-AMD64; do
-	machine=i386
-	[ "${os}" = bfos-AMD64 ] && machine=x86_64
-	./build.sh --run python3 scripts/programs.py "output/${os}/install/boot.cd" --machine "${machine}" \
-		--keep "output/programs-${os}" > "output/check-${os}-programs.log" 2>&1 &
-	pids[${os}-programs]=$!
-done
-for os in bfos-x86-programs npm-x86-programs bfos-AMD64-programs; do
-	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
-	echo "== ${os}: ${result}"
-	[ "${result}" = PASS ] || cat "output/check-${os}.log"
-done
-# (the same on several processors, which is only MM)
-for os in bfos-x86 bfos-AMD64; do
-	machine=i386
-	[ "${os}" = bfos-AMD64 ] && machine=x86_64
-	./build.sh --run python3 scripts/programs.py "output/${os}/install/boot.cd" --machine "${machine}" \
-		--processors 4 --keep "output/programs-${os}-smp" > "output/check-${os}-smp.log" 2>&1 &
-	pids[${os}-smp]=$!
-done
-for os in bfos-x86-smp bfos-AMD64-smp; do
-	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
-	echo "== ${os}: ${result}"
-	[ "${result}" = PASS ] || cat "output/check-${os}.log"
-done
-# and three with NPM, whose network isn't very good
-if ./build.sh --run python3 scripts/two-machines.py output/npm-x86/install/boot.cd --kernel npm --three \
-	--loss 5 --keep output/three-machines-npm-x86 > output/check-npm-x86-three.log 2>&1; then
-	echo "== npm-x86-three: PASS"
-else
-	echo "== npm-x86-three: FAIL"
-	cat output/check-npm-x86-three.log
-	status=1
-fi
+# The rest are scripts, which start machines with only the programs that they need (see
+# helpers/programs.lua), four at a time
+# shellcheck disable=SC2317 # (xargs runs it)
+script() { # NAME TARGET SCRIPT ARGS...
+	local machine=()
+	[ "$2" = bfos-AMD64 ] && machine=(--machine x86_64)
+	if ./build.sh --run python3 "scripts/$3.py" "output/$2/install/boot.cd" "${machine[@]}" \
+		--keep "output/$3-$1" "${@:4}" > "output/check-$1-$3.log" 2>&1; then
+		echo "== $1-$3: PASS"
+	else
+		echo "== $1-$3: FAIL"
+		cat "output/check-$1-$3.log"
+		return 1
+	fi
+}
+export -f script
+# (the longest ones first. xargs fails if any of them does)
+xargs -P 4 -I{} bash -c 'script {}' << EOF || status=1
+three npm-x86 two-machines --kernel npm --three --loss 5
+npm-x86 npm-x86 two-machines --kernel npm
+bfos-x86-smp bfos-x86 programs --processors 4
+bfos-AMD64-smp bfos-AMD64 programs --processors 4
+bfos-x86 bfos-x86 programs
+npm-x86 npm-x86 programs
+bfos-AMD64 bfos-AMD64 programs
+bfos-x86 bfos-x86 two-machines --kernel mm
+bfos-x86 bfos-x86 packets
+npm-x86 npm-x86 packets
+bfos-x86 bfos-x86 discs
+npm-x86 npm-x86 discs
+bfos-x86 bfos-x86 libs --hungry --memory 32
+npm-x86 npm-x86 libs
+bfos-AMD64 bfos-AMD64 libs --hungry --memory 32
+bfos-x86 bfos-x86 sockets
+npm-x86 npm-x86 sockets
+bfos-AMD64 bfos-AMD64 sockets
+bfos-x86 bfos-x86 sets
+npm-x86 npm-x86 sets
+EOF
 [ "${status}" = 0 ] && echo "check-code: PASS"
 exit "${status}"

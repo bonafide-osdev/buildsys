@@ -111,7 +111,7 @@ def main():
     os.makedirs(work, exist_ok=True)
     disk = make_disk(args.image, work)
     m = two.Machine(args, work, "libs", "52:54:00:12:34:56", "user",
-                    ["-drive", f"file={disk},format=raw,if=ide,index=0"])
+                    ["-drive", f"file={disk},format=raw,if=ide,index=0"], "files")
     try:
         check(m)
         if args.hungry:
