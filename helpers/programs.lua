@@ -52,6 +52,7 @@ local list = {
     { name = 'floppy', type = 'd' },
     { name = 'virtio-blk', type = 'd' },
     { name = 'fat', type = 'd' },
+    { name = 'memfs', type = 'd' },
     { name = 'test' },
     { name = 'dtest', type = 'a' },
     { name = 'ping' },
