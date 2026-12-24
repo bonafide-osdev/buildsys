@@ -20,7 +20,8 @@ boot_test = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(boot_test)
 
 PORT = 7000  # (of the computer that this is on. They talk through it)
-KEYS = {" ": "spc", "/": "slash", ".": "dot", ":": "shift-semicolon", "-": "minus"}
+KEYS = {" ": "spc", "/": "slash", ".": "dot", ":": "shift-semicolon", "-": "minus",
+        "_": "shift-minus", '"': "shift-apostrophe"}
 
 
 class Failed(Exception):
@@ -28,9 +29,9 @@ class Failed(Exception):
 
 
 class Machine:
-    """One of them. mac is its network card's address."""
+    """One of them. mac is its network card's address. extra: more options for qemu."""
 
-    def __init__(self, args, work, name, mac, network):
+    def __init__(self, args, work, name, mac, network, extra=()):
         self.name = name
         self.work = os.path.join(work, name)
         os.makedirs(self.work, exist_ok=True)
@@ -43,7 +44,7 @@ class Machine:
             "qemu-system-" + args.machine, "-m", str(args.memory), "-cdrom", args.image, "-boot", "d",
             "-display", "none", "-serial", "null", "-debugcon", "file:" + self.log,
             "-global", "isa-debugcon.iobase=0xe9", "-monitor", "unix:" + self.monitor + ",server,nowait",
-            "-no-reboot", "-netdev", "socket,id=n," + network, "-device", "e1000,netdev=n,mac=" + mac])
+            "-no-reboot", "-netdev", network + ",id=n", "-device", "e1000,netdev=n,mac=" + mac, *extra])
 
     def said(self):
         """All that it's said."""
@@ -75,7 +76,7 @@ class Machine:
 
     def type(self, text):
         """Type a line."""
-        self.press(*(KEYS.get(c, c) for c in text), "ret")
+        self.press(*(KEYS.get(c, "shift-" + c.lower() if c.isupper() else c) for c in text), "ret")
 
     def crash(self):
         """Log in, and start crash."""
@@ -178,9 +179,9 @@ def main():
     machines = []
     try:
         # (the ends of these are the same, so the first address that they choose could be)
-        machines.append(Machine(args, work, "a", "52:54:00:12:34:56", f"listen=127.0.0.1:{PORT}"))
+        machines.append(Machine(args, work, "a", "52:54:00:12:34:56", f"socket,listen=127.0.0.1:{PORT}"))
         time.sleep(1)
-        machines.append(Machine(args, work, "b", "52:54:01:12:34:56", f"connect=127.0.0.1:{PORT}"))
+        machines.append(Machine(args, work, "b", "52:54:01:12:34:56", f"socket,connect=127.0.0.1:{PORT}"))
         a, b = machines
         print("two-machines: do they have addresses ?")
         ips = addresses(a, b)

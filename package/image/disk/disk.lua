@@ -15,7 +15,7 @@ bd:fetch {
 }
 bd:cmd('disk', 'sh', {'../create-grub-menu.sh'})
 
-bd:cmd('', 'grub-mkrescue', {'-o', 'boot.cd', 'disk'})
+bd:cmd('', 'grub-mkrescue', {'-o', 'boot.cd', 'disk', '--', '-volid', 'BFOS'})
 
 bd:cp('', {}, 'boot.cd', bd.new_install)
 bd:installfile('boot.cd')
