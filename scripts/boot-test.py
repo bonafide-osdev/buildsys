@@ -29,6 +29,8 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
             for file is half of the disk then. May be repeated)
   cd_file = <DIR/NAME.BIN> </boot/name.bin>  (put this file from the CD on the disk too.
             May be repeated)
+  virtio_file = <NAME.TXT and its text>  (give it a virtio disk of 4 MiB, without partitions, with
+            this file on it. May be repeated: they're on the same disk)
   floppy = <KiB>  (put a blank floppy of that size, such as 1440, in drive A)
   floppy_file = <NAME.TXT> <text>  (make it a FAT disk with this file; can be repeated)
   machine = <which qemu to use>  (default i386; --machine is instead of this)
@@ -59,7 +61,7 @@ import time
 def read_config(path):
     conf = {"marker": None, "says": [], "fail": [], "ready": [], "keys": [], "screen": [],
             "seconds": 10, "settle": 2,
-            "qemu": [], "disk": 0, "file": [], "logical_file": [], "cd_file": [], "floppy": 0, "floppy_file": [], "machine": "i386"}
+            "qemu": [], "disk": 0, "file": [], "logical_file": [], "cd_file": [], "virtio_file": [], "floppy": 0, "floppy_file": [], "machine": "i386"}
     with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.split("#", 1)[0].strip()
@@ -68,7 +70,7 @@ def read_config(path):
             key, _, value = line.partition("=")
             key = key.strip()
             value = value.strip()
-            if key in ("fail", "says", "screen", "ready", "file", "logical_file", "cd_file",
+            if key in ("fail", "says", "screen", "ready", "file", "logical_file", "cd_file", "virtio_file",
                        "floppy_file"):
                 conf[key].append(value)
             elif key == "qemu":
@@ -315,6 +317,13 @@ def main():
             make_fat(disk, conf["disk"], conf["file"], conf["logical_file"])
             copy_from_cd(args.image[0], disk, conf["cd_file"], work)
         extra += ["-drive", f"file={disk},format=raw,if=ide,index=0,media=disk"]
+    if conf["virtio_file"]:
+        disk = os.path.join(work, "virtio.img")
+        with open(disk, "wb") as f:
+            f.truncate(4 * 1024 * 1024)
+        add_files(format_fat(disk, 0, 4 * 2048, 4), conf["virtio_file"])
+        extra += ["-drive", f"file={disk},format=raw,if=none,id=virtio",
+                  "-device", "virtio-blk-pci,drive=virtio"]
     if conf["floppy"]:
         floppy = os.path.join(work, "floppy.img")
         with open(floppy, "wb") as f:
