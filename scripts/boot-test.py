@@ -31,8 +31,9 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
             May be repeated)
   virtio_file = <NAME.TXT and its text>  (give it a virtio disk of 4 MiB, without partitions, with
             this file on it. May be repeated: they're on the same disk)
-  virtio_after = <NAME.TXT> <text>  (once it's ended, that disk has this file. Whenever there is one,
-            it's also checked with fsck.fat)
+  file_after = <NAME.TXT> <text>  (once it's ended, the hard disk's first partition has this file. Its
+            lines have a space between them here. That's checked with fsck.fat too)
+  virtio_after = <NAME.TXT> <text>  (the same, for the virtio disk)
   udp_echo = <port>  (answer UDP packets that come to this port of the computer that qemu's on,
             which is 10.0.2.2 for the machine: the answer is "heard " and the same)
   floppy = <KiB>  (put a blank floppy of that size, such as 1440, in drive A)
@@ -66,7 +67,7 @@ import time
 def read_config(path):
     conf = {"marker": None, "says": [], "fail": [], "ready": [], "keys": [], "screen": [],
             "seconds": 10, "settle": 2,
-            "qemu": [], "disk": 0, "file": [], "logical_file": [], "cd_file": [], "virtio_file": [], "virtio_after": [], "udp_echo": 0, "floppy": 0, "floppy_file": [], "machine": "i386"}
+            "qemu": [], "disk": 0, "file": [], "logical_file": [], "cd_file": [], "virtio_file": [], "virtio_after": [], "file_after": [], "udp_echo": 0, "floppy": 0, "floppy_file": [], "machine": "i386"}
     with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.split("#", 1)[0].strip()
@@ -76,7 +77,7 @@ def read_config(path):
             key = key.strip()
             value = value.strip()
             if key in ("fail", "says", "screen", "ready", "file", "logical_file", "cd_file", "virtio_file",
-                       "virtio_after", "floppy_file"):
+                       "virtio_after", "file_after", "floppy_file"):
                 conf[key].append(value)
             elif key == "qemu":
                 conf[key] += value.split()
@@ -96,6 +97,8 @@ def read_config(path):
         sys.exit(f"boot-test: no marker in {path}")
     if conf["keys"] and not conf["ready"]:
         sys.exit(f"boot-test: keys, but not when to press them, in {path}")
+    if conf["file_after"] and not conf["disk"]:
+        sys.exit(f"boot-test: file_after, but no hard disk, in {path}")
     if conf["virtio_after"] and not conf["virtio_file"]:
         sys.exit(f"boot-test: virtio_after, but no virtio disk, in {path}")
     if conf["floppy_file"] and not conf["floppy"]:
@@ -151,20 +154,33 @@ def add_files(where, files):
                        check=True)
 
 
-def check_fat(disk, files):
+def check_fat(disk, files, which):
     """What's wrong with a FAT disk (without partitions) that should have these files."""
     wrong = []
     fsck = subprocess.run(["fsck.fat", "-n", disk], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           check=False, universal_newlines=True)
     if fsck.returncode != 0:
-        wrong.append("fsck.fat found something wrong with the virtio disk: " + " ".join(fsck.stdout.split()))
+        wrong.append(f"fsck.fat found something wrong with the {which} disk: " + " ".join(fsck.stdout.split()))
     for entry in files:
         name, _, text = entry.partition(" ")
         got = subprocess.run(["mtype", "-i", disk, "::" + name], stdout=subprocess.PIPE,
-                             stderr=subprocess.DEVNULL, check=False).stdout.decode("latin-1").strip()
+                             stderr=subprocess.DEVNULL, check=False).stdout.decode("latin-1")
+        got = " ".join(got.split("\n")).strip()
         if got != text:
-            wrong.append(f"{name} on the virtio disk has '{got}', not '{text}'")
+            wrong.append(f"{name} on the {which} disk has '{got}', not '{text}'")
     return wrong
+
+
+def check_partition(disk, files, work):
+    """The same, for a disk's first partition."""
+    copy = os.path.join(work, "partition.img")
+    with open(disk, "rb") as f:
+        f.seek(446 + 8)
+        start, size = struct.unpack("<II", f.read(8))
+        f.seek(start * 512)
+        with open(copy, "wb") as to:
+            to.write(f.read(size * 512))
+    return check_fat(copy, files, "hard")
 
 
 def copy_from_cd(image, disk, files, work):
@@ -423,8 +439,11 @@ def main():
 
     if reset:
         problems.append("qemu exited early (reset or triple fault)")
-    elif conf["virtio_file"]:
-        problems += check_fat(virtio, conf["virtio_after"])
+    else:
+        if conf["virtio_file"]:
+            problems += check_fat(virtio, conf["virtio_after"], "virtio")
+        if conf["file"] or conf["cd_file"]:
+            problems += check_partition(os.path.join(work, "disk.img"), conf["file_after"], work)
     return check(conf, out, problems)
 
 
