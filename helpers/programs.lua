@@ -55,6 +55,7 @@ local list = {
     { name = 'virtio-blk', type = 'd' },
     { name = 'fat', type = 'd' },
     { name = 'ext2', type = 'd' },
+    { name = 'iso9660', type = 'd' },
     { name = 'memfs', type = 'd' },
     { name = 'test' },
     { name = 'dtest', type = 'a' },
