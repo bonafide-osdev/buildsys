@@ -130,7 +130,12 @@ for os in bfos-x86 npm-x86 bfos-AMD64; do
 		--keep "output/sockets-${os}" > "output/check-${os}-sockets.log" 2>&1 &
 	pids[${os}-sockets]=$!
 done
-for os in bfos-x86-sockets npm-x86-sockets bfos-AMD64-sockets; do
+for os in bfos-x86 npm-x86; do # (and with packets that nothing honest would send)
+	./build.sh --run python3 scripts/packets.py "output/${os}/install/boot.cd" \
+		--keep "output/packets-${os}" > "output/check-${os}-packets.log" 2>&1 &
+	pids[${os}-packets]=$!
+done
+for os in bfos-x86-sockets npm-x86-sockets bfos-AMD64-sockets bfos-x86-packets npm-x86-packets; do
 	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
 	echo "== ${os}: ${result}"
 	[ "${result}" = PASS ] || cat "output/check-${os}.log"

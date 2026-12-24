@@ -295,6 +295,19 @@ static void udp(void){
 	CHECK(sendto(s, "hello", 5, 0, (const struct sockaddr *)&to, sizeof(to)) == 5);
 	CHECK(recvfrom(s, data, sizeof(data), 0, (struct sockaddr *)&from, &length) == 11 && memcmp(data, "heard hello", 11) == 0);
 	CHECK(from.sin_addr.s_addr == htonl(THEM) && from.sin_port == htons(UDP_PORT));
+
+	// One that needs several packets
+	static char big[8000], back[sizeof(big) + 100];
+	for(size_t i = 0; i < sizeof(big); i++){
+		big[i] = pattern(i);
+	}
+	CHECK(sendto(s, big, sizeof(big), 0, (const struct sockaddr *)&to, sizeof(to)) == sizeof(big));
+	CHECK(recv(s, back, sizeof(back), 0) == sizeof(big) + 6 && memcmp(back + 6, big, sizeof(big)) == 0);
+
+	// and one to nobody
+	CHECK(connect_to(s, INADDR_LOOPBACK, NOBODY_PORT) == 0);
+	CHECK(send(s, "x", 1, 0) == 1);
+	CHECK(recv(s, back, sizeof(back), 0) == -1 && errno == ECONNREFUSED);
 	CHECK(close(s) == 0);
 }
 

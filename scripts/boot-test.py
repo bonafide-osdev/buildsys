@@ -361,7 +361,7 @@ def udp_echo(port):
 
     def answer():
         while True:
-            data, sender = sock.recvfrom(2048)
+            data, sender = sock.recvfrom(65536)
             sock.sendto(b"heard " + data, sender)
 
     threading.Thread(target=answer, daemon=True).start()
