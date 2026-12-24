@@ -135,6 +135,37 @@ def talk(a, b, ips):
         a.wait_screen(f"{ips[1]}:7007 said: hello-{to[0]}", 10)
 
 
+def find(a, b):
+    """They find each other. Returns what they're called."""
+    a.at = b.at = 0  # (they could have done it already)
+    ids = [m.wait(r"CLUSTER: this is machine (\w+)", 60).group(1) for m in (a, b)]
+    a.wait(f"CLUSTER: found machine {ids[1]} at", 60)
+    b.wait(f"CLUSTER: found machine {ids[0]} at", 60)
+    return ids
+
+
+def lose(a, b, ids):
+    """One that stops for a while is waited for, but not for ever."""
+    boot_test.monitor(b.monitor, "stop")
+    a.wait(f"CLUSTER: machine {ids[1]} is quiet", 15)
+    time.sleep(8)
+    boot_test.monitor(b.monitor, "cont")
+    a.wait(f"CLUSTER: machine {ids[1]} is back", 10)
+    a.type("machines")
+    a.wait_screen(f"{ids[1]}  here", 10)
+    start = time.time()
+    boot_test.monitor(b.monitor, "stop")
+    a.wait(f"CLUSTER: machine {ids[1]} is quiet", 15)
+    a.wait(f"CLUSTER: machine {ids[1]} is dead", 40)
+    if not 25 < time.time() - start < 40:
+        raise Failed(f"it was dead after {time.time() - start:.0f} seconds, not 30")
+    # (it doesn't know that any time has gone by)
+    boot_test.monitor(b.monitor, "cont")
+    b.wait(f"CLUSTER: machine {ids[0]} had given up on us", 10)
+    b.wait(f"CLUSTER: found machine {ids[0]} at", 10)
+    a.wait(f"CLUSTER: found machine {ids[1]} at", 10)
+
+
 def main():
     """Run the checks."""
     ap = argparse.ArgumentParser()
@@ -155,6 +186,9 @@ def main():
         ips = addresses(a, b)
         print(f"two-machines: can {ips[0]} talk to {ips[1]} ?")
         talk(a, b, ips)
+        print("two-machines: do they find each other, and notice when one's gone ?")
+        ids = find(a, b)
+        lose(a, b, ids)
         for m in machines:
             m.never(BAD)
     except Failed as e:
