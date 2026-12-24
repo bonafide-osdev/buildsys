@@ -20,7 +20,6 @@ feature('libvfs:url', 'git@github.com:bonafide-osdev/libvfs.git#4dddb044a30f4fc6
 feature('loader:url', 'git@github.com:bonafide-osdev/loader.git#f0c0fe8d0001f9f92d550bfd92c5660010ce1458')
 feature('mouse:url', 'git@github.com:bonafide-osdev/mouse.git#07d8b6f629eca5b82257fe92f4577a2ce3017149')
 feature('net:url', 'git@github.com:bonafide-osdev/net.git#960a71d0b15f9d72257b0cb11465b71e881dd2ec')
-feature('npm:url', 'git@github.com:bonafide-osdev/networkprocessmigration.git#6f372089da801fa074bc551576465658beb4e998')
 feature('pci:url', 'git@github.com:bonafide-osdev/pci.git#c49a2e81fe366de26cbf317f59fad72443d1a926')
 feature('ping:url', 'git@github.com:bonafide-osdev/ping.git#3111ca3d196b3a75393807673b478b96b643f571')
 feature('pong:url', 'git@github.com:bonafide-osdev/pong.git#fec2fd55c85bd01636c61a6a3dd5dfa11cd0f48f')

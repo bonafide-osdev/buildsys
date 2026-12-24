@@ -13,10 +13,10 @@ with crosstool-ng from `toolchain/i686-elf.config` and
 
 ## Building
 
-    ./build.sh              # build targets/bfos-x86.lua
-    ./build.sh mm-linux     # build MM, another kernel (svn r977), as a Linux program
-    ./build.sh mm-x86       # build it as a kernel (svn r1038), with initldr to start it
-    ./build.sh mm-AMD64     # the same for AMD64 (svn r1344)
+    ./build.sh              # build targets/bfos-x86.lua, whose kernel is MM
+    ./build.sh bfos-AMD64   # the same for AMD64 (svn r1344)
+    ./build.sh npm-x86      # with NPM, the other kernel (svn r1074)
+    ./build.sh mm-linux     # build just MM, as a Linux program (svn r977)
     ./build.sh initldr-AMD64 # build initldr for AMD64 (svn r1149), with a kernel to test it
     ./check-code.sh         # lint, build, and boot the image in qemu
 
@@ -24,7 +24,7 @@ with crosstool-ng from `toolchain/i686-elf.config` and
 commit in `config/buildsyspp.version` into `tools/`, and runs it. The boot
 image ends up in `output/bfos-x86/install/boot.cd`.
 
-Component sources are pinned in `config/versions-bfos.lua`. 
+Component sources are pinned in `config/versions-*.lua`. 
 When `BFOS_REPOS` points at local clones of the component repositories
 they are used instead of the server.
 
@@ -34,4 +34,4 @@ downloads its release into `dl/`, checks it against `Digest`, and applies
 release's `COPYING.NEWLIB`). Our own parts (the system calls, malloc, locks and
 threads) are in the `lib` repository.
 
-`config/boot-test.conf` says what successful boot output looks like.
+`config/boot-test*.conf` say what successful boot output looks like.
