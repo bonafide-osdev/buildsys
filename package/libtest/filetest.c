@@ -109,6 +109,22 @@ int main(void)
 	check("to another disk", fails(rename("moved/c", "/bfos/c"), EXDEV));
 	check("on a CD", fails(rename("/bfos/progs/filetest.bin", "/bfos/progs/x"), EROFS));
 
+	/* (it's still there for whoever has it open) */
+	char left[10] = "";
+	const int fd = open("gone", O_RDWR | O_CREAT | O_TRUNC, 0644);
+	check("delete an open one", fd >= 0 && write(fd, "still", 5) == 5 && unlink("gone") == 0 && access("gone", F_OK) == -1);
+	check("make it again", put("gone", "new") && lseek(fd, 0, SEEK_SET) == 0 && read(fd, left, 9) == 5 && strcmp(left, "still") == 0);
+	check("close it", close(fd) == 0 && has("gone", "new") && unlink("gone") == 0 && count(".", "gone", &found) == 2 && found == 0);
+	FILE *moving = fopen("a", "w+");
+	check("rename an open one", moving != NULL && rename("a", "b") == 0 && fputs("one", moving) >= 0 && fclose(moving) == 0
+		&& has("b", "one") && unlink("b") == 0);
+
+	check("shorter", put("a", "123456789") && truncate("a", 4) == 0 && has("a", "1234"));
+	const int longer = open("a", O_RDWR);
+	check("longer", longer >= 0 && ftruncate(longer, 30000) == 0 && lseek(longer, 0, SEEK_END) == 30000 && ftruncate(longer, 12000) == 0
+		&& lseek(longer, 0, SEEK_END) == 12000 && close(longer) == 0);
+	check("empty", truncate("a", 0) == 0 && has("a", "") && unlink("a") == 0 && fails(truncate("a", 0), ENOENT));
+
 	const time_t now = time(NULL);
 	check("stat", stat("moved/c", &s) == 0 && S_ISREG(s.st_mode) && s.st_size == 3);
 	check("its time", s.st_mtime >= now - 60 && s.st_mtime <= now + 1);

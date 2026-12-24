@@ -3,12 +3,15 @@ Add BFOS to newlib
 - config.sub: it's an operating system.
 - configure.host: BFOS's lib has the system calls and malloc. The posix directory
   is left out, as it needs a dirent.h.
-- sys/features.h, sys/config.h: there are threads, each with its own errno. (pthread.h has
+- stdio.h: temporary files go in memory.
+- sys/stat.h: there's lstat.
+- sys/features.h, sys/config.h: there are clocks, and threads, each with its own errno. (pthread.h has
   more than lib does so far)
 - sys/_pthreadtypes.h: a thread and a mutex are what lib has.
 - signal: lib has those (SIGNAL_PROVIDED), as signals are messages.
 - misc/lock.c: lib has real locks, so these ones that do nothing are left out.
 - sys/dirent.h: what a directory has.
+- machine/setjmp-dj.h: C++ modules can't have it unless the struct has a name.
 - sys/types.h: BFOS's own types, as svn r1320 had there. newlib's own files don't
   see them, as some have a different u32.
 
@@ -94,20 +97,6 @@ Add BFOS to newlib
  
  /* Condition Variables */
  
---- a/newlib/libc/include/sys/features.h
-+++ b/newlib/libc/include/sys/features.h
-@@ -580,6 +580,11 @@
- 
- #endif /* __CYGWIN__ */
- 
-+#ifdef __bfos__
-+#define _POSIX_THREADS				1
-+#define _UNIX98_THREAD_MUTEX_ATTRIBUTES		1
-+#endif
-+
- #ifdef __cplusplus
- }
- #endif
 --- a/newlib/libc/include/sys/types.h
 +++ b/newlib/libc/include/sys/types.h
 @@ -221,6 +221,41 @@
@@ -165,7 +154,7 @@ Add BFOS to newlib
  
 --- a/newlib/libc/include/sys/dirent.h
 +++ b/newlib/libc/include/sys/dirent.h
-@@ -7,7 +7,24 @@
+@@ -7,7 +7,30 @@
  #ifdef __cplusplus
  extern "C" {
  #endif
@@ -179,9 +168,15 @@ Add BFOS to newlib
 +	char d_name[256];
 +};
 +
++/* (there are only files and directories) */
 +#define DT_UNKNOWN 0
++#define DT_FIFO 1
++#define DT_CHR 2
 +#define DT_DIR 4
++#define DT_BLK 6
 +#define DT_REG 8
++#define DT_LNK 10
++#define DT_SOCK 12
 +
 +typedef struct __directory DIR;
 +#else
@@ -190,3 +185,56 @@ Add BFOS to newlib
  #ifdef __cplusplus
  }
  #endif
+--- a/newlib/libc/include/sys/features.h
++++ b/newlib/libc/include/sys/features.h
+@@ -580,6 +580,13 @@
+ 
+ #endif /* __CYGWIN__ */
+ 
++#ifdef __bfos__
++#define _POSIX_THREADS				1
++#define _UNIX98_THREAD_MUTEX_ATTRIBUTES		1
++#define _POSIX_TIMERS				1
++#define _POSIX_MONOTONIC_CLOCK			200112L
++#endif
++
+ #ifdef __cplusplus
+ }
+ #endif
+--- a/newlib/libc/include/sys/stat.h
++++ b/newlib/libc/include/sys/stat.h
+@@ -157,7 +157,7 @@
+ int	stat (const char *__restrict __path, struct stat *__restrict __sbuf );
+ mode_t	umask (mode_t __mask );
+ 
+-#if defined (__SPU__) || defined(__rtems__) || defined(__CYGWIN__)
++#if defined (__SPU__) || defined(__rtems__) || defined(__CYGWIN__) || defined(__bfos__)
+ int	lstat (const char *__restrict __path, struct stat *__restrict __buf );
+ int	mknod (const char *__path, mode_t __mode, dev_t __dev );
+ #endif
+--- a/newlib/libc/include/stdio.h
++++ b/newlib/libc/include/stdio.h
+@@ -148,8 +148,12 @@
+ #endif
+ 
+ #if __BSD_VISIBLE || __XSI_VISIBLE
++#ifdef __bfos__
++#define P_tmpdir        "/mem"
++#else
+ #define P_tmpdir        "/tmp"
+ #endif
++#endif
+ 
+ #ifndef SEEK_SET
+ #define	SEEK_SET	0	/* set file offset to offset */
+--- a/newlib/libc/include/machine/setjmp-dj.h
++++ b/newlib/libc/include/machine/setjmp-dj.h
+@@ -21,7 +21,7 @@
+ extern "C" {
+ #endif
+ 
+-typedef struct {
++typedef struct __jmp_buf_dj {
+   unsigned long eax;
+   unsigned long ebx;
+   unsigned long ecx;
