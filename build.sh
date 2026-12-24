@@ -59,7 +59,16 @@ fi
 if [ "$(git -C "${BSPP}" rev-parse HEAD)" != "${BUILDSYSPP_COMMIT}" ]; then
 	git -C "${BSPP}" cat-file -e "${BUILDSYSPP_COMMIT}^{commit}" 2> /dev/null ||
 		git -C "${BSPP}" fetch -q origin
-	git -C "${BSPP}" checkout -q --detach "${BUILDSYSPP_COMMIT}"
+	git -C "${BSPP}" checkout -q --force --detach "${BUILDSYSPP_COMMIT}"
+fi
+# Our fixes, which upstream doesn't have yet (see docs/buildsyspp.md)
+BSPP_VERSION="${BUILDSYSPP_COMMIT} $(cat patches/buildsyspp/*.patch | sha256sum | cut -c1-16)"
+if [ "$(cat "${BSPP}/.patched" 2> /dev/null)" != "${BSPP_VERSION}" ]; then
+	git -C "${BSPP}" checkout -q --force --detach "${BUILDSYSPP_COMMIT}"
+	for p in "${TOP}"/patches/buildsyspp/*.patch; do
+		git -C "${BSPP}" apply "$p"
+	done
+	echo "${BSPP_VERSION}" > "${BSPP}/.patched"
 fi
 
 # --- Run -------------------------------------------------------------------
@@ -110,7 +119,8 @@ fi
 [ -f "targets/${TARGET}.lua" ] || die "unknown target ${TARGET}"
 
 # Pass buildsyspp options through, and add our features after any "--".
-OPTS=()
+# (--keep-going: when one package fails, let those that are being built finish)
+OPTS=(--keep-going)
 FEATURES=()
 seen_dashdash=0
 for a in "$@"; do
@@ -137,4 +147,4 @@ in_container /bin/bash -ec '
 		echo "$commit" > "$bspp/.built"
 	fi
 	exec "$bspp/buildsys" "$@"
-' build "${BUILDSYSPP_COMMIT}" "targets/${TARGET}.lua" "${OPTS[@]}" -- "${FEATURES[@]}"
+' build "${BSPP_VERSION}" "targets/${TARGET}.lua" "${OPTS[@]}" -- "${FEATURES[@]}"

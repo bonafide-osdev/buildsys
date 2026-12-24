@@ -142,6 +142,19 @@ for os in bfos-x86-sockets npm-x86-sockets bfos-AMD64-sockets bfos-x86-packets n
 	echo "== ${os}: ${result}"
 	[ "${result}" = PASS ] || cat "output/check-${os}.log"
 done
+# (and programs that crash starts: their arguments, what they say, and ping)
+for os in bfos-x86 npm-x86 bfos-AMD64; do
+	machine=i386
+	[ "${os}" = bfos-AMD64 ] && machine=x86_64
+	./build.sh --run python3 scripts/programs.py "output/${os}/install/boot.cd" --machine "${machine}" \
+		--keep "output/programs-${os}" > "output/check-${os}-programs.log" 2>&1 &
+	pids[${os}-programs]=$!
+done
+for os in bfos-x86-programs npm-x86-programs bfos-AMD64-programs; do
+	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
+	echo "== ${os}: ${result}"
+	[ "${result}" = PASS ] || cat "output/check-${os}.log"
+done
 # and three with NPM, whose network isn't very good
 if ./build.sh --run python3 scripts/two-machines.py output/npm-x86/install/boot.cd --kernel npm --three \
 	--loss 5 --keep output/three-machines-npm-x86 > output/check-npm-x86-three.log 2>&1; then

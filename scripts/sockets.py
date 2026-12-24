@@ -14,6 +14,7 @@ import struct
 import sys
 import tempfile
 import threading
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("two", os.path.join(HERE, "two-machines.py"))
@@ -31,7 +32,12 @@ def echo(sock):
 
 
 def reset(sock):
-    """Give up on them: close sends a reset."""
+    """Give up on them: close sends a reset.
+
+    (Not at once: qemu could hear of it before it's told them that they're connected, and then it
+    says that nobody's there.)
+    """
+    time.sleep(0.5)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
 
 

@@ -1,0 +1,338 @@
+From eb830468cbffa69eb49764534708d7e32f7afc43 Mon Sep 17 00:00:00 2001
+From: Scott Parlane <scott@parlanenz.com>
+Date: Thu, 24 Dec 2026 09:35:58 +0000
+Subject: [PATCH 1/3] Stop what's running before exiting
+
+When a package failed, main() returned while the threads that were
+building other packages carried on. They then used the World's lock after
+it had been destroyed, which ended in std::terminate() ("terminate called
+after throwing an instance of 'std::system_error'") and a core file.
+What they were running was left behind, or killed part way through a file
+if buildsys was the main process of a container. An empty object file
+that's left like that is newer than its source, so the next build uses it.
+
+Send SIGTERM to the commands that are running, and wait for the threads
+to end. make deletes the targets that it hadn't finished. A command that
+is still there after 10 seconds is killed. --keep-going still lets them
+finish, and now waits for them in every case. Packages that fail because
+they were stopped aren't reported as errors.
+
+Do the same for SIGINT, SIGHUP, SIGQUIT and SIGTERM, which is new here. A
+thread waits for them, as a handler can't take locks. A second signal
+exits immediately, as the first used to.
+
+Assisted-by: Claude-Code:claude-opus-5-6
+---
+ src/include/buildsys.h |  9 ++++-
+ src/main.cpp           | 29 +++++++++-----
+ src/packagecmd.cpp     | 89 +++++++++++++++++++++++++++++++++++++++---
+ src/packagecmd.hpp     |  4 ++
+ src/world.cpp          | 36 +++++++++++++----
+ 5 files changed, 142 insertions(+), 25 deletions(-)
+
+diff --git a/src/include/buildsys.h b/src/include/buildsys.h
+index f58f3cd..44ff62b 100644
+--- a/src/include/buildsys.h
++++ b/src/include/buildsys.h
+@@ -1026,7 +1026,7 @@ namespace buildsys
+ 	{
+ 	private:
+ 		Internal_Graph topo_graph;
+-		bool failed{false};
++		std::atomic<bool> failed{false};
+ 		bool parseOnly{false};
+ 		bool keepGoing{false};
+ 		bool fetchOnly{false};
+@@ -1089,10 +1089,15 @@ namespace buildsys
+ 			// threadEnded(), so there is no self-deadlock) and wake the scheduler
+ 			// so it observes the failure promptly.
+ 			std::unique_lock<std::mutex> lk(this->cond_lock);
+-			this->failed_packages.emplace_back(p, message);
++			// What fails because it was stopped isn't an error to report
++			if(!PackageCmd::areStopping()) {
++				this->failed_packages.emplace_back(p, message);
++			}
+ 			this->failed = true;
+ 			this->cond.notify_all();
+ 		};
++		//! Stop everything, as we have been sent a signal
++		void interrupt();
+ 		//! Print every recorded failure as one block, at the end of the run
+ 		void reportFailures() const;
+ 		//! Test if we have failed
+diff --git a/src/main.cpp b/src/main.cpp
+index bbdc29e..e2ddbeb 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -35,11 +35,16 @@ using std::chrono::duration_cast;
+ using std::chrono::steady_clock;
+ 
+ /**
+- * Signal handler for SIGINT, SIGHUP and SIGQUIT. This handler
+- * ensures that buildsys++ exits.
++ * Thread that waits for SIGINT, SIGHUP, SIGQUIT and SIGTERM. The first one stops
++ * the build once the commands that are running have been told to, so that they
++ * don't leave partial files. The next exits immediately.
+  */
+-static void signal_handler([[maybe_unused]] int signal)
++static void signal_thread(World *w, sigset_t signals)
+ {
++	int signal;
++	sigwait(&signals, &signal);
++	w->interrupt();
++	sigwait(&signals, &signal);
+ 	std::_Exit(EXIT_FAILURE);
+ }
+ 
+@@ -51,11 +56,17 @@ int main(int argc, char *argv[])
+ 	logger.log("Buildsys (C++ version)");
+ 	logger.log(boost::format{"Built: %1% %2%"} % __TIME__ % __DATE__);
+ 
+-	std::signal(SIGINT, signal_handler);
+-	std::signal(SIGHUP, signal_handler);
+-	std::signal(SIGQUIT, signal_handler);
+-
+ 	World WORLD;
++
++	// Blocked here so that every thread has them blocked. (The commands we run don't)
++	sigset_t signals;
++	sigemptyset(&signals);
++	for(int signal : {SIGINT, SIGHUP, SIGQUIT, SIGTERM}) {
++		sigaddset(&signals, signal);
++	}
++	pthread_sigmask(SIG_BLOCK, &signals, nullptr);
++	std::thread(signal_thread, &WORLD, signals).detach();
++
+ 	hash_setup();
+ 
+ 	std::string target;
+@@ -92,9 +103,7 @@ int main(int argc, char *argv[])
+ 	if(!WORLD.basePackage(filename)) {
+ 		WORLD.reportFailures();
+ 		logger.log("Building: Failed");
+-		if(WORLD.areKeepGoing()) {
+-			hash_shutdown();
+-		}
++		hash_shutdown();
+ 		return -1;
+ 	}
+ 
+diff --git a/src/packagecmd.cpp b/src/packagecmd.cpp
+index 7e05cd3..c2c1a81 100644
+--- a/src/packagecmd.cpp
++++ b/src/packagecmd.cpp
+@@ -26,11 +26,20 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ #include "packagecmd.hpp"
+ #include "include/buildsys.h"
+ #include <algorithm>
++#include <mutex>
+ #include <pty.h>
++#include <set>
+ #include <string>
+ #include <utility>
+ #include <vector>
+ 
++//! Guards running and stopping
++static std::mutex running_lock;
++//! The commands that are running. A pid is removed before it can be reused
++static std::set<int> running;
++//! Once set, no more commands are started
++static bool stopping = false;
++
+ /**
+  * Construct a Package Command
+  * @param path - The path to run this command in.
+@@ -188,6 +197,66 @@ int PackageCmd::exec_process(Logger *logger, int *fd)
+ 	return pid;
+ }
+ 
++/**
++ * Start the command, unless everything is being stopped.
++ *
++ * @returns the pid of the new process, or -1 if it wasn't started.
++ */
++int PackageCmd::start_process(Logger *logger, int *fd)
++{
++	// Held across the fork, so that stopAll() can't miss a new process
++	std::unique_lock<std::mutex> lk(running_lock);
++	if(stopping) {
++		return -1;
++	}
++	int pid = this->exec_process(logger, fd);
++	running.insert(pid);
++	return pid;
++}
++
++/**
++ * Wait for a process to exit.
++ *
++ * @returns its status, as from waitpid().
++ */
++int PackageCmd::wait_process(int pid)
++{
++	int status = 0;
++	siginfo_t info;
++
++	// Leave it as a zombie until it is out of the list, so that stopAll() can't
++	// signal another process that has been given the same pid.
++	while(waitid(P_PID, static_cast<id_t>(pid), &info, WEXITED | WNOWAIT) != 0 && errno == EINTR) {
++	}
++	std::unique_lock<std::mutex> lk(running_lock);
++	running.erase(pid);
++	while(waitpid(pid, &status, 0) < 0 && errno == EINTR) {
++	}
++	return status;
++}
++
++/**
++ * Send a signal to every command that is running, and don't start any more.
++ *
++ * On SIGTERM, make stops its own children and deletes the targets that they
++ * hadn't finished.
++ */
++void PackageCmd::stopAll(int signal)
++{
++	std::unique_lock<std::mutex> lk(running_lock);
++	stopping = true;
++	for(int pid : running) {
++		kill(pid, signal);
++	}
++}
++
++//! Has stopAll() been called ?
++bool PackageCmd::areStopping()
++{
++	std::unique_lock<std::mutex> lk(running_lock);
++	return stopping;
++}
++
+ /**
+  * Run this command
+  *
+@@ -200,15 +269,21 @@ bool PackageCmd::Run(Logger *logger)
+ 	if(this->log_output) {
+ 		int fd;
+ 
+-		int pid = this->exec_process(logger, &fd);
++		int pid = this->start_process(logger, &fd);
++		if(pid < 0) {
++			return false;
++		}
+ 
+ 		std::thread thr(pipe_data_thread, logger, fd);
+-		waitpid(pid, &status, 0);
++		status = wait_process(pid);
+ 		thr.join();
+ 		close(fd);
+ 	} else {
+-		int pid = this->exec_process(logger, nullptr);
+-		waitpid(pid, &status, 0);
++		int pid = this->start_process(logger, nullptr);
++		if(pid < 0) {
++			return false;
++		}
++		status = wait_process(pid);
+ 	}
+ 
+ 	// check return status ...
+@@ -217,7 +292,11 @@ bool PackageCmd::Run(Logger *logger)
+ 	// (often 0), which would otherwise be treated as success and poison the
+ 	// build cache with a partial result.
+ 	if(!WIFEXITED(status) || WEXITSTATUS(status) != 0) { // NOLINT
+-		bool report = true;
++		// (when we stopped it ourselves there is nothing to explain)
++		bool report = !areStopping();
++		if(!report) {
++			return false;
++		}
+ 		if(WIFSIGNALED(status)) { // NOLINT
+ 			// Death by signal (OOM killer, SIGSEGV, SIGKILL, ...) is abnormal, so
+ 			// report it even for callers that tolerate an ordinary non-zero exit.
+diff --git a/src/packagecmd.hpp b/src/packagecmd.hpp
+index bbd3486..847010d 100644
+--- a/src/packagecmd.hpp
++++ b/src/packagecmd.hpp
+@@ -43,12 +43,16 @@ namespace buildsys
+ 		bool failure_expected{false};
+ 
+ 		int exec_process(Logger *logger, int *fd);
++		int start_process(Logger *logger, int *fd);
++		static int wait_process(int pid);
+ 
+ 	public:
+ 		PackageCmd(std::string _path, std::string _app);
+ 		void addArg(const std::string &arg);
+ 		void addEnv(const std::string &env);
+ 		bool Run(Logger *logger);
++		static void stopAll(int signal);
++		static bool areStopping();
+ 		void printCmd(Logger *logger) const;
+ 		void disableLogging();
+ 		void allowFailure();
+diff --git a/src/world.cpp b/src/world.cpp
+index 49394dd..fd7fb5c 100644
+--- a/src/world.cpp
++++ b/src/world.cpp
+@@ -49,9 +49,12 @@ static void build_thread(World *w, Package *p)
+ 		p->log(e.what());
+ 		w->setFailed(p, e.what());
+ 	}
+-	w->threadEnded();
++	p->log_always(boost::format{"Finished (%1% others running)"} %
++	              (w->threadsRunning() - 1));
+ 
+-	p->log_always(boost::format{"Finished (%1% others running)"} % w->threadsRunning());
++	// Must be last: nothing may use the world, or a package, once the main thread
++	// has seen that there are no threads left.
++	w->threadEnded();
+ }
+ 
+ static void process_package(World *w, Package *p, PackageQueue *pq)
+@@ -159,14 +162,20 @@ bool World::basePackage(const std::string &filename)
+ 			this->cond.wait(lk);
+ 		}
+ 	}
+-	if(this->areKeepGoing()) {
+-		std::unique_lock<std::mutex> lk(this->cond_lock);
+-		while(!base_package->isBuilt() && this->threads_running > 0) {
+-			this->cond.wait(lk);
+-			lk.unlock();
+-			lk.lock();
++	// The threads that are still running use the world and the packages, so they have
++	// to end before this returns. Unless we are to keep going, what they're running is
++	// told to stop, and killed if it hasn't after a while.
++	if(this->isFailed() && !this->areKeepGoing()) {
++		PackageCmd::stopAll(SIGTERM);
++	}
++	std::unique_lock<std::mutex> lk(this->cond_lock);
++	while(this->threads_running > 0) {
++		if(this->cond.wait_for(lk, std::chrono::seconds(10)) == std::cv_status::timeout &&
++		   PackageCmd::areStopping()) {
++			PackageCmd::stopAll(SIGKILL);
+ 		}
+ 	}
++	lk.unlock();
+ 	// Failures are reported by reportFailures() from main(), which covers this
+ 	// path and the processing failure above it alike.
+ 	return !this->failed;
+@@ -197,6 +206,17 @@ void World::reportFailures() const
+ 	logger.log_always(out);
+ }
+ 
++/**
++ * Stop because of a signal. Called from the thread that waits for them.
++ */
++void World::interrupt()
++{
++	PackageCmd::stopAll(SIGTERM);
++	std::unique_lock<std::mutex> lk(this->cond_lock);
++	this->failed = true;
++	this->cond.notify_all();
++}
++
+ bool World::packageFinished(Package *_p)
+ {
+ 	std::unique_lock<std::mutex> lk(this->cond_lock);
+-- 
+2.47.3
+

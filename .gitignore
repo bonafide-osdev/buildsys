@@ -4,3 +4,5 @@
 /tools/
 dependencies.dot
 __pycache__/
+# what a program that crashed leaves
+/core.[0-9]*
