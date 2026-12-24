@@ -1,0 +1,26 @@
+From 245dd319a5202e3b1fc1c1396c113c7ad958ea80 Mon Sep 17 00:00:00 2001
+From: Scott Parlane <scott@parlanenz.com>
+Date: Thu, 24 Dec 2026 17:57:45 +0000
+Subject: [PATCH] package: make the directory that build.log goes in
+
+The first time that a target was built, no package had a log.
+---
+ src/package.cpp | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/src/package.cpp b/src/package.cpp
+index bc21bcc..b6f3109 100644
+--- a/src/package.cpp
++++ b/src/package.cpp
+@@ -145,6 +145,8 @@ void Package::common_init()
+ 		auto log_path = boost::format{"output/%1%/%2%/build.log"} %
+ 		                this->getNS()->getName() % this->name;
+ 		this->log_file = log_path.str();
++		// (the first time that a target's built, this is the first thing that's put there)
++		filesystem::create_directories(filesystem::path(this->log_file).parent_path());
+ 		this->logger = Logger(prefix, this->log_file);
+ 	} else {
+ 		this->logger = Logger(prefix);
+-- 
+2.47.3
+

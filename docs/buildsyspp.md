@@ -21,14 +21,22 @@ Add new ones here: what was done, what happened (the message), how to get past i
 3. **Packages that seem slow to finish.** A command could inherit the pipe for another package's output, and
    that package then wasn't finished until both had ended. (3 of 10 builds in a test made for it.)
 4. **"Building failed", and nothing else,** with `--quietly`. It now says which `build.log` to look in.
+5. **No `build.log` at all,** for any package, the first time that a target was built. It was opened before its
+   directory was made.
+6. **`builddir(true)` always built the package,** and all that depend on it. It emptied the work directory before
+   looking at whether anything had changed, and that's where it looks. Now it's only when it has to be built. It's
+   for packages that can't be built on top of the last build: ones with a patch that adds a file ("The next patch
+   would create the file ..., which already exists!"), or a configure script that remembers what it found.
 
 ## Not fixed
-5. **Files that a commit deleted stay in `output/TARGET/PACKAGE/work`,** so something that's gone can still be
+7. **Files that a commit deleted stay in `output/TARGET/PACKAGE/work`,** so something that's gone can still be
    built or included. Build that package with `--clean`.
-6. **Changing a feature on the command line doesn't always rebuild what uses it.** (Seen with debug-screen.) Use
+8. **Changing a feature on the command line doesn't always rebuild what uses it.** (Seen with debug-screen.) Use
    `--clean`, or a new target name.
-7. **Its unit tests don't compile with glibc 2.34 or later,** because of Catch2 2.11.3. Give cmake
+9. **Its unit tests don't compile with glibc 2.34 or later,** because of Catch2 2.11.3. Give cmake
    `-DCMAKE_CXX_FLAGS=-DCATCH_CONFIG_NO_POSIX_SIGNALS`, or use Catch2 2.13.5 or later.
+10. **Two packages can't put the same file in a staging directory,** even if it's the same: "tar: Cannot open: File
+   exists" is in the log of the package that has the file, and the one that failed says nothing.
 
 ## Our own
 - Two builds can't use the same `output` at the same time.

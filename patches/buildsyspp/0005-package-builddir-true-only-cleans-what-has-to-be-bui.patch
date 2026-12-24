@@ -1,0 +1,46 @@
+From 2bba3aeb9ed847053a3b1855df624193b7522785 Mon Sep 17 00:00:00 2001
+From: Scott Parlane <scott@parlanenz.com>
+Date: Thu, 24 Dec 2026 19:07:48 +0000
+Subject: [PATCH] package: builddir(true) only cleans what has to be built
+
+It cleaned before looking at whether anything had changed, which took away the
+.build.info that it looks at. So such a package, and all that depend on it, were
+built every time. --clean still does that.
+---
+ src/package.cpp | 13 ++++++++++++-
+ 1 file changed, 12 insertions(+), 1 deletion(-)
+
+diff --git a/src/package.cpp b/src/package.cpp
+index b6f3109..2b7ac50 100644
+--- a/src/package.cpp
++++ b/src/package.cpp
+@@ -936,7 +936,8 @@ bool Package::build(bool locally, bool fetchOnly)
+ 		return true;
+ 	}
+ 
+-	if(this->clean_before_build) {
++	// (without its last .build.info, it'll be built whether or not anything's changed)
++	if(Package::clean_all_packages) {
+ 		this->log_verbose("Cleaning");
+ 		this->bd.clean();
+ 	}
+@@ -961,6 +962,16 @@ bool Package::build(bool locally, bool fetchOnly)
+ 		this->built = true;
+ 		return true;
+ 	}
++
++	// The package asked for this itself, so it's only when it has to be built
++	if(this->clean_before_build && !Package::clean_all_packages && !fetchOnly) {
++		this->log_verbose("Cleaning");
++		this->bd.clean();
++		this->Extract.prepareNewExtractInfo(this, &this->bd);
++		this->writeFetchInfo();
++		this->prepareBuildInfo();
++	}
++
+ 	// Need to check that any packages that need to have been built locally
+ 	// actually have been
+ 	for(auto &dp : this->depends) {
+-- 
+2.47.3
+

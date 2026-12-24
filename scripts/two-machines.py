@@ -27,7 +27,7 @@ boot_test = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(boot_test)
 
 KEYS = {" ": "spc", "/": "slash", ".": "dot", ":": "shift-semicolon", "-": "minus",
-        "_": "shift-minus", '"': "shift-apostrophe"}
+        "_": "shift-minus", '"': "shift-apostrophe", "+": "shift-equal"}
 
 
 class Failed(Exception):

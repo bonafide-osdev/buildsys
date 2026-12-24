@@ -1,0 +1,46 @@
+Add BFOS to binutils
+
+It's the same as i386-elf.
+
+--- a/bfd/config.bfd
++++ b/bfd/config.bfd
+@@ -558,7 +558,7 @@
+     targ_selvecs="i386_elf32_vec i386_coff_vec"
+     targ_archs="$targ_archs bfd_iamcu_arch"
+     ;;
+-  i[3-7]86-*-elf* | i[3-7]86-*-genode* | i[3-7]86-*-nto* | i[3-7]86-*-rtems* | i[3-7]86-*-rdos*)
++  i[3-7]86-*-elf* | i[3-7]86-*-bfos* | i[3-7]86-*-genode* | i[3-7]86-*-nto* | i[3-7]86-*-rtems* | i[3-7]86-*-rdos*)
+     targ_defvec=i386_elf32_vec
+     targ_selvecs="i386_coff_vec"
+     ;;
+--- a/config.sub
++++ b/config.sub
+@@ -1983,6 +1983,7 @@
+ 	| aux* \
+ 	| banan_os* \
+ 	| beos* \
++	| bfos* \
+ 	| bitrig* \
+ 	| bme* \
+ 	| bosx* \
+--- a/gas/configure.tgt
++++ b/gas/configure.tgt
+@@ -226,6 +226,7 @@
+   h8300-*-linux*)			fmt=elf em=linux ;;
+ 
+   i386-*-beospe*)			fmt=coff em=pe ;;
++  i386-*-bfos*)				fmt=elf ;;
+   i386-*-beos*)				fmt=elf ;;
+   i386-*-elfiamcu)			fmt=elf arch=iamcu ;;
+   i386-*-elf*)				fmt=elf ;;
+--- a/ld/configure.tgt
++++ b/ld/configure.tgt
+@@ -379,7 +379,7 @@
+ i[3-7]86-*-elfiamcu)	targ_emul=elf_iamcu
+ 			targ_extra_emuls=elf_i386
+ 			;;
+-i[3-7]86-*-elf* | i[3-7]86-*-rtems* | i[3-7]86-*-genode*)
++i[3-7]86-*-elf* | i[3-7]86-*-bfos* | i[3-7]86-*-rtems* | i[3-7]86-*-genode*)
+ 			targ_emul=elf_i386
+ 			;;
+ i[3-7]86-*-dragonfly*)	targ_emul=elf_i386
