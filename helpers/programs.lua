@@ -30,6 +30,7 @@ local libraries = {
     { package = 'libthing', name = 'libthing' },
     { package = 'libconsole', name = 'libcon' },
     { package = 'libvfs', name = 'libvfs' },
+    { package = 'libudp', name = 'libudp' },
 }
 
 local list = {
@@ -44,11 +45,15 @@ local list = {
     { name = 'keyboard', type = 'd' },
     { name = 'mouse', type = 'd' },
     { name = 'rtl8139', type = 'd' },
+    { name = 'e1000', type = 'd' },
+    { name = 'virtio-net', type = 'd' },
     { name = 'video', type = 'd' },
     { name = 'serial', type = 'd' },
     { name = 'ramdisk', type = 'd' },
     { name = 'floppy', type = 'd' },
+    { name = 'virtio-blk', type = 'd' },
     { name = 'fat', type = 'd' },
+    { name = 'memfs', type = 'd' },
     { name = 'test' },
     { name = 'dtest', type = 'a' },
     { name = 'ping' },

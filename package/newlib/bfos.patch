@@ -33,7 +33,7 @@ Add BFOS to newlib
 +	default_newlib_io_c99_formats="yes"
 +	default_newlib_io_long_long="yes"
 +	syscall_dir=syscalls
-+	newlib_cflags="${newlib_cflags} -D__bfos__ -DMALLOC_PROVIDED -DREENTRANT_SYSCALLS_PROVIDED"
++	newlib_cflags="${newlib_cflags} -D__bfos__ -DHAVE_FCNTL -DMALLOC_PROVIDED -DREENTRANT_SYSCALLS_PROVIDED"
 +	;;
  # VxWorks supplies its own version of malloc, and the newlib one
  # doesn't work because VxWorks does not have sbrk.

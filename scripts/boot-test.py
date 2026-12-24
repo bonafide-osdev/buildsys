@@ -25,8 +25,16 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
   disk = <MiB>  (attach a blank raw disk of that size as the primary master)
   file = <NAME.TXT and its text>  (put this file on the disk, which then has one
           partition, with FAT on it. May be repeated)
+  logical_file = <NAME.TXT and its text>  (put this in a logical partition of its own. The one
+            for file is half of the disk then. May be repeated)
   cd_file = <DIR/NAME.BIN> </boot/name.bin>  (put this file from the CD on the disk too.
             May be repeated)
+  virtio_file = <NAME.TXT and its text>  (give it a virtio disk of 4 MiB, without partitions, with
+            this file on it. May be repeated: they're on the same disk)
+  virtio_after = <NAME.TXT> <text>  (once it's ended, that disk has this file. Whenever there is one,
+            it's also checked with fsck.fat)
+  udp_echo = <port>  (answer UDP packets that come to this port of the computer that qemu's on,
+            which is 10.0.2.2 for the machine: the answer is "heard " and the same)
   floppy = <KiB>  (put a blank floppy of that size, such as 1440, in drive A)
   floppy_file = <NAME.TXT> <text>  (make it a FAT disk with this file; can be repeated)
   machine = <which qemu to use>  (default i386; --machine is instead of this)
@@ -51,13 +59,14 @@ import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 
 def read_config(path):
     conf = {"marker": None, "says": [], "fail": [], "ready": [], "keys": [], "screen": [],
             "seconds": 10, "settle": 2,
-            "qemu": [], "disk": 0, "file": [], "cd_file": [], "floppy": 0, "floppy_file": [], "machine": "i386"}
+            "qemu": [], "disk": 0, "file": [], "logical_file": [], "cd_file": [], "virtio_file": [], "virtio_after": [], "udp_echo": 0, "floppy": 0, "floppy_file": [], "machine": "i386"}
     with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.split("#", 1)[0].strip()
@@ -66,7 +75,8 @@ def read_config(path):
             key, _, value = line.partition("=")
             key = key.strip()
             value = value.strip()
-            if key in ("fail", "says", "screen", "ready", "file", "cd_file", "floppy_file"):
+            if key in ("fail", "says", "screen", "ready", "file", "logical_file", "cd_file", "virtio_file",
+                       "virtio_after", "floppy_file"):
                 conf[key].append(value)
             elif key == "qemu":
                 conf[key] += value.split()
@@ -76,7 +86,7 @@ def read_config(path):
                 conf["keys"][-1][1].extend(value.split())
             elif key == "then":
                 conf["keys"].append((value, []))
-            elif key in ("seconds", "settle", "disk", "floppy"):
+            elif key in ("seconds", "settle", "disk", "floppy", "udp_echo"):
                 conf[key] = int(value)
             elif key in ("marker", "machine"):
                 conf[key] = value
@@ -86,6 +96,8 @@ def read_config(path):
         sys.exit(f"boot-test: no marker in {path}")
     if conf["keys"] and not conf["ready"]:
         sys.exit(f"boot-test: keys, but not when to press them, in {path}")
+    if conf["virtio_after"] and not conf["virtio_file"]:
+        sys.exit(f"boot-test: virtio_after, but no virtio disk, in {path}")
     if conf["floppy_file"] and not conf["floppy"]:
         sys.exit(f"boot-test: files, but no floppy for them, in {path}")
     if (conf["file"] or conf["cd_file"]) and not conf["disk"]:
@@ -93,20 +105,43 @@ def read_config(path):
     return conf
 
 
-def make_fat(disk, mib, files):
-    """Give the disk one partition, with these files on it."""
-    start = 63
-    size = mib * 2048 - start
-    with open(disk, "r+b") as f:
-        f.seek(446)
-        # (not bootable, and FAT12. The cylinders, heads and sectors aren't used)
-        f.write(struct.pack("<B3sB3sII", 0, b"", 1, b"", start, size))
-        f.seek(510)
-        f.write(b"\x55\xaa")
+def write_table(f, table, entries):
+    """Write a partition table: each entry is its type, where it starts and its size."""
+    f.seek(table * 512 + 446)
+    for kind, start, size in entries:
+        # (not bootable. The cylinders, heads and sectors aren't used)
+        f.write(struct.pack("<B3sB3sII", 0, b"", kind, b"", start, size))
+    f.seek(table * 512 + 510)
+    f.write(b"\x55\xaa")
+
+
+def format_fat(disk, start, size, cluster):
+    """Make a FAT12 file system in part of the disk. Returns what mtools calls it."""
     where = f"{disk}@@{start * 512}"
     subprocess.run(["mformat", "-i", where, "-H", str(start), "-T", str(size), "-h", "16",
-                    "-s", "63", "-c", "8", "::"], check=True)
-    add_files(where, files)
+                    "-s", "63", "-c", str(cluster), "::"], check=True)
+    return where
+
+
+def make_fat(disk, mib, files, logical):
+    """Give the disk one partition, with these files on it. If there are logical files, it's half
+    of the disk, and the rest is an extended partition: each of those has 1 MiB of that."""
+    start, each = 63, 2048
+    end = mib * 2048
+    entries = [(1, start, end - start)]
+    with open(disk, "r+b") as f:
+        if logical:
+            half = end // 2
+            entries = [(1, start, half - start), (5, half, end - half)]
+            for i in range(len(logical)):
+                table = [(1, start, each - start)]
+                if i + 1 < len(logical):
+                    table.append((5, (i + 1) * each, each))
+                write_table(f, half + i * each, table)
+        write_table(f, 0, entries)
+    add_files(format_fat(disk, start, entries[0][2], 8), files)
+    for i, file in enumerate(logical):
+        add_files(format_fat(disk, half + i * each + start, each - start, 1), [file])
 
 
 def add_files(where, files):
@@ -114,6 +149,22 @@ def add_files(where, files):
         name, _, text = file.partition(" ")
         subprocess.run(["mcopy", "-i", where, "-", "::" + name], input=text.encode() + b"\n",
                        check=True)
+
+
+def check_fat(disk, files):
+    """What's wrong with a FAT disk (without partitions) that should have these files."""
+    wrong = []
+    fsck = subprocess.run(["fsck.fat", "-n", disk], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          check=False, universal_newlines=True)
+    if fsck.returncode != 0:
+        wrong.append("fsck.fat found something wrong with the virtio disk: " + " ".join(fsck.stdout.split()))
+    for entry in files:
+        name, _, text = entry.partition(" ")
+        got = subprocess.run(["mtype", "-i", disk, "::" + name], stdout=subprocess.PIPE,
+                             stderr=subprocess.DEVNULL, check=False).stdout.decode("latin-1").strip()
+        if got != text:
+            wrong.append(f"{name} on the virtio disk has '{got}', not '{text}'")
+    return wrong
 
 
 def copy_from_cd(image, disk, files, work):
@@ -251,6 +302,19 @@ def run_linux(conf, programs, work):
     return check(conf, out, problems)
 
 
+def udp_echo(port):
+    """Answer UDP packets, until the test ends."""
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.bind(("127.0.0.1", port))
+
+    def answer():
+        while True:
+            data, sender = sock.recvfrom(2048)
+            sock.sendto(b"heard " + data, sender)
+
+    threading.Thread(target=answer, daemon=True).start()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("image", nargs="+", help="the CD image, or programs with --linux")
@@ -286,9 +350,16 @@ def main():
         with open(disk, "wb") as f:
             f.truncate(conf["disk"] * 1024 * 1024)
         if conf["file"] or conf["cd_file"]:
-            make_fat(disk, conf["disk"], conf["file"])
+            make_fat(disk, conf["disk"], conf["file"], conf["logical_file"])
             copy_from_cd(args.image[0], disk, conf["cd_file"], work)
         extra += ["-drive", f"file={disk},format=raw,if=ide,index=0,media=disk"]
+    virtio = os.path.join(work, "virtio.img")
+    if conf["virtio_file"]:
+        with open(virtio, "wb") as f:
+            f.truncate(4 * 1024 * 1024)
+        add_files(format_fat(virtio, 0, 4 * 2048, 4), conf["virtio_file"])
+        extra += ["-drive", f"file={virtio},format=raw,if=none,id=virtio",
+                  "-device", "virtio-blk-pci,drive=virtio"]
     if conf["floppy"]:
         floppy = os.path.join(work, "floppy.img")
         with open(floppy, "wb") as f:
@@ -297,6 +368,9 @@ def main():
             subprocess.run(["mformat", "-i", floppy, "-f", str(conf["floppy"]), "::"], check=True)
             add_files(floppy, conf["floppy_file"])
         extra += ["-drive", f"file={floppy},format=raw,if=floppy,index=0"]
+
+    if conf["udp_echo"]:
+        udp_echo(conf["udp_echo"])
 
     qemu = subprocess.Popen([
         "qemu-system-" + conf["machine"],
@@ -349,6 +423,8 @@ def main():
 
     if reset:
         problems.append("qemu exited early (reset or triple fault)")
+    elif conf["virtio_file"]:
+        problems += check_fat(virtio, conf["virtio_after"])
     return check(conf, out, problems)
 
 
