@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Boot a CD, and start programs from crash: with arguments, here and in a new terminal.
+"""Boot a CD, and start programs from crash: with arguments, here and in a new terminal. Then ping.
 
 programs.py IMAGE [--keep DIR] [--machine i386] [--memory MB]
 
@@ -42,6 +42,20 @@ def programs(m):
     m.wait_screen("There were 2 lines", 15)
     m.type("nosuchprogram 1")
     m.wait_screen("Command not found: nosuchprogram", 15)
+
+
+def ping(m):
+    """Computers that are there, and one that isn't."""
+    print("programs: does ping work ?")
+    m.type("ping -c 2 10.0.2.2")
+    m.wait_screen("2 sent, 2 answered (0% lost)", 20)
+    print("\n".join(line for line in m.screen().split("\n") if "ms" in line))
+    m.type("ping -c 1 -s 5000 10.0.2.2")
+    m.wait_screen("1 sent, 1 answered (0% lost)", 20)
+    m.type("ping -c 1 10.0.2.77")
+    m.wait_screen("1 sent, 0 answered (100% lost)", 20)
+    m.type("ping")
+    m.wait_screen("Usage: ping", 15)
 
 
 def terminal(m):
@@ -87,7 +101,7 @@ def main():
     try:
         m.wait("KeyBoard: the console's id for us is 1", 60)
         m.crash()
-        for part in (programs, terminal, fault):
+        for part in (programs, ping, terminal, fault):
             part(m)
     except two.Failed as e:
         print(f"programs: FAIL: {e}")
