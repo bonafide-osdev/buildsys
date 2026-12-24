@@ -110,7 +110,10 @@ done
 for os in bfos-x86 npm-x86 bfos-AMD64; do
 	machine=i386
 	[ "${os}" = bfos-AMD64 ] && machine=x86_64
-	./build.sh --run python3 scripts/libs.py "output/${os}/install/boot.cd" --machine "${machine}" \
+	# (NPM doesn't refuse memory that it hasn't got yet)
+	hungry=()
+	[ "${os}" = npm-x86 ] || hungry=(--hungry --memory 32)
+	./build.sh --run python3 scripts/libs.py "output/${os}/install/boot.cd" --machine "${machine}" "${hungry[@]}" \
 		--keep "output/libs-${os}" > "output/check-${os}-libs.log" 2>&1 &
 	pids[${os}-libs]=$!
 done

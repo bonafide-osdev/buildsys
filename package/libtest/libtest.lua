@@ -10,7 +10,7 @@ depend('libthing')
 bd = builddir()
 
 for _, file in ipairs({ 'Makefile', 'one.mk', 'libtest.h', 'libinlib.c', 'libbeside.c', 'libgone.c',
-        'uselibs.c', 'usesgone.c', 'nothing.c', 'manyruns.c' }) do
+        'uselibs.c', 'usesgone.c', 'nothing.c', 'manyruns.c', 'hungry.c' }) do
     bd:fetch {
         method = 'copyfile',
         uri = file,
