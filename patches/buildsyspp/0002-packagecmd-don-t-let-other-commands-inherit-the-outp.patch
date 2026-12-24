@@ -1,0 +1,44 @@
+From 6f91a3f6fa8575d67178a0fcf98172a9e377abff Mon Sep 17 00:00:00 2001
+From: Scott Parlane <scott@parlanenz.com>
+Date: Thu, 24 Dec 2026 09:38:10 +0000
+Subject: [PATCH 2/3] packagecmd: don't let other commands inherit the output
+ pipe
+
+The thread that logs a command's output reads until every copy of the
+pipe's write end is closed. A command started by another thread between
+pipe() and close() has a copy too, so the package wasn't finished, and
+nothing that depends on it was started, until that one exited as well.
+
+Open the pipe with O_CLOEXEC. dup2() clears it for the command itself.
+
+Assisted-by: Claude-Code:claude-opus-5-6
+---
+ src/packagecmd.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/packagecmd.cpp b/src/packagecmd.cpp
+index c2c1a81..1d45ec5 100644
+--- a/src/packagecmd.cpp
++++ b/src/packagecmd.cpp
+@@ -26,6 +26,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ #include "packagecmd.hpp"
+ #include "include/buildsys.h"
+ #include <algorithm>
++#include <fcntl.h>
+ #include <mutex>
+ #include <pty.h>
+ #include <set>
+@@ -137,7 +138,9 @@ int PackageCmd::exec_process(Logger *logger, int *fd)
+ 		if(logger->supports_colour_output()) {
+ 			pid = forkpty(fd, nullptr, nullptr, nullptr);
+ 		} else {
+-			int res = pipe(&pipe_fds[0]);
++			// Without O_CLOEXEC a command that another thread starts now would
++			// have the write end too, and we'd wait for that one to exit as well
++			int res = pipe2(&pipe_fds[0], O_CLOEXEC);
+ 
+ 			if(res != 0) {
+ 				logger->log("pipe() failed: " + std::string(strerror(errno)));
+-- 
+2.47.3
+

@@ -1,0 +1,74 @@
+From ea084be68a4021df937df2624eedb83ca63978f8 Mon Sep 17 00:00:00 2001
+From: Scott Parlane <scott@parlanenz.com>
+Date: Thu, 24 Dec 2026 09:45:50 +0000
+Subject: [PATCH 3/3] Say which log file has a failed package's output
+
+With --quietly, all that the list of errors said was "Building failed".
+
+Assisted-by: Claude-Code:claude-opus-5-6
+---
+ src/include/buildsys.h | 6 ++++++
+ src/package.cpp        | 3 ++-
+ src/world.cpp          | 8 +++++++-
+ 3 files changed, 15 insertions(+), 2 deletions(-)
+
+diff --git a/src/include/buildsys.h b/src/include/buildsys.h
+index 44ff62b..6860b8d 100644
+--- a/src/include/buildsys.h
++++ b/src/include/buildsys.h
+@@ -596,6 +596,7 @@ namespace buildsys
+ 		std::string file;
+ 		std::string file_short;
+ 		std::string buildinfo_hash;
++		std::string log_file;
+ 		std::string pwd;
+ 		NameSpace *ns;
+ 		BuildDir bd;
+@@ -738,6 +739,11 @@ namespace buildsys
+ 		{
+ 			return this->name;
+ 		};
++		//! The file that this package logs to, or empty if it doesn't have its own
++		const std::string &getLogFile() const
++		{
++			return this->log_file;
++		}
+ 
+ 		/** Depend on another package
+ 		 *  \param p The package to depend on
+diff --git a/src/package.cpp b/src/package.cpp
+index 434c245..bc21bcc 100644
+--- a/src/package.cpp
++++ b/src/package.cpp
+@@ -144,7 +144,8 @@ void Package::common_init()
+ 	if(Package::quiet_packages) {
+ 		auto log_path = boost::format{"output/%1%/%2%/build.log"} %
+ 		                this->getNS()->getName() % this->name;
+-		this->logger = Logger(prefix, log_path.str());
++		this->log_file = log_path.str();
++		this->logger = Logger(prefix, this->log_file);
+ 	} else {
+ 		this->logger = Logger(prefix);
+ 	}
+diff --git a/src/world.cpp b/src/world.cpp
+index fd7fb5c..7c40efa 100644
+--- a/src/world.cpp
++++ b/src/world.cpp
+@@ -200,7 +200,13 @@ void World::reportFailures() const
+ 	std::string out = "\n----BEGIN ERRORS----\n";
+ 	for(const auto &failure : this->failed_packages) {
+ 		out += failure.first->getNS()->getName() + "," + failure.first->getName() + ": " +
+-		       failure.second + "\n";
++		       failure.second;
++		// With --quietly the reason is only in the package's own log
++		const std::string &log_file = failure.first->getLogFile();
++		if(!log_file.empty()) {
++			out += " (see " + log_file + ")";
++		}
++		out += "\n";
+ 	}
+ 	out += "----END ERRORS----";
+ 	logger.log_always(out);
+-- 
+2.47.3
+
