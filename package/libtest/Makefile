@@ -5,7 +5,7 @@ LIB_ARGS = C_CODE=$@.c LIB_NAME=$@ SHARED_LIB=$@
 USER_ARGS = C_CODE=$@.c MODULE_NAME=$@
 AUTH = $(STAGING)/lib/libauth.a $(STAGING)/lib/libthing.a
 
-PROGRAMS = uselibs usesgone nothing manyruns hungry nettest showargs
+PROGRAMS = uselibs usesgone nothing manyruns hungry nettest showargs manystops
 
 all: $(PROGRAMS)
 
@@ -24,7 +24,7 @@ usesgone: libgone
 nothing showargs:
 	$(MAKE) -f one.mk $(USER_ARGS) all
 
-manyruns hungry:
+manyruns hungry manystops:
 	$(MAKE) -f one.mk $(USER_ARGS) LDOPTS="$(AUTH)" all
 
 nettest:

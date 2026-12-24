@@ -142,7 +142,7 @@ for os in bfos-x86-sockets npm-x86-sockets bfos-AMD64-sockets bfos-x86-packets n
 	echo "== ${os}: ${result}"
 	[ "${result}" = PASS ] || cat "output/check-${os}.log"
 done
-# (and programs that crash starts: their arguments, what they say, and ping)
+# (and programs that crash starts: their arguments, what they say, Ctrl-C, and ping)
 for os in bfos-x86 npm-x86 bfos-AMD64; do
 	machine=i386
 	[ "${os}" = bfos-AMD64 ] && machine=x86_64
@@ -151,6 +151,19 @@ for os in bfos-x86 npm-x86 bfos-AMD64; do
 	pids[${os}-programs]=$!
 done
 for os in bfos-x86-programs npm-x86-programs bfos-AMD64-programs; do
+	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
+	echo "== ${os}: ${result}"
+	[ "${result}" = PASS ] || cat "output/check-${os}.log"
+done
+# (the same on several processors, which is only MM)
+for os in bfos-x86 bfos-AMD64; do
+	machine=i386
+	[ "${os}" = bfos-AMD64 ] && machine=x86_64
+	./build.sh --run python3 scripts/programs.py "output/${os}/install/boot.cd" --machine "${machine}" \
+		--processors 4 --keep "output/programs-${os}-smp" > "output/check-${os}-smp.log" 2>&1 &
+	pids[${os}-smp]=$!
+done
+for os in bfos-x86-smp bfos-AMD64-smp; do
 	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
 	echo "== ${os}: ${result}"
 	[ "${result}" = PASS ] || cat "output/check-${os}.log"
