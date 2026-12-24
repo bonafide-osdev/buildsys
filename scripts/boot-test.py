@@ -118,11 +118,12 @@ def write_table(f, table, entries):
     f.write(b"\x55\xaa")
 
 
-def format_fat(disk, start, size, cluster):
+def format_fat(disk, start, size, cluster, label=None):
     """Make a FAT12 file system in part of the disk. Returns what mtools calls it."""
     where = f"{disk}@@{start * 512}"
     subprocess.run(["mformat", "-i", where, "-H", str(start), "-T", str(size), "-h", "16",
-                    "-s", "63", "-c", str(cluster), "::"], check=True)
+                    "-s", "63", "-c", str(cluster)] + (["-v", label] if label else []) + ["::"],
+                   check=True)
     return where
 
 
@@ -142,7 +143,7 @@ def make_fat(disk, mib, files, logical):
                     table.append((5, (i + 1) * each, each))
                 write_table(f, half + i * each, table)
         write_table(f, 0, entries)
-    add_files(format_fat(disk, start, entries[0][2], 8), files)
+    add_files(format_fat(disk, start, entries[0][2], 8, "HARD"), files)
     for i, file in enumerate(logical):
         add_files(format_fat(disk, half + i * each + start, each - start, 1), [file])
 
@@ -373,7 +374,7 @@ def main():
     if conf["virtio_file"]:
         with open(virtio, "wb") as f:
             f.truncate(4 * 1024 * 1024)
-        add_files(format_fat(virtio, 0, 4 * 2048, 4), conf["virtio_file"])
+        add_files(format_fat(virtio, 0, 4 * 2048, 4, "VIRTIO"), conf["virtio_file"])
         extra += ["-drive", f"file={virtio},format=raw,if=none,id=virtio",
                   "-device", "virtio-blk-pci,drive=virtio"]
     if conf["floppy"]:
@@ -381,7 +382,8 @@ def main():
         with open(floppy, "wb") as f:
             f.truncate(conf["floppy"] * 1024)
         if conf["floppy_file"]:
-            subprocess.run(["mformat", "-i", floppy, "-f", str(conf["floppy"]), "::"], check=True)
+            subprocess.run(["mformat", "-i", floppy, "-f", str(conf["floppy"]), "-v", "FLOPPY",
+                            "::"], check=True)
             add_files(floppy, conf["floppy_file"])
         extra += ["-drive", f"file={floppy},format=raw,if=floppy,index=0"]
 
