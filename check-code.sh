@@ -106,7 +106,15 @@ for os in bfos-x86 npm-x86; do
 		--keep "output/two-machines-${os}" > "output/check-${os}-two.log" 2>&1 &
 	pids[${os}-two]=$!
 done
-for os in bfos-x86-two npm-x86-two; do
+# (and shared libraries that are on disks, and a lot of programs)
+for os in bfos-x86 npm-x86 bfos-AMD64; do
+	machine=i386
+	[ "${os}" = bfos-AMD64 ] && machine=x86_64
+	./build.sh --run python3 scripts/libs.py "output/${os}/install/boot.cd" --machine "${machine}" \
+		--keep "output/libs-${os}" > "output/check-${os}-libs.log" 2>&1 &
+	pids[${os}-libs]=$!
+done
+for os in bfos-x86-two npm-x86-two bfos-x86-libs npm-x86-libs bfos-AMD64-libs; do
 	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
 	echo "== ${os}: ${result}"
 	[ "${result}" = PASS ] || cat "output/check-${os}.log"
