@@ -9,17 +9,20 @@
 #        [read-only]                label, or "mem" for the files that are only in memory
 #  mount *                          they have every disk, by its label or number
 #
-# Someone with no mount points can't use any files.
+# Someone with no mount points can't use any files. A program's shared libraries can be on :lib:
+# (or beside it, or on the CD).
 
 user tester 1
 	password imatester
 	password testpass
 	mount home hard:/home/tester
+	mount lib hard:/lib read-only
 	mount *
 
 user scott 2
 	password scottspass
 	mount home hard:/home/scott
+	mount lib hard:/lib read-only
 	mount *
 
 # (for trying what someone who hasn't got every disk can do)

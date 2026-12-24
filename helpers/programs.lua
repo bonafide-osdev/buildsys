@@ -86,6 +86,9 @@ function programs.install(kernel, first)
         end
     end
 
+    if shared then
+        depend('libtest')
+    end
     depend('users')
     table.insert(lines, 'users.txt')
 

@@ -1,0 +1,26 @@
+require 'helpers/buildsys'
+
+-- Programs and libraries for trying shared libraries that are on disks (see libtest.h). They're on
+-- the CD, in /progs and /lib. (Without the feature 'shared-libs' there's nothing to try)
+depend('bfos/build-helpers', 'host')
+depend('lib')
+depend('libauth')
+depend('libthing')
+
+bd = builddir()
+
+for _, file in ipairs({ 'Makefile', 'one.mk', 'libtest.h', 'libinlib.c', 'libbeside.c', 'libgone.c',
+        'uselibs.c', 'usesgone.c', 'nothing.c', 'manyruns.c' }) do
+    bd:fetch {
+        method = 'copyfile',
+        uri = file,
+    }
+end
+
+bd:make('.', { 'install',
+    'BUILD_HELPERS=' .. bd.staging .. '/build/',
+    'GPREFIX=' .. feature('cross-prefix'),
+    'STAGING=' .. bd.staging,
+    'SHARED_LIBS=1',
+    'DESTDIR=' .. bd.new_install,
+})
