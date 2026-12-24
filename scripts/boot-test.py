@@ -35,6 +35,7 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
             lines have a space between them here. That's checked with fsck.fat too)
   virtio_after = <NAME.TXT> <text>  (the same, for the virtio disk)
   virtio_fat32 = <MiB>  (how big the virtio disk is, and it has FAT32)
+  virtio_ext2 = <MiB>  (the same, for ext2)
                  A file's name can be in quotes, if it has spaces: "some file.txt" and its text
   udp_echo = <port>  (answer UDP packets that come to this port of the computer that qemu's on,
             which is 10.0.2.2 for the machine: the answer is "heard " and the same)
@@ -69,7 +70,7 @@ import time
 def read_config(path):
     conf = {"marker": None, "says": [], "fail": [], "ready": [], "keys": [], "screen": [],
             "seconds": 10, "settle": 2,
-            "qemu": [], "disk": 0, "file": [], "logical_file": [], "cd_file": [], "virtio_file": [], "virtio_after": [], "file_after": [], "udp_echo": 0, "floppy": 0, "virtio_fat32": 0, "floppy_file": [], "machine": "i386"}
+            "qemu": [], "disk": 0, "file": [], "logical_file": [], "cd_file": [], "virtio_file": [], "virtio_after": [], "file_after": [], "udp_echo": 0, "floppy": 0, "virtio_fat32": 0, "virtio_ext2": 0, "floppy_file": [], "machine": "i386"}
     with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.split("#", 1)[0].strip()
@@ -89,7 +90,7 @@ def read_config(path):
                 conf["keys"][-1][1].extend(value.split())
             elif key == "then":
                 conf["keys"].append((value, []))
-            elif key in ("seconds", "settle", "disk", "floppy", "virtio_fat32", "udp_echo"):
+            elif key in ("seconds", "settle", "disk", "floppy", "virtio_fat32", "virtio_ext2", "udp_echo"):
                 conf[key] = int(value)
             elif key in ("marker", "machine"):
                 conf[key] = value
@@ -157,6 +158,19 @@ def format_fat32(disk, label):
     return disk
 
 
+def make_ext2(disk, files):
+    """Make the whole disk an ext2 file system, with these files."""
+    with tempfile.TemporaryDirectory() as root:
+        for file in files:
+            name, text = split_file(file)
+            path = os.path.join(root, name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text + "\n")
+        subprocess.run(["mke2fs", "-q", "-F", "-t", "ext2", "-L", "VIRTIO", "-d", root, disk],
+                       check=True)
+
+
 def split_file(file):
     """A file's name (which can be in quotes), and its text."""
     if file.startswith('"'):
@@ -173,16 +187,19 @@ def add_files(where, files):
                        check=True)
 
 
-def check_fat(disk, files, which):
-    """What's wrong with a FAT disk (without partitions) that should have these files."""
+def check_disk(disk, files, which, ext2=False):
+    """What's wrong with a disk (without partitions) that should have these files. It has FAT, or
+    ext2."""
     wrong = []
-    fsck = subprocess.run(["fsck.fat", "-n", disk], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                          check=False, universal_newlines=True)
+    fsck = subprocess.run(["e2fsck", "-fn", disk] if ext2 else ["fsck.fat", "-n", disk],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
+                          universal_newlines=True)
     if fsck.returncode != 0:
-        wrong.append(f"fsck.fat found something wrong with the {which} disk: " + " ".join(fsck.stdout.split()))
+        wrong.append(f"fsck found something wrong with the {which} disk: " + " ".join(fsck.stdout.split()))
     for entry in files:
         name, text = split_file(entry)
-        got = subprocess.run(["mtype", "-i", disk, "::" + name], stdout=subprocess.PIPE,
+        read = ["debugfs", "-R", f'cat "{name}"', disk] if ext2 else ["mtype", "-i", disk, "::" + name]
+        got = subprocess.run(read, stdout=subprocess.PIPE,
                              stderr=subprocess.DEVNULL, check=False).stdout.decode("latin-1")
         got = " ".join(got.split("\n")).strip()
         if got != text:
@@ -199,7 +216,7 @@ def check_partition(disk, files, work):
         f.seek(start * 512)
         with open(copy, "wb") as to:
             to.write(f.read(size * 512))
-    return check_fat(copy, files, "hard")
+    return check_disk(copy, files, "hard")
 
 
 def copy_from_cd(image, disk, files, work):
@@ -391,12 +408,13 @@ def main():
     virtio = os.path.join(work, "virtio.img")
     if conf["virtio_file"]:
         with open(virtio, "wb") as f:
-            f.truncate((conf["virtio_fat32"] or 4) * 1024 * 1024)
-        if conf["virtio_fat32"]:
-            where = format_fat32(virtio, "VIRTIO")
+            f.truncate((conf["virtio_fat32"] or conf["virtio_ext2"] or 4) * 1024 * 1024)
+        if conf["virtio_ext2"]:
+            make_ext2(virtio, conf["virtio_file"])
+        elif conf["virtio_fat32"]:
+            add_files(format_fat32(virtio, "VIRTIO"), conf["virtio_file"])
         else:
-            where = format_fat(virtio, 0, 4 * 2048, 4, "VIRTIO")
-        add_files(where, conf["virtio_file"])
+            add_files(format_fat(virtio, 0, 4 * 2048, 4, "VIRTIO"), conf["virtio_file"])
         extra += ["-drive", f"file={virtio},format=raw,if=none,id=virtio",
                   "-device", "virtio-blk-pci,drive=virtio"]
     if conf["floppy"]:
@@ -465,7 +483,7 @@ def main():
         problems.append("qemu exited early (reset or triple fault)")
     else:
         if conf["virtio_file"]:
-            problems += check_fat(virtio, conf["virtio_after"], "virtio")
+            problems += check_disk(virtio, conf["virtio_after"], "virtio", conf["virtio_ext2"] > 0)
         if conf["file"] or conf["cd_file"]:
             problems += check_partition(os.path.join(work, "disk.img"), conf["file_after"], work)
     return check(conf, out, problems)
