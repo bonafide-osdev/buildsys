@@ -18,12 +18,15 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
           order)
   keys = <which keys to press then: qemu's names for them, split on spaces>
           (may be repeated)
-  then = <text to wait for before the keys that come after this line>
+  then = <text to wait for before the keys that come after this line. It has to be
+            said after the last keys were pressed>
   screen = <text that must be on the screen at the end>   (may be repeated)
   seconds = <the longest to let it run>
   disk = <MiB>  (attach a blank raw disk of that size as the primary master)
   file = <NAME.TXT and its text>  (put this file on the disk, which then has one
           partition, with FAT on it. May be repeated)
+  cd_file = <DIR/NAME.BIN> </boot/name.bin>  (put this file from the CD on the disk too.
+            May be repeated)
   floppy = <KiB>  (put a blank floppy of that size, such as 1440, in drive A)
   floppy_file = <NAME.TXT> <text>  (make it a FAT disk with this file; can be repeated)
   machine = <which qemu to use>  (default i386; --machine is instead of this)
@@ -54,7 +57,7 @@ import time
 def read_config(path):
     conf = {"marker": None, "says": [], "fail": [], "ready": [], "keys": [], "screen": [],
             "seconds": 10, "settle": 2,
-            "qemu": [], "disk": 0, "file": [], "floppy": 0, "floppy_file": [], "machine": "i386"}
+            "qemu": [], "disk": 0, "file": [], "cd_file": [], "floppy": 0, "floppy_file": [], "machine": "i386"}
     with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.split("#", 1)[0].strip()
@@ -63,7 +66,7 @@ def read_config(path):
             key, _, value = line.partition("=")
             key = key.strip()
             value = value.strip()
-            if key in ("fail", "says", "screen", "ready", "file", "floppy_file"):
+            if key in ("fail", "says", "screen", "ready", "file", "cd_file", "floppy_file"):
                 conf[key].append(value)
             elif key == "qemu":
                 conf[key] += value.split()
@@ -85,7 +88,7 @@ def read_config(path):
         sys.exit(f"boot-test: keys, but not when to press them, in {path}")
     if conf["floppy_file"] and not conf["floppy"]:
         sys.exit(f"boot-test: files, but no floppy for them, in {path}")
-    if conf["file"] and not conf["disk"]:
+    if (conf["file"] or conf["cd_file"]) and not conf["disk"]:
         sys.exit(f"boot-test: files, but no disk for them, in {path}")
     return conf
 
@@ -111,6 +114,21 @@ def add_files(where, files):
         name, _, text = file.partition(" ")
         subprocess.run(["mcopy", "-i", where, "-", "::" + name], input=text.encode() + b"\n",
                        check=True)
+
+
+def copy_from_cd(image, disk, files, work):
+    """Put files that are on the CD on the disk's partition too, in directories."""
+    where = f"{disk}@@{63 * 512}"
+    for i, file in enumerate(files):
+        name, _, source = file.partition(" ")
+        copy = os.path.join(work, f"cd-file-{i}")
+        if not os.path.exists(copy):
+            subprocess.run(["osirrox", "-indev", image, "-extract", source, copy], check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        directory = os.path.dirname(name)
+        if directory:
+            subprocess.run(["mmd", "-D", "s", "-i", where, "::" + directory], check=False)
+        subprocess.run(["mcopy", "-i", where, copy, "::" + name], check=True)
 
 
 def monitor(sock_path, *commands):
@@ -267,8 +285,9 @@ def main():
         disk = os.path.join(work, "disk.img")
         with open(disk, "wb") as f:
             f.truncate(conf["disk"] * 1024 * 1024)
-        if conf["file"]:
+        if conf["file"] or conf["cd_file"]:
             make_fat(disk, conf["disk"], conf["file"])
+            copy_from_cd(args.image[0], disk, conf["cd_file"], work)
         extra += ["-drive", f"file={disk},format=raw,if=ide,index=0,media=disk"]
     if conf["floppy"]:
         floppy = os.path.join(work, "floppy.img")
@@ -295,15 +314,17 @@ def main():
     reset, problems = False, []
     deadline = time.time() + conf["seconds"]
     seen = False
-    waiting = list(conf["keys"])
+    waiting, pressed = list(conf["keys"]), 0  # (how much it had said when keys were last pressed)
     while time.time() < deadline:
         if qemu.poll() is not None:
             reset = True
             break
         if waiting:
             text, keys = waiting[0]
-            if all(says(read_text(debugcon), r) for r in (conf["ready"] if text is None else [text])):
+            said = read_text(debugcon)
+            if all(says(said[pressed:], r) for r in (conf["ready"] if text is None else [text])):
                 waiting.pop(0)
+                pressed = len(said)
                 monitor(mon, *("sendkey " + key for key in keys))
         if not waiting and not seen and not missing(conf, read_text(serial) + "\n" + read_text(debugcon)):
             seen = True
@@ -314,7 +335,8 @@ def main():
         problems.append("it wasn't ready for keys" if waiting[0][0] is None else
                         f"it never said '{waiting[0][0]}', so no keys were pressed after that")
     if not reset:
-        monitor(mon, "pmemsave 0xb8000 4000 " + vga)
+        # (without quotes, a path that starts with a / is taken as dividing the size)
+        monitor(mon, f'pmemsave 0xb8000 4000 "{vga}"')
         monitor(mon, "quit")
         try:
             qemu.wait(timeout=10)

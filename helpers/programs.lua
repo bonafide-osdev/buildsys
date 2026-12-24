@@ -29,6 +29,7 @@ local libraries = {
     { package = 'libauth', name = 'libauth' },
     { package = 'libthing', name = 'libthing' },
     { package = 'libconsole', name = 'libcon' },
+    { package = 'libvfs', name = 'libvfs' },
 }
 
 local list = {
