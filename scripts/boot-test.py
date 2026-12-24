@@ -25,6 +25,8 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
   disk = <MiB>  (attach a blank raw disk of that size as the primary master)
   file = <NAME.TXT and its text>  (put this file on the disk, which then has one
           partition, with FAT on it. May be repeated)
+  logical_file = <NAME.TXT and its text>  (put this in a logical partition of its own. The one
+            for file is half of the disk then. May be repeated)
   cd_file = <DIR/NAME.BIN> </boot/name.bin>  (put this file from the CD on the disk too.
             May be repeated)
   floppy = <KiB>  (put a blank floppy of that size, such as 1440, in drive A)
@@ -57,7 +59,7 @@ import time
 def read_config(path):
     conf = {"marker": None, "says": [], "fail": [], "ready": [], "keys": [], "screen": [],
             "seconds": 10, "settle": 2,
-            "qemu": [], "disk": 0, "file": [], "cd_file": [], "floppy": 0, "floppy_file": [], "machine": "i386"}
+            "qemu": [], "disk": 0, "file": [], "logical_file": [], "cd_file": [], "floppy": 0, "floppy_file": [], "machine": "i386"}
     with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.split("#", 1)[0].strip()
@@ -66,7 +68,8 @@ def read_config(path):
             key, _, value = line.partition("=")
             key = key.strip()
             value = value.strip()
-            if key in ("fail", "says", "screen", "ready", "file", "cd_file", "floppy_file"):
+            if key in ("fail", "says", "screen", "ready", "file", "logical_file", "cd_file",
+                       "floppy_file"):
                 conf[key].append(value)
             elif key == "qemu":
                 conf[key] += value.split()
@@ -93,20 +96,43 @@ def read_config(path):
     return conf
 
 
-def make_fat(disk, mib, files):
-    """Give the disk one partition, with these files on it."""
-    start = 63
-    size = mib * 2048 - start
-    with open(disk, "r+b") as f:
-        f.seek(446)
-        # (not bootable, and FAT12. The cylinders, heads and sectors aren't used)
-        f.write(struct.pack("<B3sB3sII", 0, b"", 1, b"", start, size))
-        f.seek(510)
-        f.write(b"\x55\xaa")
+def write_table(f, table, entries):
+    """Write a partition table: each entry is its type, where it starts and its size."""
+    f.seek(table * 512 + 446)
+    for kind, start, size in entries:
+        # (not bootable. The cylinders, heads and sectors aren't used)
+        f.write(struct.pack("<B3sB3sII", 0, b"", kind, b"", start, size))
+    f.seek(table * 512 + 510)
+    f.write(b"\x55\xaa")
+
+
+def format_fat(disk, start, size, cluster):
+    """Make a FAT12 file system in part of the disk. Returns what mtools calls it."""
     where = f"{disk}@@{start * 512}"
     subprocess.run(["mformat", "-i", where, "-H", str(start), "-T", str(size), "-h", "16",
-                    "-s", "63", "-c", "8", "::"], check=True)
-    add_files(where, files)
+                    "-s", "63", "-c", str(cluster), "::"], check=True)
+    return where
+
+
+def make_fat(disk, mib, files, logical):
+    """Give the disk one partition, with these files on it. If there are logical files, it's half
+    of the disk, and the rest is an extended partition: each of those has 1 MiB of that."""
+    start, each = 63, 2048
+    end = mib * 2048
+    entries = [(1, start, end - start)]
+    with open(disk, "r+b") as f:
+        if logical:
+            half = end // 2
+            entries = [(1, start, half - start), (5, half, end - half)]
+            for i in range(len(logical)):
+                table = [(1, start, each - start)]
+                if i + 1 < len(logical):
+                    table.append((5, (i + 1) * each, each))
+                write_table(f, half + i * each, table)
+        write_table(f, 0, entries)
+    add_files(format_fat(disk, start, entries[0][2], 8), files)
+    for i, file in enumerate(logical):
+        add_files(format_fat(disk, half + i * each + start, each - start, 1), [file])
 
 
 def add_files(where, files):
@@ -286,7 +312,7 @@ def main():
         with open(disk, "wb") as f:
             f.truncate(conf["disk"] * 1024 * 1024)
         if conf["file"] or conf["cd_file"]:
-            make_fat(disk, conf["disk"], conf["file"])
+            make_fat(disk, conf["disk"], conf["file"], conf["logical_file"])
             copy_from_cd(args.image[0], disk, conf["cd_file"], work)
         extra += ["-drive", f"file={disk},format=raw,if=ide,index=0,media=disk"]
     if conf["floppy"]:
