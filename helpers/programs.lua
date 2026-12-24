@@ -14,6 +14,8 @@ rewritten to use them (the old ones are on the claude-oldtrunk branch).
 A program of type 'o' is optional: loader keeps it until someone asks for it (F2 on the
 console, or crash's run).
 
+One that isn't in the package of the same name has 'package'.
+
 One with 'only' is just for that kernel ('npm' or 'mm'). (None are: they have the same
 system calls.)
 
@@ -66,6 +68,7 @@ local list = {
     { name = 'testthing', type = 'a' },
     { name = 'compliance' },
     { name = 'crash', type = 'o' },
+    { name = 'clustertest', type = 'o', package = 'cluster' },
 }
 
 -- Depend on the programs for a kernel, and write /boot/modules.list: they're after the
@@ -75,7 +78,7 @@ function programs.install(kernel, first)
     local shared = (feature('shared-libs') == 'yes')
     for _, p in ipairs(list) do
         if p.only == nil or p.only == kernel then
-            depend(p.name)
+            depend(p.package or p.name)
             table.insert(lines, p.name .. '.bin' .. (p.type and (' ' .. p.type) or ''))
         end
         if p.name == 'loader' and shared then

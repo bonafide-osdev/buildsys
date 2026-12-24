@@ -102,7 +102,9 @@ for os in bfos-x86-fat npm-x86-fat bfos-x86-ext2 npm-x86-ext2 bfos-x86-discs npm
 done
 # Two machines at once, with a network to themselves
 for os in bfos-x86 npm-x86; do
-	./build.sh --run python3 scripts/two-machines.py "output/${os}/install/boot.cd" \
+	kernel=mm
+	[ "${os}" = npm-x86 ] && kernel=npm
+	./build.sh --run python3 scripts/two-machines.py "output/${os}/install/boot.cd" --kernel "${kernel}" \
 		--keep "output/two-machines-${os}" > "output/check-${os}-two.log" 2>&1 &
 	pids[${os}-two]=$!
 done
@@ -153,5 +155,14 @@ for os in bfos-x86-programs npm-x86-programs bfos-AMD64-programs; do
 	echo "== ${os}: ${result}"
 	[ "${result}" = PASS ] || cat "output/check-${os}.log"
 done
+# and three with NPM, whose network isn't very good
+if ./build.sh --run python3 scripts/two-machines.py output/npm-x86/install/boot.cd --kernel npm --three \
+	--loss 5 --keep output/three-machines-npm-x86 > output/check-npm-x86-three.log 2>&1; then
+	echo "== npm-x86-three: PASS"
+else
+	echo "== npm-x86-three: FAIL"
+	cat output/check-npm-x86-three.log
+	status=1
+fi
 [ "${status}" = 0 ] && echo "check-code: PASS"
 exit "${status}"
