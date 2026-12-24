@@ -59,6 +59,7 @@ static int listen(program *p, int *told)
 static void finish(program *p)
 {
 	cap_destroy(p->connection);
+	cap_destroy(p->signals);
 	cap_destroy(p->process);
 }
 

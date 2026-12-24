@@ -26,6 +26,7 @@ int main(void)
 		if (process_destroy(p.process) && process_destroy(p.process)) /* (again does nothing) */
 			stopped++;
 		cap_destroy(p.connection);
+		cap_destroy(p.signals);
 		cap_destroy(p.process);
 	}
 	printf("%d were stopped\n", stopped);

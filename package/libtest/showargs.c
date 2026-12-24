@@ -7,14 +7,17 @@
  *   busy       never end: one thread's busy, one's asleep, one's waiting for a message, and one for
  *              another thread
  *   nap        end after 3 seconds
+ *   catch      say so when it gets SIGINT, and never end
  *   file NAME  print what's in a file
  *   use N      use N pages of memory until a line is typed
  * (scripts/programs.py looks at what's on the screen) */
 
 #include <pthread.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "auth/auth.h"
 #include "sys/os.h"
@@ -49,6 +52,11 @@ static void *hear(void *unused)
 		while (1) ipc_recv(&caps[0], &c, 1, NULL, 0, true);
 	}
 	return NULL;
+}
+
+static void caught(int sig)
+{
+	printf("It got signal %d\n", sig);
 }
 
 static pthread_t threads[3];
@@ -95,6 +103,10 @@ int main(int argc, char **argv)
 	} else if (strcmp(what, "nap") == 0) {
 		thread_sleep(3000);
 		printf("It has slept\n");
+	} else if (strcmp(what, "catch") == 0) {
+		signal(SIGINT, caught);
+		printf("It's ready\n");
+		while (1) pause();
 	} else if (strcmp(what, "lots") == 0) {
 		static char text[10001];
 		memset(text, '.', sizeof(text) - 1);

@@ -6,6 +6,7 @@ Add BFOS to newlib
 - sys/features.h, sys/config.h: there are threads, each with its own errno. (pthread.h has
   more than lib does so far)
 - sys/_pthreadtypes.h: a thread and a mutex are what lib has.
+- signal: lib has those (SIGNAL_PROVIDED), as signals are messages.
 - misc/lock.c: lib has real locks, so these ones that do nothing are left out.
 - sys/types.h: BFOS's own types, as svn r1320 had there. newlib's own files don't
   see them, as some have a different u32.
@@ -33,7 +34,7 @@ Add BFOS to newlib
 +	default_newlib_io_c99_formats="yes"
 +	default_newlib_io_long_long="yes"
 +	syscall_dir=syscalls
-+	newlib_cflags="${newlib_cflags} -D__bfos__ -DHAVE_FCNTL -DMALLOC_PROVIDED -DREENTRANT_SYSCALLS_PROVIDED"
++	newlib_cflags="${newlib_cflags} -D__bfos__ -DHAVE_FCNTL -DMALLOC_PROVIDED -DREENTRANT_SYSCALLS_PROVIDED -DSIGNAL_PROVIDED"
 +	;;
  # VxWorks supplies its own version of malloc, and the newlib one
  # doesn't work because VxWorks does not have sbrk.
