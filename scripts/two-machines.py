@@ -105,6 +105,15 @@ class Machine:
                 raise Failed(f"{self.name}'s screen doesn't have '{text}':\n{screen}")
             time.sleep(0.5)
 
+    def wait_shown(self, pattern, seconds):
+        """The same, for a pattern. Returns its first group."""
+        end = time.time() + seconds
+        while not (found := re.search(pattern, screen := self.screen())):
+            if time.time() > end:
+                raise Failed(f"{self.name}'s screen doesn't have '{pattern}':\n{screen}")
+            time.sleep(0.5)
+        return found.group(1)
+
 
 BAD = r"PF @|has crashed|Assertion|(?i:panic)|DIDNT|is damaged|not sure how"
 
@@ -134,6 +143,17 @@ def talk(a, b, ips):
         a.type(f"send {to} 7007 hello-{to[0]}")
         b.wait_screen(f"{ips[0]}:", 10)
         a.wait_screen(f"{ips[1]}:7007 said: hello-{to[0]}", 10)
+
+
+def fetch(a, b, ips):
+    """One gets a big file from the other, which has to be the same."""
+    b.type("serve 80 /bfos/boot/libc.so")
+    time.sleep(2)
+    a.type(f"fetch {ips[1]}/ /mem/fetched")
+    sent = b.wait_shown(r"Sent (\d+) bytes to " + ips[0], 60)
+    got = a.wait_shown(r"Got (\d+) bytes", 30)
+    if sent != got or int(got) < 100000:
+        raise Failed(f"{sent} bytes were sent, but {got} got there")
 
 
 def find(a, b):
@@ -187,6 +207,8 @@ def main():
         ips = addresses(a, b)
         print(f"two-machines: can {ips[0]} talk to {ips[1]} ?")
         talk(a, b, ips)
+        print("two-machines: can one get a file from the other ?")
+        fetch(a, b, ips)
         print("two-machines: do they find each other, and notice when one's gone ?")
         ids = find(a, b)
         lose(a, b, ids)

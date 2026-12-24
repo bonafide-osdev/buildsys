@@ -6,11 +6,12 @@ depend('bfos/build-helpers', 'host')
 depend('lib')
 depend('libauth')
 depend('libthing')
+depend('libudp')
 
 bd = builddir()
 
 for _, file in ipairs({ 'Makefile', 'one.mk', 'libtest.h', 'libinlib.c', 'libbeside.c', 'libgone.c',
-        'uselibs.c', 'usesgone.c', 'nothing.c', 'manyruns.c', 'hungry.c' }) do
+        'uselibs.c', 'usesgone.c', 'nothing.c', 'manyruns.c', 'hungry.c', 'nettest.c' }) do
     bd:fetch {
         method = 'copyfile',
         uri = file,
