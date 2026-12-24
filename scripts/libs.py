@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Boot a CD, and start programs that use shared libraries which are on disks.
 
-libs.py IMAGE [--keep DIR] [--machine i386] [--memory MB]
+libs.py IMAGE [--keep DIR] [--machine i386] [--memory MB] [--hungry]
 
 The programs are package/libtest's, and libtest.h says what they do. What the machine said is in
 DIR/libs.
@@ -43,6 +43,22 @@ def make_disk(image, work):
             f.truncate(8 << 20)
         subprocess.run(["mke2fs", "-q", "-F", "-t", "ext2", "-L", "HARD", "-d", root, disk], check=True)
     return disk
+
+
+def check_hungry(m):
+    """Start programs while there's no memory left. Each one works or is refused, and nothing else stops."""
+    print("libs: what if there's no memory ?")
+    m.type("run /bfos/progs/hungry.bin")
+    start = m.at
+    m.wait("HUNGRY: finished", 120)
+    said = m.said()[start:]
+    pages = int(re.search(r"HUNGRY: has all (\d+) pages", said)[1])
+    refused, started = map(int, re.search(r"HUNGRY: (\d+) refused, .* and (\d+) did", said).groups())
+    print(f"libs: with {pages} pages taken, {refused} were refused, and then {started} started")
+    if pages < 500 or refused == 0 or started != 50:
+        raise two.Failed("that's wrong")
+    m.never(two.BAD)
+    m.never("HUNGRY: WRONG")
 
 
 def check(m):
@@ -88,6 +104,8 @@ def main():
     ap.add_argument("--keep", help="directory to keep the logs in")
     ap.add_argument("--machine", default="i386", help="which qemu to use")
     ap.add_argument("--memory", type=int, default=128, help="the machine's memory, in MB")
+    ap.add_argument("--hungry", action="store_true",
+                    help="use up the memory too (the kernel has to refuse what it hasn't got)")
     args = ap.parse_args()
     work = os.path.abspath(args.keep or tempfile.mkdtemp(prefix="libs."))
     os.makedirs(work, exist_ok=True)
@@ -96,10 +114,12 @@ def main():
                     ["-drive", f"file={disk},format=raw,if=ide,index=0"])
     try:
         check(m)
+        if args.hungry:
+            check_hungry(m)
     except two.Failed as e:
         print(f"libs: FAIL: {e}")
         print("\n".join(line for line in m.said().split("\n")
-                        if "LIBTEST" in line or "it needs" in line or "PF @" in line)[-3000:])
+                        if "LIBTEST" in line or "HUNGRY" in line or "it needs" in line or "PF @" in line)[-3000:])
         return 1
     finally:
         m.qemu.kill()
