@@ -8,6 +8,7 @@ Add BFOS to newlib
 - sys/_pthreadtypes.h: a thread and a mutex are what lib has.
 - signal: lib has those (SIGNAL_PROVIDED), as signals are messages.
 - misc/lock.c: lib has real locks, so these ones that do nothing are left out.
+- sys/dirent.h: what a directory has.
 - sys/types.h: BFOS's own types, as svn r1320 had there. newlib's own files don't
   see them, as some have a different u32.
 
@@ -162,3 +163,30 @@ Add BFOS to newlib
  
  #include <sys/lock.h>
  
+--- a/newlib/libc/include/sys/dirent.h
++++ b/newlib/libc/include/sys/dirent.h
+@@ -7,7 +7,24 @@
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
++#ifdef __bfos__
++#include <sys/types.h>
++
++/* (the functions are in BFOS's libvfs) */
++struct dirent {
++	ino_t d_ino;		/* nothing has a number: it's only never 0 */
++	unsigned char d_type;
++	char d_name[256];
++};
++
++#define DT_UNKNOWN 0
++#define DT_DIR 4
++#define DT_REG 8
++
++typedef struct __directory DIR;
++#else
+ #error "<dirent.h> not supported"
++#endif
+ #ifdef __cplusplus
+ }
+ #endif
