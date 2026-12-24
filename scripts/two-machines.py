@@ -1,17 +1,24 @@
 #!/usr/bin/env python3
-"""Boot the same CD on two machines that have a network to themselves, and check what they do.
+"""Boot the same CD on two or three machines that have a network to themselves, and check what they do.
 
-two-machines.py IMAGE [--keep DIR] [--machine i386] [--memory MB]
+two-machines.py IMAGE [--keep DIR] [--machine i386] [--memory MB] [--kernel npm] [--three] [--loss PERCENT]
 
-It says what it's checking as it does it. What each machine said is in DIR/a and DIR/b.
+With --kernel npm, programs on them have connections to each other. --loss is for those: the
+network loses that many packets, and as many come twice, and late.
+It says what it's checking as it does it. What each machine said is in DIR/a, DIR/b and DIR/c.
 """
 import argparse
 import importlib.util
 import os
+import random
 import re
+import selectors
+import socket
+import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -19,13 +26,85 @@ spec = importlib.util.spec_from_file_location("boot_test", os.path.join(HERE, "b
 boot_test = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(boot_test)
 
-PORT = 7000  # (of the computer that this is on. They talk through it)
 KEYS = {" ": "spc", "/": "slash", ".": "dot", ":": "shift-semicolon", "-": "minus",
         "_": "shift-minus", '"': "shift-apostrophe"}
 
 
 class Failed(Exception):
     """Something that should have happened didn't, or the other way around."""
+
+
+class Network(threading.Thread):
+    """What they're all connected to. (qemu sends each packet with its length before it)"""
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.listener = socket.create_server(("127.0.0.1", 0))
+        self.port = self.listener.getsockname()[1]
+        self.loss = 0  # (percent)
+        self.cut = False  # (then nothing gets anywhere)
+        self.counts = {"sent": 0, "lost": 0, "twice": 0, "late": 0}
+        self.random = random.Random(7373)
+        self.waiting = {}  # what each machine has sent of a packet
+        self.late = []  # (when, to, packet)
+        self.start()
+
+    def send(self, to, packet):
+        """Give a packet to a machine."""
+        try:
+            to.sendall(packet)
+        except OSError:
+            self.waiting.pop(to, None)  # (it's been stopped)
+
+    def packet(self, came_from, packet):
+        """A machine has sent this, so the others get it. Or not."""
+        for to in [m for m in self.waiting if m is not came_from]:
+            self.counts["sent"] += 1
+            luck = self.random.uniform(0, 100)
+            if self.cut or luck < self.loss:
+                self.counts["lost"] += 1
+            elif luck < self.loss * 2:
+                self.counts["late"] += 1
+                self.late.append((time.time() + self.random.uniform(0.001, 0.3), to, packet))
+            else:
+                self.send(to, packet)
+                if luck < self.loss * 3:
+                    self.counts["twice"] += 1
+                    self.send(to, packet)
+
+    def receive(self, machine):
+        """A machine has sent something. false: it's gone."""
+        try:
+            got = machine.recv(65536)
+        except OSError:
+            got = b""
+        data = self.waiting.pop(machine, b"") + got
+        while len(data) >= 4 and len(data) >= 4 + struct.unpack(">I", data[:4])[0]:
+            size = 4 + struct.unpack(">I", data[:4])[0]
+            self.packet(machine, data[:size])
+            data = data[size:]
+        if got:
+            self.waiting[machine] = data
+        return bool(got)
+
+    def run(self):
+        """Pass on what they send."""
+        select = selectors.DefaultSelector()
+        select.register(self.listener, selectors.EVENT_READ)
+        while True:
+            for key, _ in select.select(0.005 if self.late else 0.1):
+                if key.fileobj is self.listener:
+                    machine = self.listener.accept()[0]
+                    machine.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                    machine.settimeout(5)  # (one that's stopped doesn't receive anything)
+                    self.waiting[machine] = b""
+                    select.register(machine, selectors.EVENT_READ)
+                elif not self.receive(key.fileobj):
+                    select.unregister(key.fileobj)
+            now = time.time()
+            for late in [entry for entry in self.late if entry[0] <= now]:
+                self.late.remove(late)
+                self.send(late[1], late[2])
 
 
 class Machine:
@@ -118,25 +197,24 @@ class Machine:
 BAD = r"PF @|has crashed|Assertion|(?i:panic)|DIDNT|is damaged|not sure how"
 
 
-def addresses(a, b):
+def addresses(machines):
     """They choose addresses, as nothing gives them any: not the same one."""
-    for m in (a, b):
+    for m in machines:
         m.wait("KeyBoard: the console's id for us is 1", 60)
     ips = []
-    for m in (a, b):
+    for m in machines:
         ips.append(m.wait(r"there's no DHCP server, so device 1's address is ([0-9.]+)", 40).group(1))
-    if "another computer has device 1's address" in a.said() + b.said():  # (it could be a later one)
+    # (it could be a later one)
+    if any("another computer has device 1's address" in m.said() for m in machines):
         time.sleep(5)
-        ips = [re.findall(r"so device 1's address is ([0-9.]+)", m.said())[-1] for m in (a, b)]
-    if ips[0] == ips[1]:
-        raise Failed(f"both of them are {ips[0]}")
+        ips = [re.findall(r"so device 1's address is ([0-9.]+)", m.said())[-1] for m in machines]
+    if len(set(ips)) != len(ips):
+        raise Failed(f"they're {ips}")
     return ips
 
 
 def talk(a, b, ips):
     """A program sends a message to one on the other machine, by its address and to everyone."""
-    a.crash()
-    b.crash()
     for to in (ips[1], "255.255.255.255"):
         b.type("listen 7007")
         time.sleep(2)
@@ -156,17 +234,24 @@ def fetch(a, b, ips):
         raise Failed(f"{sent} bytes were sent, but {got} got there")
 
 
-def find(a, b):
+def find(machines):
     """They find each other. Returns what they're called."""
-    a.at = b.at = 0  # (they could have done it already)
-    ids = [m.wait(r"CLUSTER: this is machine (\w+)", 60).group(1) for m in (a, b)]
-    a.wait(f"CLUSTER: found machine {ids[1]} at", 60)
-    b.wait(f"CLUSTER: found machine {ids[0]} at", 60)
+    ids = []
+    for m in machines:
+        m.at = 0  # (they could have done it already)
+        ids.append(m.wait(r"CLUSTER: this is machine (\w+)", 60).group(1))
+    for m in machines:
+        for other in set(ids) - {ids[machines.index(m)]}:
+            m.at = 0
+            m.wait(f"CLUSTER: found machine {other} at", 60)
     return ids
 
 
-def lose(a, b, ids):
-    """One that stops for a while is waited for, but not for ever."""
+def lose(a, b, ids, connected):
+    """One that stops for a while is waited for, but not for ever. (connected: so are its programs)"""
+    if connected:
+        b.type("run clustertest")
+        a.wait(f"CLUSTERTEST: waiting for machine {ids[1]} to go", 30)
     boot_test.monitor(b.monitor, "stop")
     a.wait(f"CLUSTER: machine {ids[1]} is quiet", 15)
     time.sleep(8)
@@ -180,11 +265,51 @@ def lose(a, b, ids):
     a.wait(f"CLUSTER: machine {ids[1]} is dead", 40)
     if not 25 < time.time() - start < 40:
         raise Failed(f"it was dead after {time.time() - start:.0f} seconds, not 30")
+    if connected:
+        a.wait("CLUSTERTEST: it's gone", 5)
     # (it doesn't know that any time has gone by)
     boot_test.monitor(b.monitor, "cont")
     b.wait(f"CLUSTER: machine {ids[0]} had given up on us", 10)
+    if connected:
+        b.wait("CLUSTERTEST: whoever asked for tests is gone", 5)
+        b.at = 0
+        b.wait(f"CLUSTER: machine {ids[0]} had given up on us", 5)
     b.wait(f"CLUSTER: found machine {ids[0]} at", 10)
     a.wait(f"CLUSTER: found machine {ids[1]} at", 10)
+
+
+def cut(network, a, b, ids):
+    """Neither of them can hear the other, so they give up on each other. Then they can again."""
+    network.cut = True
+    a.wait(f"CLUSTER: machine {ids[1]} is dead", 45)
+    b.wait(f"CLUSTER: machine {ids[0]} is dead", 45)
+    network.cut = False
+    a.wait(f"CLUSTER: found machine {ids[1]} at", 10)
+    b.wait(f"CLUSTER: found machine {ids[0]} at", 10)
+
+
+def programs(a, others):
+    """Programs on them have connections to each other (see cluster/test). Returns the machine
+    whose one was stopped by that."""
+    for m in [a] + others:
+        m.type("run clustertest")
+        m.wait("CLUSTERTEST: ready", 30)
+    a.type("run clustertest")
+    a.wait(f"CLUSTERTEST: testing with {len(others)} other machines", 30)
+    # (one that stops for a while in the middle of it doesn't matter)
+    a.wait("CLUSTERTEST: big messages: ok", 300)
+    boot_test.monitor(others[0].monitor, "stop")
+    time.sleep(8)
+    boot_test.monitor(others[0].monitor, "cont")
+    failed = a.wait(r"CLUSTERTEST: finished, (\d+) tests failed", 900).group(1)
+    for line in re.findall("CLUSTERTEST: .*", a.said()):
+        print("  " + line)
+    if failed != "0":
+        raise Failed(f"{failed} of clustertest's tests failed")
+    stopped = [m for m in others if "CLUSTERTEST: stopping, as it was asked to" in m.said()]
+    if len(stopped) != 1:
+        raise Failed(f"{len(stopped)} of the programs stopped")
+    return stopped[0]
 
 
 def main():
@@ -194,24 +319,41 @@ def main():
     ap.add_argument("--keep", help="directory to keep the logs in")
     ap.add_argument("--machine", default="i386", help="which qemu to use")
     ap.add_argument("--memory", type=int, default=128, help="each machine's memory, in MB")
+    ap.add_argument("--kernel", default="mm", choices=("mm", "npm"), help="what the image has")
+    ap.add_argument("--three", action="store_true", help="have three machines")
+    ap.add_argument("--loss", type=float, default=0, help="how many packets to lose, in percent")
     args = ap.parse_args()
     work = args.keep or tempfile.mkdtemp(prefix="two-machines.")
     machines = []
+    network = Network()
     try:
         # (the ends of these are the same, so the first address that they choose could be)
-        machines.append(Machine(args, work, "a", "52:54:00:12:34:56", f"socket,listen=127.0.0.1:{PORT}"))
-        time.sleep(1)
-        machines.append(Machine(args, work, "b", "52:54:01:12:34:56", f"socket,connect=127.0.0.1:{PORT}"))
-        a, b = machines
+        for i, name in enumerate("abc" if args.three else "ab"):
+            machines.append(Machine(args, work, name, f"52:54:0{i}:12:34:56",
+                                    f"socket,connect=127.0.0.1:{network.port}"))
+            time.sleep(1)
+        a, b = machines[:2]
         print("two-machines: do they have addresses ?")
-        ips = addresses(a, b)
+        ips = addresses(machines)
         print(f"two-machines: can {ips[0]} talk to {ips[1]} ?")
+        for m in machines:
+            m.crash()
         talk(a, b, ips)
         print("two-machines: can one get a file from the other ?")
         fetch(a, b, ips)
-        print("two-machines: do they find each other, and notice when one's gone ?")
-        ids = find(a, b)
-        lose(a, b, ids)
+        print("two-machines: do they find each other ?")
+        ids = find(machines)
+        if args.kernel == "npm":
+            print("two-machines: can their programs talk to each other ?")
+            network.loss = args.loss
+            b = programs(a, machines[1:])
+            network.loss = 0
+            print(f"two-machines: the network: {network.counts}")
+        print("two-machines: do they notice when one's gone ?")
+        lose(a, b, [ids[0], ids[machines.index(b)]], args.kernel == "npm")
+        if args.three:
+            print("two-machines: do they manage without the network ?")
+            cut(network, a, b, [ids[0], ids[machines.index(b)]])
         for m in machines:
             m.never(BAD)
     except Failed as e:
