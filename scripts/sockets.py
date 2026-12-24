@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Boot a CD, and try the standard socket calls, with real servers on this computer.
+
+sockets.py IMAGE [--keep DIR] [--machine i386] [--memory MB]
+
+The program is package/libtest's nettest. What the machine said is in DIR/sockets.
+"""
+import argparse
+import http.server
+import importlib.util
+import os
+import socket
+import struct
+import sys
+import tempfile
+import threading
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location("two", os.path.join(HERE, "two-machines.py"))
+two = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(two)
+
+ECHO, RESET, HOLD, UDP, WEB = 7001, 7002, 7003, 7005, 7006  # (nettest.c has these too)
+PAGE = b"This page came from a real web server\n"
+
+
+def echo(sock):
+    """Send back all that comes."""
+    while data := sock.recv(65536):
+        sock.sendall(data)
+
+
+def reset(sock):
+    """Give up on them: close sends a reset."""
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+
+
+def serve(port, talk):
+    """Have a thread for each connection to this port."""
+    server = socket.create_server(("127.0.0.1", port), backlog=50)
+
+    def one(sock):
+        try:
+            with sock:
+                talk(sock)
+        except OSError as e:
+            print(f"sockets: port {port}: {e}")
+
+    def every():
+        while True:
+            threading.Thread(target=one, args=(server.accept()[0],), daemon=True).start()
+
+    threading.Thread(target=every, daemon=True).start()
+
+
+class Web(http.server.BaseHTTPRequestHandler):
+    """A web server, with one page."""
+
+    def do_GET(self):  # pylint: disable=invalid-name
+        """Send it."""
+        found = self.path == "/page"
+        self.send_response(200 if found else 404)
+        self.end_headers()
+        self.wfile.write(PAGE if found else b"")
+
+    def log_message(self, *args):  # pylint: disable=arguments-differ
+        """Say nothing."""
+
+
+def check(m):
+    """Do all of it."""
+    ended = threading.Event()
+
+    def hold(sock):
+        if sock.recv(1) == b"":
+            ended.set()
+
+    serve(ECHO, echo)
+    serve(RESET, reset)
+    serve(HOLD, hold)
+    two.boot_test.udp_echo(UDP)
+    web = http.server.ThreadingHTTPServer(("127.0.0.1", WEB), Web)
+    threading.Thread(target=web.serve_forever, daemon=True).start()
+
+    m.wait("KeyBoard: the console's id for us is 1", 60)
+    m.crash()
+    print("sockets: do the socket calls work ?")
+    m.type("run /bfos/progs/nettest.bin")
+    took = m.wait(r"NETTEST: (.* there and back took .*)", 120).group(1)
+    print(f"sockets: {took}")
+    m.wait("NETTEST: finished, and 0 were wrong", 60)
+    if not ended.wait(10):
+        raise two.Failed("a program ended, but its connection didn't")
+    print("sockets: can crash get a web page ?")
+    m.type(f"fetch 10.0.2.2:{WEB}/page")
+    m.wait_screen(PAGE.decode().strip(), 15)
+    m.type(f"fetch 10.0.2.2:{WEB}/nothing")
+    m.wait_screen("404", 15)
+    m.never(two.BAD)
+
+
+def main():
+    """Run the checks."""
+    ap = argparse.ArgumentParser()
+    ap.add_argument("image", help="the CD image")
+    ap.add_argument("--keep", help="directory to keep the logs in")
+    ap.add_argument("--machine", default="i386", help="which qemu to use")
+    ap.add_argument("--memory", type=int, default=128, help="the machine's memory, in MB")
+    args = ap.parse_args()
+    work = os.path.abspath(args.keep or tempfile.mkdtemp(prefix="sockets."))
+    m = two.Machine(args, work, "sockets", "52:54:00:12:34:56", "user")
+    try:
+        check(m)
+    except two.Failed as e:
+        print(f"sockets: FAIL: {e}")
+        print("\n".join(line for line in m.said().split("\n")
+                        if "NET" in line or "PF @" in line)[-3000:])
+        return 1
+    finally:
+        m.qemu.kill()
+        m.qemu.wait()
+    print("sockets: PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

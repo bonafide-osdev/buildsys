@@ -122,5 +122,18 @@ for os in bfos-x86-two npm-x86-two bfos-x86-libs npm-x86-libs bfos-AMD64-libs; d
 	echo "== ${os}: ${result}"
 	[ "${result}" = PASS ] || cat "output/check-${os}.log"
 done
+# (and the standard socket calls, with real servers)
+for os in bfos-x86 npm-x86 bfos-AMD64; do
+	machine=i386
+	[ "${os}" = bfos-AMD64 ] && machine=x86_64
+	./build.sh --run python3 scripts/sockets.py "output/${os}/install/boot.cd" --machine "${machine}" \
+		--keep "output/sockets-${os}" > "output/check-${os}-sockets.log" 2>&1 &
+	pids[${os}-sockets]=$!
+done
+for os in bfos-x86-sockets npm-x86-sockets bfos-AMD64-sockets; do
+	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
+	echo "== ${os}: ${result}"
+	[ "${result}" = PASS ] || cat "output/check-${os}.log"
+done
 [ "${status}" = 0 ] && echo "check-code: PASS"
 exit "${status}"
