@@ -174,14 +174,14 @@ class Machine:
             if "Pairing successful" not in self.screen():
                 self.press("ctrl-1")
 
-    def crash(self):
+    def crash(self, user="tester", password="imatester"):
         """Log in, and start crash. (It's ready)"""
-        self.type("tester")
-        self.type("imatester")
-        self.wait("has said 'yes' about 'tester'", 20)
+        self.type(user)
+        self.type(password)
+        self.wait(f"has said 'yes' about '{user}'", 20)
         self.press("f2")
         self.type("crash")
-        self.wait("'tester' is looking at 'crash'", 20)
+        self.wait(f"'{user}' is looking at 'crash'", 20)
 
     def screen(self):
         """What's on its screen."""

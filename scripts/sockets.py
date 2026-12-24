@@ -105,6 +105,22 @@ def check(m):
     m.never(two.BAD)
 
 
+def not_everyone(args, work):
+    """Someone who isn't allowed to can't change the network, but can look at it."""
+    m = two.Machine(args, work, "visitor", "52:54:00:12:34:57", "user", card=args.card)
+    try:
+        m.ready(60)
+        m.crash("visitor", "justlooking")
+        m.type("network 1 auto")
+        m.wait_screen("You're not allowed to", 10)
+        m.type("network")
+        m.wait_screen("1: 52:54:00:12:34:57 10.0.2.15, through 10.0.2.2", 10)
+        m.never(two.BAD)
+    finally:
+        m.qemu.kill()
+        m.qemu.wait()
+
+
 def main():
     """Run the checks."""
     ap = argparse.ArgumentParser()
@@ -118,6 +134,9 @@ def main():
     m = two.Machine(args, work, "sockets", "52:54:00:12:34:56", "user", card=args.card)
     try:
         check(m)
+        if args.card == "e1000":  # (it's the same for all of them)
+            print("sockets: who can change the network ?")
+            not_everyone(args, work)
     except two.Failed as e:
         print(f"sockets: FAIL: {e}")
         print("\n".join(line for line in m.said().split("\n")

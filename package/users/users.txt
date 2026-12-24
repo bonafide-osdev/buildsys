@@ -8,6 +8,7 @@
 #  mount NAME DISK[:/DIRECTORY]     :NAME:/ (or /NAME/) is this directory. DISK is the disk's
 #        [read-only]                label, or "mem" for the files that are only in memory
 #  mount *                          they have every disk, by its label or number
+#  allow network                    they can say what the network cards' addresses are
 #
 # Someone with no mount points can't use any files. A program's shared libraries can be on :lib:
 # (or beside it, or on the CD).
@@ -18,12 +19,14 @@ user tester 1
 	mount home hard:/home/tester
 	mount lib hard:/lib read-only
 	mount *
+	allow network
 
 user scott 2
 	password scottspass
 	mount home hard:/home/scott
 	mount lib hard:/lib read-only
 	mount *
+	allow network
 
 # (for trying what someone who hasn't got every disk can do)
 user visitor 3
