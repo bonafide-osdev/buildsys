@@ -11,7 +11,7 @@ feature('fat:url', 'git@github.com:bonafide-osdev/fat.git#f8609ecf99d09996901d54
 feature('floppy:url', 'git@github.com:bonafide-osdev/floppy.git#74e6bde4184aeec5ce79075341dad027a2b66e19')
 feature('ide:url', 'git@github.com:bonafide-osdev/ide.git#36b493a0ce066491af7c497c14dff91a616bf01f')
 feature('keyboard:url', 'git@github.com:bonafide-osdev/keyboard.git#7dbf78925064a58878846d1feb79ab914b0b993c')
-feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#5afe6115f469cda698d5dca327036be2b0553ca9')
+feature('lib:url', 'git@github.com:bonafide-osdev/lib.git#f4cc6266d66daa10f28cea1d54957e25ea705e39')
 feature('libauth:url', 'git@github.com:bonafide-osdev/libauth.git#def2cf857d9b08cb1145603afc0158bf0aaaf5cf')
 feature('libconsole:url', 'git@github.com:bonafide-osdev/libconsole.git#82c8475dcf18ee41bf1fd677e5a05683cd2b688d')
 feature('libd:url', 'git@github.com:bonafide-osdev/libd.git#9a8bc658fc1cec09ab32564b8c5563ec43e4d153')
