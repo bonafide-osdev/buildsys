@@ -83,6 +83,9 @@ function programs.install(kernel, first)
         end
     end
 
+    depend('users')
+    table.insert(lines, 'users.txt')
+
     local bd = builddir()
     bd:mkdir(bd.new_install, {'boot'})
     local args = { '-c', 'printf "%s\\n" "$@" > "$0"', bd.new_install .. '/boot/modules.list' }
