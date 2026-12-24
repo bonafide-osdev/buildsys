@@ -142,7 +142,7 @@ def main():
     ap.add_argument("--processors", type=int, default=1, help="how many it has")
     args = ap.parse_args()
     work = os.path.abspath(args.keep or tempfile.mkdtemp(prefix="programs."))
-    m = two.Machine(args, work, "programs", "52:54:00:12:34:56", "user", ("-smp", f"{args.processors},sockets={args.processors}"))
+    m = two.Machine(args, work, "programs", "52:54:00:12:34:56", "user", ("-smp", str(args.processors)))
     try:
         m.ready(60)
         if f"{args.processors} of {args.processors} processors are ready" not in m.said() and args.processors > 1:
