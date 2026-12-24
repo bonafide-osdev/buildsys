@@ -44,6 +44,7 @@ local list = {
     { name = 'keyboard', type = 'd' },
     { name = 'mouse', type = 'd' },
     { name = 'rtl8139', type = 'd' },
+    { name = 'e1000', type = 'd' },
     { name = 'video', type = 'd' },
     { name = 'serial', type = 'd' },
     { name = 'ramdisk', type = 'd' },
