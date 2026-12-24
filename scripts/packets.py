@@ -280,7 +280,7 @@ def new_card(net):
 
 def check(m, net, image):
     """Do all of it."""
-    m.wait("KeyBoard: the console's id for us is 1", 60)
+    m.ready(60)
     net.them = m.wait(r"there's no DHCP server, so device 1's address is ([0-9.]+)", 40).group(1)
     m.crash()
     print("packets: does it only answer what's for it ?")

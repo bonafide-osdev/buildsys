@@ -157,9 +157,22 @@ class Machine:
         """Type a line."""
         self.press(*(KEYS.get(c, "shift-" + c.lower() if c.isupper() else c) for c in text), "ret")
 
+    def ready(self, seconds):
+        """Wait until it has started, with a keyboard for the screen. (Either can be first, and with several
+        processors what they say about it can be mixed up with something else)"""
+        end = time.time() + seconds
+        self.wait(".", seconds)  # (so qemu's running)
+        while "Hit ctrl-1" not in self.screen():
+            if time.time() > end:
+                raise Failed(f"{self.name} didn't start in {seconds} seconds")
+        while "Login:" not in self.screen():
+            if time.time() > end:
+                raise Failed(f"{self.name}'s keyboard doesn't work")
+            if "Pairing successful" not in self.screen():
+                self.press("ctrl-1")
+
     def crash(self):
-        """Log in, and start crash."""
-        self.press("ctrl-1")
+        """Log in, and start crash. (It's ready)"""
         self.type("tester")
         self.type("imatester")
         self.wait("has said 'yes' about 'tester'", 20)
@@ -200,7 +213,7 @@ BAD = r"PF @|has crashed|Assertion|(?i:panic)|DIDNT|is damaged|not sure how"
 def addresses(machines):
     """They choose addresses, as nothing gives them any: not the same one."""
     for m in machines:
-        m.wait("KeyBoard: the console's id for us is 1", 60)
+        m.ready(60)
     ips = []
     for m in machines:
         ips.append(m.wait(r"there's no DHCP server, so device 1's address is ([0-9.]+)", 40).group(1))

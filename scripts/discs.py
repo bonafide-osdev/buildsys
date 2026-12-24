@@ -48,7 +48,7 @@ def change(m, drive, disc):
 def check(m, discs):
     """Do all of it."""
     print("discs: can it read the one that it started from, and one in another drive ?")
-    m.wait("KeyBoard: the console's id for us is 1", 60)
+    m.ready(60)
     for _ in range(2):
         if m.said().count("ISO9660: found a disc") < 2:
             time.sleep(8)

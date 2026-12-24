@@ -4,6 +4,9 @@
  *   exit N     give exit N, from a thread that isn't main's
  *   fault      write to where there's nothing
  *   lots       print more than one message can have in it
+ *   busy       never end: one thread's busy, one's asleep, one's waiting for a message, and one for
+ *              another thread
+ *   nap        end after 3 seconds
  * (scripts/programs.py looks at what's on the screen) */
 
 #include <pthread.h>
@@ -11,14 +14,53 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "sys/os.h"
+
 static void *leave(void *status)
 {
 	exit(atoi(status));
 	return NULL;
 }
 
+static void *work(void *unused)
+{
+	(void)unused;
+	while (1) ;
+	return NULL;
+}
+
+static void *doze(void *unused)
+{
+	(void)unused;
+	while (1) thread_sleep(1000000);
+	return NULL;
+}
+
+static void *hear(void *unused)
+{
+	(void)unused;
+	cap_id caps[2];
+	char c;
+	if (create_cap((cap_id){ 0 }, caps)) {
+		while (1) ipc_recv(&caps[0], &c, 1, NULL, 0, true);
+	}
+	return NULL;
+}
+
+static pthread_t threads[3];
+
+static void busy(void)
+{
+	pthread_create(&threads[0], NULL, work, NULL);
+	pthread_create(&threads[1], NULL, doze, NULL);
+	pthread_create(&threads[2], NULL, hear, NULL);
+}
+
 int main(int argc, char **argv)
 {
+	set_description("showargs");
+	if (argc > 1 && strcmp(argv[1], "busy") == 0)
+		busy(); /* (before it prints, as manystops never lets that finish) */
 	printf("It has %d:", argc);
 	for (int i = 0; i < argc; i++)
 		printf(" [%s]", argv[i]);
@@ -43,6 +85,12 @@ int main(int argc, char **argv)
 		fflush(stdout);
 		int *volatile nowhere = NULL; /* (gcc can't see that it's always NULL) */
 		*nowhere = 1;
+	} else if (strcmp(what, "busy") == 0) {
+		printf("It's busy\n");
+		pthread_join(threads[0], NULL);
+	} else if (strcmp(what, "nap") == 0) {
+		thread_sleep(3000);
+		printf("It has slept\n");
 	} else if (strcmp(what, "lots") == 0) {
 		static char text[10001];
 		memset(text, '.', sizeof(text) - 1);

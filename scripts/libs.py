@@ -63,7 +63,7 @@ def check_hungry(m):
 
 def check(m):
     """Do all of it."""
-    m.wait("KeyBoard: the console's id for us is 1", 60)
+    m.ready(60)
     m.crash()
 
     print("libs: does a program get libraries from beside it, and from :lib: ?")

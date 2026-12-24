@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Boot a CD, and start programs from crash: with arguments, here and in a new terminal. Then ping.
 
-programs.py IMAGE [--keep DIR] [--machine i386] [--memory MB]
+programs.py IMAGE [--keep DIR] [--machine i386] [--memory MB] [--processors N]
 
 The program is mostly package/libtest's showargs. What the machine said is in DIR/programs.
 """
 import argparse
 import importlib.util
 import os
+import re
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("two", os.path.join(HERE, "two-machines.py"))
@@ -58,6 +60,48 @@ def ping(m):
     m.wait_screen("Usage: ping", 15)
 
 
+def free_pages(m):
+    """How many there are, once a program that does nothing much has ended."""
+    m.at = len(m.said())
+    m.type("showargs count")
+    m.wait(r"Destroyed process 'showargs'", 15)
+    return int(re.findall(r"Destroyed process 'showargs' \((\d+) pages", m.said())[-1])
+
+
+def ctrl_c(m):
+    """It ends all of a program, whatever that's doing, and what's typed isn't lost."""
+    print("programs: does Ctrl-C stop them ?")
+    gone = r"Destroyed process 'showargs'"
+    m.at = len(m.said())
+    m.type("showargs busy")
+    m.wait_screen("It's busy", 15)
+    m.press("ctrl-c")
+    m.wait_screen("^C", 15)
+    m.wait(gone, 10)
+    m.type("showargs read")
+    m.wait_screen("[read]", 15)
+    m.type("before")
+    m.wait_screen("<before>", 15)
+    m.press("ctrl-c")
+    m.wait(gone, 10)
+    m.type("showargs exit 44")
+    m.wait_screen("(showargs returned 44)", 15)
+    m.wait(gone, 10)  # (it was another thread that did)
+    m.type("showargs nap")
+    m.wait_screen("[nap]", 15)
+    m.type("showargs typed early")
+    m.wait_screen("It has 3: [showargs] [typed] [early]", 15)
+    print("programs: what if a lot are stopped ?")
+    before = free_pages(m)
+    m.type("manystops")
+    m.wait_screen("200 were stopped", 90)
+    time.sleep(2)  # (the last few could still be ending)
+    after = free_pages(m)
+    print(f"programs: {before} pages were free, and then {after}")
+    if after < before - 100:  # (it's half a page for each)
+        raise two.Failed("that's memory gone")
+
+
 def terminal(m):
     """One with its own console, while crash does something else."""
     print("programs: does new make a terminal ?")
@@ -95,13 +139,16 @@ def main():
     ap.add_argument("--keep", help="directory to keep the logs in")
     ap.add_argument("--machine", default="i386", help="which qemu to use")
     ap.add_argument("--memory", type=int, default=128, help="the machine's memory, in MB")
+    ap.add_argument("--processors", type=int, default=1, help="how many it has")
     args = ap.parse_args()
     work = os.path.abspath(args.keep or tempfile.mkdtemp(prefix="programs."))
-    m = two.Machine(args, work, "programs", "52:54:00:12:34:56", "user")
+    m = two.Machine(args, work, "programs", "52:54:00:12:34:56", "user", ("-smp", f"{args.processors},sockets={args.processors}"))
     try:
-        m.wait("KeyBoard: the console's id for us is 1", 60)
+        m.ready(60)
+        if f"{args.processors} of {args.processors} processors are ready" not in m.said() and args.processors > 1:
+            raise two.Failed("it didn't find all of its processors")
         m.crash()
-        for part in (programs, ping, terminal, fault):
+        for part in (programs, ping, ctrl_c, terminal, fault):
             part(m)
     except two.Failed as e:
         print(f"programs: FAIL: {e}")

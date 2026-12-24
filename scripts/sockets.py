@@ -88,7 +88,7 @@ def check(m):
     web = http.server.ThreadingHTTPServer(("127.0.0.1", WEB), Web)
     threading.Thread(target=web.serve_forever, daemon=True).start()
 
-    m.wait("KeyBoard: the console's id for us is 1", 60)
+    m.ready(60)
     m.crash()
     print("sockets: do the socket calls work ?")
     m.type("run /bfos/progs/nettest.bin")
