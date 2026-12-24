@@ -37,7 +37,7 @@ done
 echo "== boot"
 # (at the same time. With little memory, qemu's usual amount, and a lot: what the
 # boot loader leaves behind in it depends on how much there is. bfos-x86 has two
-# processors, and one in bfos-x86-one)
+# processors, and one in bfos-x86-one. So does npm-x86, though NPM only uses the first)
 declare -A pids
 for mb in 32 128 1024; do
 	boot bfos-x86 config/boot-test.conf "output/boot-test-bfos-x86-${mb}" "${mb}" > "output/check-bfos-x86-${mb}.log" 2>&1 &
@@ -50,13 +50,15 @@ for mb in 32 128 1024; do
 done
 boot bfos-x86 config/boot-test-one.conf output/boot-test-bfos-x86-one 128 > output/check-bfos-x86-one.log 2>&1 &
 pids[bfos-x86-one]=$!
+boot npm-x86 config/boot-test-npm-one.conf output/boot-test-npm-x86-one 128 > output/check-npm-x86-one.log 2>&1 &
+pids[npm-x86-one]=$!
 # (everything it installs: there may be tests)
 ./build.sh --run python3 scripts/boot-test.py --linux output/mm-linux/mm/new/install/boot/* \
 	--config config/boot-test-mm.conf --keep output/boot-test-mm > output/check-mm.log 2>&1 &
 pids[mm]=$!
 status=0
 boot npm-x86 config/boot-test-npm.conf output/boot-test-npm-x86-128 128 || status=1
-for os in npm-x86-32 npm-x86-1024 mm bfos-x86-one bfos-x86-32 bfos-x86-128 bfos-x86-1024 \
+for os in npm-x86-32 npm-x86-1024 npm-x86-one mm bfos-x86-one bfos-x86-32 bfos-x86-128 bfos-x86-1024 \
 	initldr-AMD64-32 initldr-AMD64-128 initldr-AMD64-1024; do
 	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
 	echo "== boot ${os}: ${result}"
