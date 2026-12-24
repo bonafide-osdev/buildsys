@@ -30,6 +30,7 @@
 #define HOLD_PORT 7003 // waits for us to finish, and says so
 #define NOBODY_PORT 7004
 #define UDP_PORT 7005 // answers "heard " and the same
+#define POLL_PORT 7007 // (this and the next are ours)
 
 #define LOTS (1024 * 1024)
 
@@ -311,6 +312,43 @@ static void udp(void){
 	CHECK(close(s) == 0);
 }
 
+static void poll_udp(void){
+	const int s = socket(AF_INET, SOCK_DGRAM, 0), other = socket(AF_INET, SOCK_DGRAM, 0);
+	struct sockaddr_in ours = address(INADDR_LOOPBACK, POLL_PORT);
+	struct sockaddr_in others = address(INADDR_LOOPBACK, POLL_PORT + 1);
+	struct pollfd p = { .fd = s, .events = POLLIN };
+	char data[10];
+	CHECK(bind(s, (const struct sockaddr *)&ours, sizeof(ours)) == 0);
+	CHECK(bind(other, (const struct sockaddr *)&others, sizeof(others)) == 0);
+	CHECK(poll(&p, 1, 50) == 0 && p.revents == 0);
+	CHECK(sendto(other, "one", 3, 0, (const struct sockaddr *)&ours, sizeof(ours)) == 3);
+	CHECK(poll(&p, 1, 5000) == 1 && p.revents == POLLIN);
+	CHECK(poll(&p, 1, 0) == 1 && p.revents == POLLIN); // (that didn't take it)
+	CHECK(recv(s, data, sizeof(data), 0) == 3 && memcmp(data, "one", 3) == 0);
+	CHECK(poll(&p, 1, 0) == 0);
+
+	// with another that never has any
+	fd_set read;
+	struct timeval time = { .tv_sec = 5, .tv_usec = 0 };
+	FD_ZERO(&read);
+	FD_SET(s, &read);
+	FD_SET(other, &read);
+	CHECK(sendto(other, "two", 3, 0, (const struct sockaddr *)&ours, sizeof(ours)) == 3);
+	CHECK(select((s > other ? s : other) + 1, &read, NULL, NULL, &time) == 1 && FD_ISSET(s, &read) && !FD_ISSET(other, &read));
+	CHECK(recv(s, data, sizeof(data), 0) == 3);
+
+	// Once it's connected, what's from anyone else isn't for it
+	CHECK(connect_to(s, INADDR_LOOPBACK, NOBODY_PORT) == 0);
+	CHECK(sendto(other, "three", 5, 0, (const struct sockaddr *)&ours, sizeof(ours)) == 5);
+	CHECK(poll(&p, 1, 50) == 0);
+	CHECK(send(s, "x", 1, 0) == 1);
+	CHECK(poll(&p, 1, 5000) == 1 && p.revents == (POLLIN | POLLERR));
+	CHECK(recv(s, data, sizeof(data), 0) == -1 && errno == ECONNREFUSED);
+	CHECK(poll(&p, 1, 0) == 0);
+	CHECK(close(s) == 0);
+	CHECK(close(other) == 0);
+}
+
 static void names(void){
 	const struct addrinfo hints = { .ai_family = AF_INET, .ai_socktype = SOCK_STREAM };
 	struct addrinfo *a = NULL;
@@ -338,8 +376,8 @@ int main(void){
 		const char *name;
 		void (*test)(void);
 	} tests[] = {
-		{ "names", names }, { "udp", udp }, { "with ourselves", with_ourselves }, { "many at once", many_at_once },
-		{ "waiting", waiting }, { "what goes wrong", what_goes_wrong }, { "lots", lots_with_them },
+		{ "names", names }, { "udp", udp }, { "poll with udp", poll_udp }, { "with ourselves", with_ourselves },
+		{ "many at once", many_at_once }, { "waiting", waiting }, { "what goes wrong", what_goes_wrong }, { "lots", lots_with_them },
 	};
 	for(size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); i++){
 		printf("NETTEST: %s\n", tests[i].name);
