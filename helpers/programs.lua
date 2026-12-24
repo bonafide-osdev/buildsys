@@ -19,6 +19,9 @@ One that isn't in the package of the same name has 'package'.
 One with 'only' is just for that kernel ('npm' or 'mm'). (None are: they have the same
 system calls.)
 
+What one can't work without is in 'needs': a set (see below) that has it gets those too.
+'test' says that it's only there to test the rest.
+
 Shared libraries (feature 'shared-libs') are modules too, of type 's': loader puts
 them in the programs that need them.
 ]]
@@ -38,68 +41,137 @@ local libraries = {
 local list = {
     { name = 'loader' },
     { name = 'auth' },
-    { name = 'devmgr', type = 'a' },
-    { name = 'vfs', type = 'a' },
-    { name = 'console', type = 'a' },
-    { name = 'net', type = 'a' },
-    { name = 'cluster', type = 'a' },
-    { name = 'pci', type = 'd' },
-    { name = 'ide', type = 'd' },
-    { name = 'keyboard', type = 'd' },
-    { name = 'mouse', type = 'd' },
-    { name = 'rtl8139', type = 'd' },
-    { name = 'e1000', type = 'd' },
-    { name = 'virtio-net', type = 'd' },
-    { name = 'video', type = 'd' },
-    { name = 'serial', type = 'd' },
-    { name = 'ramdisk', type = 'd' },
-    { name = 'floppy', type = 'd' },
-    { name = 'virtio-blk', type = 'd' },
-    { name = 'fat', type = 'd' },
-    { name = 'ext2', type = 'd' },
-    { name = 'iso9660', type = 'd' },
-    { name = 'memfs', type = 'd' },
-    { name = 'test' },
-    { name = 'dtest', type = 'a' },
-    { name = 'ping' },
-    { name = 'pong' },
-    { name = 'sleep' },
-    { name = 'testconsole', type = 'a' },
-    { name = 'testthing', type = 'a' },
-    { name = 'compliance' },
-    { name = 'crash', type = 'o' },
-    { name = 'clustertest', type = 'o', package = 'cluster' },
+    { name = 'devmgr', type = 'a', needs = { 'auth' } },
+    { name = 'vfs', type = 'a', needs = { 'devmgr' } },
+    { name = 'console', type = 'a', needs = { 'devmgr' } },
+    { name = 'net', type = 'a', needs = { 'devmgr' } },
+    { name = 'cluster', type = 'a', needs = { 'net' } },
+    { name = 'pci', type = 'd', needs = { 'devmgr' } },
+    { name = 'ide', type = 'd', needs = { 'vfs', 'pci' } },
+    { name = 'keyboard', type = 'd', needs = { 'console' } },
+    { name = 'mouse', type = 'd', needs = { 'console' } },
+    { name = 'rtl8139', type = 'd', needs = { 'net', 'pci' } },
+    { name = 'e1000', type = 'd', needs = { 'net', 'pci' } },
+    { name = 'virtio-net', type = 'd', needs = { 'net', 'pci' } },
+    { name = 'video', type = 'd', needs = { 'console' } },
+    { name = 'serial', type = 'd', needs = { 'devmgr' } },
+    { name = 'ramdisk', type = 'd', needs = { 'vfs' } },
+    { name = 'floppy', type = 'd', needs = { 'vfs' } },
+    { name = 'virtio-blk', type = 'd', needs = { 'vfs', 'pci' } },
+    { name = 'fat', type = 'd', needs = { 'vfs' } },
+    { name = 'ext2', type = 'd', needs = { 'vfs' } },
+    { name = 'iso9660', type = 'd', needs = { 'vfs', 'ide' } },
+    { name = 'memfs', type = 'd', needs = { 'vfs' } },
+    { name = 'test', test = true },
+    { name = 'dtest', type = 'a', needs = { 'auth' }, test = true },
+    { name = 'ping', needs = { 'pong' }, test = true },
+    { name = 'pong', test = true },
+    { name = 'sleep', test = true },
+    { name = 'testconsole', type = 'a', needs = { 'console' }, test = true },
+    { name = 'testthing', type = 'a', needs = { 'console' }, test = true },
+    { name = 'compliance', test = true },
+    { name = 'crash', type = 'o', needs = { 'auth', 'console', 'keyboard', 'video' } },
+    { name = 'clustertest', type = 'o', package = 'cluster', needs = { 'cluster' } },
 }
 
--- Depend on the programs for a kernel, and write /boot/modules.list: they're after the
--- modules in first (if there are any).
+-- What can be started, each with an entry in GRUB's menu (the first one's the default). A
+-- machine whose version (see qemu's -smbios type=1) is 'bfos-' and one's name starts that. They
+-- have the programs in 'programs', and what those need. (Or all of them, or all but the tests.)
+-- The files on the CD are the same whichever it is.
+local sets = {
+    { name = 'all', title = 'BFOS', programs = 'all' },
+    { name = 'usual', title = 'BFOS without the tests', programs = 'usual' },
+    { name = 'small', title = 'BFOS with only a console', programs = { 'crash' } },
+    { name = 'files', title = 'BFOS with files', programs = {
+        'crash', 'iso9660', 'fat', 'ext2', 'memfs',
+    } },
+    { name = 'net', title = 'BFOS with files and a network', programs = {
+        'crash', 'iso9660', 'memfs', 'e1000', 'rtl8139', 'virtio-net',
+    } },
+    { name = 'cluster', title = 'BFOS with other machines', programs = {
+        'crash', 'iso9660', 'memfs', 'e1000', 'clustertest',
+    } },
+}
+
+-- Which programs are in a set, by name
+local function find_programs(set)
+    local by_name, found = {}, { loader = true }
+    for _, p in ipairs(list) do
+        by_name[p.name] = p
+    end
+    local function add(name)
+        if found[name] then
+            return
+        end
+        if by_name[name] == nil then
+            error("there isn't a program called " .. name)
+        end
+        found[name] = true
+        for _, n in ipairs(by_name[name].needs or {}) do
+            add(n)
+        end
+    end
+    for _, p in ipairs(list) do
+        if set.programs == 'all' or (set.programs == 'usual' and not p.test) then
+            add(p.name)
+        end
+    end
+    if type(set.programs) == 'table' then
+        for _, name in ipairs(set.programs) do
+            add(name)
+        end
+    end
+    return found
+end
+
+-- Depend on the programs for a kernel, and write /boot/sets/NAME for each set: its title, and
+-- then its modules (after the ones in first, if there are any). /boot/sets/list has their names.
 function programs.install(kernel, first)
-    local lines = first or {}
     local shared = (feature('shared-libs') == 'yes')
     for _, p in ipairs(list) do
         if p.only == nil or p.only == kernel then
             depend(p.package or p.name)
-            table.insert(lines, p.name .. '.bin' .. (p.type and (' ' .. p.type) or ''))
-        end
-        if p.name == 'loader' and shared then
-            for _, l in ipairs(libraries) do
-                depend(l.package)
-                table.insert(lines, l.name .. '.so s')
-            end
         end
     end
-
     if shared then
+        for _, l in ipairs(libraries) do
+            depend(l.package)
+        end
         depend('libtest')
     end
     depend('users')
-    table.insert(lines, 'users.txt')
 
     local bd = builddir()
     bd:mkdir(bd.new_install, {'boot'})
-    local args = { '-c', 'printf "%s\\n" "$@" > "$0"', bd.new_install .. '/boot/modules.list' }
-    for _, l in ipairs(lines) do
-        table.insert(args, l)
+    bd:mkdir(bd.new_install, {'boot/sets'})
+    local function write(name, lines)
+        local args = { '-c', 'printf "%s\\n" "$@" > "$0"', bd.new_install .. '/boot/sets/' .. name }
+        for _, l in ipairs(lines) do
+            table.insert(args, l)
+        end
+        bd:cmd('', 'sh', args)
     end
-    bd:cmd('', 'sh', args)
+
+    local names = {}
+    for _, set in ipairs(sets) do
+        local found = find_programs(set)
+        local lines = { set.title }
+        for _, l in ipairs(first or {}) do
+            table.insert(lines, l)
+        end
+        for _, p in ipairs(list) do
+            if found[p.name] and (p.only == nil or p.only == kernel) then
+                table.insert(lines, p.name .. '.bin' .. (p.type and (' ' .. p.type) or ''))
+            end
+            if p.name == 'loader' and shared then
+                for _, l in ipairs(libraries) do
+                    table.insert(lines, l.name .. '.so s')
+                end
+            end
+        end
+        table.insert(lines, 'users.txt')
+        write(set.name, lines)
+        table.insert(names, set.name)
+    end
+    write('list', names)
 end

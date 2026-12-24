@@ -103,7 +103,7 @@ def main():
     two.boot_test.make_ext2(hard, ["hard.txt on the hard disk"])
     m = two.Machine(args, work, "discs", "52:54:00:12:34:56", "user", [
         "-drive", f"file={hard},format=raw,if=ide,index=0",
-        "-drive", f"file={discs['ROCK']},format=raw,if=ide,index=1,media=cdrom"])
+        "-drive", f"file={discs['ROCK']},format=raw,if=ide,index=1,media=cdrom"], "files")
     try:
         check(m, discs)
     except two.Failed as e:

@@ -441,6 +441,7 @@ def main():
         "-global", "isa-debugcon.iobase=0xe9",
         "-monitor", "unix:" + mon + ",server,nowait",
         "-no-reboot",
+        "-smbios", "type=1,version=bfos-all",  # (every program: see helpers/programs.lua)
     ] + extra)
 
     reset, problems = False, []

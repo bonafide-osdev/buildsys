@@ -108,9 +108,10 @@ class Network(threading.Thread):
 
 
 class Machine:
-    """One of them. mac is its network card's address. extra: more options for qemu."""
+    """One of them. mac is its network card's address. extra: more options for
+    qemu. programs: which it starts (a set from helpers/programs.lua)."""
 
-    def __init__(self, args, work, name, mac, network, extra=()):
+    def __init__(self, args, work, name, mac, network, extra=(), programs="net"):
         self.name = name
         self.work = os.path.join(work, name)
         os.makedirs(self.work, exist_ok=True)
@@ -123,7 +124,8 @@ class Machine:
             "qemu-system-" + args.machine, "-m", str(args.memory), "-cdrom", args.image, "-boot", "d",
             "-display", "none", "-serial", "null", "-debugcon", "file:" + self.log,
             "-global", "isa-debugcon.iobase=0xe9", "-monitor", "unix:" + self.monitor + ",server,nowait",
-            "-no-reboot", "-netdev", network + ",id=n", "-device", "e1000,netdev=n,mac=" + mac, *extra])
+            "-no-reboot", "-smbios", "type=1,version=bfos-" + programs,
+            "-netdev", network + ",id=n", "-device", "e1000,netdev=n,mac=" + mac, *extra])
 
     def said(self):
         """All that it's said."""
@@ -343,7 +345,7 @@ def main():
         # (the ends of these are the same, so the first address that they choose could be)
         for i, name in enumerate("abc" if args.three else "ab"):
             machines.append(Machine(args, work, name, f"52:54:0{i}:12:34:56",
-                                    f"socket,connect=127.0.0.1:{network.port}"))
+                                    f"socket,connect=127.0.0.1:{network.port}", programs="cluster"))
             time.sleep(1)
         a, b = machines[:2]
         print("two-machines: do they have addresses ?")
