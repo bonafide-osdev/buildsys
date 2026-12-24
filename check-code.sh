@@ -13,7 +13,7 @@ echo "== lint"
 ./build.sh --run sh -ec '
 	shellcheck -x build.sh check-code.sh docker/entrypoint package/image/disk/create-grub-menu.sh
 	luacheck -q config helpers package targets
-	python3 -c "import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])" scripts/boot-test.py
+	python3 -c "import ast, sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]" scripts/*.py
 '
 
 # boot TARGET CONFIG LOGS MEMORY [OPTIONS]: boot the target's CD image
@@ -82,6 +82,17 @@ for os in bfos-AMD64-one bfos-AMD64-32 bfos-AMD64-128 bfos-AMD64-1024 \
 	bfos-AMD64-users bfos-x86-users npm-x86-users; do
 	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
 	echo "== boot ${os}: ${result}"
+	[ "${result}" = PASS ] || cat "output/check-${os}.log"
+done
+# Two machines at once, with a network to themselves
+for os in bfos-x86 npm-x86; do
+	./build.sh --run python3 scripts/two-machines.py "output/${os}/install/boot.cd" \
+		--keep "output/two-machines-${os}" > "output/check-${os}-two.log" 2>&1 &
+	pids[${os}-two]=$!
+done
+for os in bfos-x86-two npm-x86-two; do
+	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
+	echo "== ${os}: ${result}"
 	[ "${result}" = PASS ] || cat "output/check-${os}.log"
 done
 [ "${status}" = 0 ] && echo "check-code: PASS"
