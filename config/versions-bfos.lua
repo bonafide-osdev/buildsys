@@ -37,3 +37,4 @@ feature('testthing:url', 'git@github.com:bonafide-osdev/testthing.git#4addcc0d12
 feature('vfs:url', 'git@github.com:bonafide-osdev/vfs.git#b53849c29663b0fd527a51a9b3fdba3959322999')
 feature('video:url', 'git@github.com:bonafide-osdev/video.git#5089082cb94fa42759b8f3679ba20b03cb18890e')
 feature('virtio-blk:url', 'git@github.com:bonafide-osdev/virtio-blk.git#225515f51e8c0c1d49a562b3e548cb88a391a972')
+feature('virtio-net:url', 'git@github.com:bonafide-osdev/virtio-net.git#0f2e09e056ba5ae943e181fa78849f8eda99ceec')
