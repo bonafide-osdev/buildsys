@@ -411,6 +411,37 @@ def moved(a, this, where="there"):
         raise Failed(f"a program that was moved didn't like it:\n{a.screen()}")
 
 
+def travels(a, machines, ids):
+    """One goes to each of the others, and then back. (The first doesn't have it for most of that, so it asks whichever does)"""
+    a.type("movetest to 10 " + " ".join(ids[1:] + ids[1:2] + ["0"]))
+    this = r"movetest to 10 [\w ]+\n[^$]*"
+    a.wait_shown(this + r"(moving it said 1,[^$]*){" + str(len(ids) + 1) + "}", 120)
+    moved(a, this)
+    for m in machines:
+        m.wait("NET: '.*' has moved here from machine", 1)
+
+
+def passes_through(a, machines, ids, lost):
+    """One that was on a machine for a while doesn't need it any more."""
+    last = [i for i in ids[1:] if i != ids[lost]][0]
+    a.type(f"movetest to 20 {ids[lost]} {last} wait")
+    this = r"movetest to 20 [\w ]+\n[^$]*"
+    a.wait_shown(this + r"(moving it said 1,[^$]*){2}movetest: waiting", 60)
+    a.at = len(a.said())
+    boot_test.monitor(machines[lost].monitor, "stop")
+    a.wait(f"CLUSTER: machine {ids[lost]} is dead", 45)
+    boot_test.monitor(machines[lost].monitor, "cont")
+    moved(a, this)
+    # (and they find each other again)
+    for m, i in zip(machines, ids):
+        if m is not machines[lost]:
+            m.at = m.said().rindex(f"CLUSTER: machine {ids[lost]} is dead")
+            m.wait(f"CLUSTER: found machine {ids[lost]} at", 30)
+            machines[lost].at = 0
+            machines[lost].wait(f"CLUSTER: machine {i} had given up on us", 10)
+            machines[lost].wait(f"CLUSTER: found machine {i} at", 30)
+
+
 def elsewhere(a, b, ids):
     """Programs that a starts on b, which are the same as any others for whoever uses a."""
     on = f"on {ids[1]} "
@@ -515,6 +546,10 @@ def main():
             print("two-machines: can one be moved while it's running ?")
             for pages in (0, 1000, 7680):
                 moving(a, b, pair, pages)
+            travels(a, machines, ids)
+            if args.three:
+                print("two-machines: does it matter if a machine that it's been on is lost ?")
+                passes_through(a, machines, ids, machines.index(b))
             network.loss = 0
             full(a, b, pair)
             shell(a, b, pair, ips[0], machines, ids)
