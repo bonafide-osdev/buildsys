@@ -2,7 +2,10 @@
  *
  * On one machine, a program that's moved is taken apart and put together again, which is most of it. So here
  * that's done a lot of times to a program whose threads are doing something different each: to this one, which asks for
- * it itself, and to another one that this starts */
+ * it itself, and to another one that this starts.
+ *
+ * "movetest to PAGES MACHINE..." moves another one that has that much memory to each of those machines (0: this one), whether it's
+ * here or on one of them. "wait" waits for a minute. (scripts/two-machines.py does it) */
 
 #include <pthread.h>
 #include <stdio.h>
@@ -81,6 +84,7 @@ static volatile bool stop;
 static volatile u32 turns[6]; /* how many times each of them has done what it does */
 static cap_id echo[2], numbers[2];
 static volatile u32 paused_count;
+static u32 longest = 200; /* how long a short sleep can take, in 100ths of a second (as it's stopped while it's moved) */
 
 /* Something for the FPU, which only comes out right if its registers are kept */
 static volatile int terms = 20000; /* (so that it's worked out each time) */
@@ -113,7 +117,7 @@ static void *nap(void *unused)
 		get_time(&before);
 		thread_sleep(150);
 		get_time(&after);
-		check("sleeping", after >= before + 15 && after < before + 200);
+		check("sleeping", after >= before + 15 && after < before + longest);
 		turns[1]++;
 	}
 	return NULL;
@@ -216,8 +220,8 @@ static bool memory_is_right(const u32 *memory)
 	return true;
 }
 
-/* moves: how many times to move ourselves. (0: someone else does, for 5 seconds) */
-static void run_threads(int moves)
+/* moves: how many times to move ourselves. (0: someone else does, for 5 seconds, or until this says) */
+static void run_threads(int moves, void (*until)(void))
 {
 	void *(*const what[])(void *) = { calculate, nap, answer, ask, send_numbers, receive_numbers };
 	pthread_t threads[6];
@@ -238,8 +242,10 @@ static void run_threads(int moves)
 		if (i % 10 == 0)
 			thread_sleep(10);
 	}
-	if (moves == 0)
+	if (moves == 0 && until == NULL)
 		thread_sleep(5000);
+	else if (moves == 0)
+		until();
 	check("which thread this is", thread_selfid().id == us.id);
 	check("a paused thread", paused_count == before);
 	thread_resume(paused);
@@ -318,18 +324,157 @@ static void move_another(void)
 	check("moving one that's gone", process_move(process, HERE) == MOVE_FAILED);
 }
 
+/* ---- To another machine ---- */
+
+/* What they say to each other. Each sends every number once, in order, so nothing can be lost or come twice */
+typedef struct said_s {
+	u32 magic, number;
+} said;
+
+#define MAGIC 0x3057E57
+#define THE_END 0xFFFFFFFF
+#define CAP_EVERY 8 /* some have a cap, that the same number is to be said to */
+
+static cap_id connection;
+static volatile bool over;
+
+static void *count_out(void *p)
+{
+	const bool with_caps = (p != NULL);
+	for (u32 i = 0;; i++) {
+		cap_id pair[2] = { { 0 }, { 0 } };
+		const bool last = over, has_cap = with_caps && !last && i % CAP_EVERY == 0;
+		said m = { MAGIC, last ? THE_END : i };
+		check("a pair", !has_cap || create_cap(US, pair));
+		while (!ipc_reply(connection, &m, sizeof(m), &pair[1], has_cap ? 1 : 0))
+			thread_sleep(10);
+		if (last)
+			return NULL;
+		if (has_cap) {
+			cap_id from = pair[0];
+			check("what a cap that went says", ipc_recv(&from, &m, sizeof(m), NULL, 0, true) == sizeof(m) && m.number == i);
+			cap_destroy(pair[0]);
+		}
+		thread_sleep(i % 5 * 10);
+	}
+}
+
+/* Returns how many there were */
+static u32 count_in(void)
+{
+	said m;
+	cap_id cap;
+	for (u32 i = 0;; i++) {
+		cap_id from = connection;
+		if (ipc_recv(&from, &m, sizeof(m), &cap, 1, true) != sizeof(m)) {
+			check("the connection", false);
+			return i;
+		}
+		if (m.number == THE_END)
+			return i;
+		check("the next number", m.number == i);
+		if (cap.id != 0) {
+			check("saying it to a cap", ipc_reply(cap, &m, sizeof(m), NULL, 0));
+			cap_destroy(cap);
+		}
+	}
+}
+
+static void until_told(void)
+{
+	pthread_t counter;
+	check("a thread", pthread_create(&counter, NULL, count_out, NULL) == 0);
+	check("how far it got", count_in() > 0);
+	over = true;
+	pthread_join(counter, NULL);
+}
+
+/* What the one that's moved does */
+static int be_moved(size_t pages)
+{
+	said m;
+	do
+		connection.id = 0;
+	while (ipc_recv(&connection, &m, sizeof(m), NULL, 0, true) != sizeof(m) || m.magic != MAGIC);
+	u32 *memory = (pages > 0) ? balloc(pages * PAGE) : NULL;
+	for (size_t i = 0; i < pages * (PAGE / sizeof(u32)); i++)
+		memory[i] = i * 2654435761u + 1;
+	check("saying that it's ready", ipc_reply(connection, &m, sizeof(m), NULL, 0));
+	longest = 30000;
+	run_threads(0, until_told);
+	bool right = true;
+	for (size_t i = 0; i < pages * (PAGE / sizeof(u32)); i++)
+		right = right && memory[i] == i * 2654435761u + 1;
+	check("the rest of its memory", right);
+	return wrong;
+}
+
+static void *hear(void *count)
+{
+	*(u32 *)count = count_in();
+	return NULL;
+}
+
+static int move_to(char *pages, int count, char **where)
+{
+	static char name[] = "movetest", what[] = "far";
+	char *arguments[] = { name, what, pages };
+	program p;
+	pthread_t waiter, speaker, listener;
+	cap_id pair[2];
+	said m = { MAGIC, 0 };
+	u32 heard = 0, got = MOVE_FAILED;
+	if (!auth_init_connect() || !program_run("/bfos/progs/movetest.bin", 3, arguments, 0, &p) || !create_cap(p.process, pair)) {
+		printf("movetest: couldn't start one\n");
+		return 1;
+	}
+	connection = pair[0];
+	const cap_id process = p.process; /* (program_wait destroys it) */
+	check("a thread", pthread_create(&waiter, NULL, wait_for, &p) == 0);
+	cap_id from = connection;
+	check("telling it", ipc_reply(connection, &m, sizeof(m), NULL, 0) && ipc_recv(&from, &m, sizeof(m), NULL, 0, true) == sizeof(m));
+	check("a thread", pthread_create(&speaker, NULL, count_out, &m) == 0);
+	check("a thread", pthread_create(&listener, NULL, hear, &heard) == 0);
+	for (int i = 0; i < count; i++) {
+		u64 before, after;
+		thread_sleep(1000);
+		if (strcmp(where[i], "wait") == 0) {
+			printf("movetest: waiting\n");
+			thread_sleep(60000);
+			continue;
+		}
+		get_time(&before);
+		got = process_move(process, strtoul(where[i], NULL, 16));
+		get_time(&after);
+		printf("movetest: moving it said %u, after %u ms\n", (unsigned)got, (unsigned)(after - before) * 10);
+	}
+	thread_sleep(3000);
+	over = true;
+	pthread_join(speaker, NULL);
+	pthread_join(listener, NULL);
+	pthread_join(waiter, NULL);
+	check("how much was heard", heard > 20);
+	check("the other one", its_result == 0);
+	if (wrong == 0)
+		printf("movetest: %s\n", (got == MOVE_DONE) ? "all right there" : "all right here");
+	return wrong;
+}
+
 int main(int argc, char **argv)
 {
-	(void)argv;
+	if (argc >= 4 && strcmp(argv[1], "to") == 0)
+		return move_to(argv[2], argc - 3, &argv[3]);
+	if (argc == 3)
+		return be_moved(strtoul(argv[2], NULL, 10));
 	if (argc > 1) { /* (someone else is moving us, or nobody is, to see that the threads are right) */
-		run_threads(0);
+		run_threads(0, NULL);
 		return wrong;
 	}
 	if (process_move(US, NOBODY) == MOVE_FAILED) {
 		printf("movetest: this kernel can't move programs\n");
 		return 0;
 	}
-	run_threads(MOVES);
+	run_threads(MOVES, NULL);
 	outgrow();
 	move_another();
 	check_all_tied();

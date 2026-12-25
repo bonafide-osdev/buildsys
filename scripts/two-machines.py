@@ -383,10 +383,32 @@ def full(a, b, ids):
         b.wait_screen(f"It uses {use} pages", 60)
         a.type(f"on {ids[1]} {name}")
         a.wait_screen(f"Couldn't start {name}", 60)
+        moving(a, b, ids, left, "here")
         b.press("ret")
         time.sleep(2)
         a.type(f"on {ids[1]} showargs return {left}")
         a.wait_screen(f"(showargs returned {left})", 60)
+
+
+def moving(a, b, ids, pages, where="there"):
+    """A program with this many more pages than it needs goes from a to b while it's running, or stays where it is if b
+    has no room for it. (It says whether it noticed: see package/libtest/movetest.c)"""
+    b.at = len(b.said())
+    a.type(f"movetest to {pages} {ids[1]}")
+    this = rf"movetest to {pages} \w+\n[^$]*"  # (what's after that on the screen)
+    took = a.wait_shown(this + r"moving it said \d+, after (\d+) ms", 60 + pages // 25)
+    moved(a, this, where)
+    print(f"  {pages} more pages: it was all right {where}, after {took} ms")
+    if where == "there":
+        b.wait("NET: '.*' has moved here from machine", 1)
+        b.wait("Destroyed process", 10)
+
+
+def moved(a, this, where="there"):
+    """What does it say in the end ?"""
+    said = a.wait_shown(this + r"movetest: (all right \w+|[^\n]* wrong)", 60)
+    if said != f"all right {where}":
+        raise Failed(f"a program that was moved didn't like it:\n{a.screen()}")
 
 
 def elsewhere(a, b, ids):
@@ -490,6 +512,9 @@ def main():
             print("two-machines: can one run programs on the other ?")
             pair = [ids[0], ids[machines.index(b)]]
             elsewhere(a, b, pair)
+            print("two-machines: can one be moved while it's running ?")
+            for pages in (0, 1000, 7680):
+                moving(a, b, pair, pages)
             network.loss = 0
             full(a, b, pair)
             shell(a, b, pair, ips[0], machines, ids)
