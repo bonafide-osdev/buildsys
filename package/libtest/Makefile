@@ -21,13 +21,13 @@ uselibs: libbeside
 usesgone: libgone
 	$(MAKE) -f one.mk $(USER_ARGS) LDOPTS=libgone.so all
 
-nothing movetest:
+nothing:
 	$(MAKE) -f one.mk $(USER_ARGS) all
 
 showargs spawning filetest:
 	$(MAKE) -f one.mk $(USER_ARGS) LDOPTS="$(STAGING)/lib/libvfs.a $(AUTH)" all
 
-manyruns hungry manystops endings:
+manyruns hungry manystops endings movetest:
 	$(MAKE) -f one.mk $(USER_ARGS) LDOPTS="$(AUTH)" all
 
 nettest:

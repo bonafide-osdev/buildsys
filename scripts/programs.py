@@ -156,10 +156,11 @@ def fault(m):
 
 
 def move(m):
-    """Which programs can't go to another machine. (There isn't one here)"""
-    print("programs: does the kernel know which programs have to stay here ?")
+    """A program can be taken apart and put together again, whatever it's doing (which it does 1000
+    times), unless it has something that has to stay here."""
+    print("programs: can one be moved ?")
     m.type("movetest")
-    m.wait_shown(r"movetest: (all right|this kernel can't move programs)", 15)
+    m.wait_shown(r"movetest: (all right|this kernel can't move programs)", 300)
 
 
 def main():
