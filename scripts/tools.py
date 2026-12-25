@@ -46,6 +46,10 @@ def compilers(m):
     m.type("./minepp")
     m.wait_screen("C++ from ./minepp", 600)
     m.wait_screen("one=0 three=2 two=1 43.5", 15)
+    print("tools: and D ?")
+    m.type("gdc -O2 -o /mem/hellod /tools/share/hello.d")
+    m.type("/mem/hellod")
+    m.wait_screen("D says meow caught, 2 and 1", 300)
 
 
 def scripts(m):
@@ -66,6 +70,11 @@ def scripts(m):
     m.wait_screen("'sums' is up to date", 30)
     m.type("make broken")
     m.wait_screen("[Makefile:18: broken] Error 1", 60)
+    print("tools: and nasm ?")
+    m.type("nasm -f elf32 -o /mem/hello.o /tools/share/nasm/hello.asm")
+    m.type("gcc -o /mem/asm /mem/hello.o")
+    m.type("/mem/asm")
+    m.wait_screen("assembled here: 42", 120)
 
 
 def main():

@@ -293,7 +293,7 @@ CONFIG_SHA256SUM=y
 #
 # Common options for md5sum, sha1sum, sha256sum, ..., sha3sum
 #
-# CONFIG_FEATURE_MD5_SHA1_SUM_CHECK is not set
+CONFIG_FEATURE_MD5_SHA1_SUM_CHECK=y
 CONFIG_MKDIR=y
 # CONFIG_MKFIFO is not set
 # CONFIG_MKNOD is not set

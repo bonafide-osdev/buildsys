@@ -37,6 +37,8 @@ Add new ones here: what was done, what happened (the message), how to get past i
    `-DCMAKE_CXX_FLAGS=-DCATCH_CONFIG_NO_POSIX_SIGNALS`, or use Catch2 2.13.5 or later.
 10. **Two packages can't put the same file in a staging directory,** even if it's the same: "tar: Cannot open: File
    exists" is in the log of the package that has the file, and the one that failed says nothing.
+11. **A command is looked for in buildsyspp's own PATH,** not in the one that the package gives it. ("failed to exec")
+   What it runs does get the package's. Use the whole path of the command.
 
 ## Our own
 - Two builds can't use the same `output` at the same time.
