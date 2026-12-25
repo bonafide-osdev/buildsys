@@ -7,8 +7,10 @@ BFOS has it at /tools:
 require 'helpers/buildsys'
 
 depend('tools/binutils')
+depend('tools/busybox')
 depend('tools/gcc')
 depend('tools/hello')
+depend('tools/make')
 
 local bd = builddir()
 

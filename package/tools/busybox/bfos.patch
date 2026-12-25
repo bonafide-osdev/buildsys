@@ -1,0 +1,40 @@
+Add BFOS to BusyBox
+
+It says what the C library doesn't have. (The rest is in bfos.c, bfos.h and compat)
+
+--- a/include/platform.h
++++ b/include/platform.h
+@@ -467,6 +467,19 @@
+ # undef HAVE_NET_ETHERNET_H
+ #endif
+ 
++#if defined(__bfos__)
++# undef HAVE_CLEARENV
++# undef HAVE_MNTENT_H
++# undef HAVE_SYS_STATFS_H
++# undef HAVE_NET_ETHERNET_H
++# undef HAVE_PTSNAME_R
++# undef HAVE_TTYNAME_R
++# undef HAVE_PRINTF_PERCENTM
++# undef HAVE_WAIT3
++# undef HAVE_DEV_FD
++# undef HAVE_XTABS
++#endif
++
+ #if defined(__CYGWIN__)
+ # undef HAVE_CLEARENV
+ # undef HAVE_FDPRINTF
+--- a/shell/hush.c
++++ b/shell/hush.c
+@@ -11367,7 +11367,11 @@
+ 	 && isatty(STDIN_FILENO) && isatty(STDOUT_FILENO)
+ 	) {
+ 		/* Try to dup stdin to high fd#, >= 255 */
++#ifdef __bfos__ /* (there are 64) */
++		G_interactive_fd = dup_CLOEXEC(STDIN_FILENO, 59);
++#else
+ 		G_interactive_fd = dup_CLOEXEC(STDIN_FILENO, 254);
++#endif
+ 		if (G_interactive_fd < 0) {
+ 			/* Try to dup to any fd */
+ 			G_interactive_fd = dup_CLOEXEC(STDIN_FILENO, -1);

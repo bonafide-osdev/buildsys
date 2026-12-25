@@ -1,8 +1,9 @@
 Add BFOS to newlib
 
 - config.sub: it's an operating system.
-- configure.host: BFOS's lib has the system calls and malloc. The posix directory
-  is left out, as it needs a dirent.h.
+- configure.host: BFOS's lib has the system calls and malloc.
+- getopt.c: a - by itself isn't an option.
+- posix, unix: lib has what's to do with directories and starting programs.
 - stdio.h: temporary files go in memory.
 - sys/stat.h: there's lstat.
 - sys/features.h, sys/config.h: there are clocks, and threads, each with its own errno. (pthread.h has
@@ -28,7 +29,7 @@ Add BFOS to newlib
  	     | uxpv* | beos* | mpeix* | udk* | moxiebox* \
 --- a/newlib/configure.host
 +++ b/newlib/configure.host
-@@ -625,6 +625,14 @@
+@@ -625,6 +625,17 @@
          # turn off unsupported items in posix directory 
  	newlib_cflags="${newlib_cflags} -D_NO_GETLOGIN -D_NO_GETPWENT -D_NO_GETUT -D_NO_GETPASS -D_NO_SIGSET -D_NO_WORDEXP -D_NO_POPEN -D_NO_POSIX_SPAWN"
  	;;
@@ -39,6 +40,9 @@ Add BFOS to newlib
 +	default_newlib_io_long_long="yes"
 +	syscall_dir=syscalls
 +	newlib_cflags="${newlib_cflags} -D__bfos__ -DHAVE_FCNTL -DMALLOC_PROVIDED -DREENTRANT_SYSCALLS_PROVIDED -DSIGNAL_PROVIDED"
++	posix_dir=posix
++	unix_dir=unix
++	newlib_cflags="${newlib_cflags} -D_NO_GETLOGIN -D_NO_GETPWENT -D_NO_GETUT -D_NO_GETPASS -D_NO_SIGSET -D_NO_WORDEXP -D_NO_POPEN -D_NO_POSIX_SPAWN -D_NO_EXECVE -D_NO_GETCWD"
 +	;;
  # VxWorks supplies its own version of malloc, and the newlib one
  # doesn't work because VxWorks does not have sbrk.
@@ -203,6 +207,15 @@ Add BFOS to newlib
  #endif
 --- a/newlib/libc/include/sys/stat.h
 +++ b/newlib/libc/include/sys/stat.h
+@@ -139,7 +139,7 @@
+ #define	S_ISLNK(m)	(((m)&_IFMT) == _IFLNK)
+ #define	S_ISSOCK(m)	(((m)&_IFMT) == _IFSOCK)
+ 
+-#if defined(__CYGWIN__) || defined(__rtems__)
++#if defined(__CYGWIN__) || defined(__rtems__) || defined(__bfos__)
+ /* Special tv_nsec values for futimens(2) and utimensat(2). */
+ #define UTIME_NOW	-2L
+ #define UTIME_OMIT	-1L
 @@ -157,7 +157,7 @@
  int	stat (const char *__restrict __path, struct stat *__restrict __sbuf );
  mode_t	umask (mode_t __mask );
@@ -238,3 +251,170 @@ Add BFOS to newlib
    unsigned long eax;
    unsigned long ebx;
    unsigned long ecx;
+--- a/newlib/libc/posix/closedir.c
++++ b/newlib/libc/posix/closedir.c
+@@ -1,3 +1,4 @@
++#ifndef __bfos__ /* (lib has this) */
+ #ifndef HAVE_OPENDIR
+ 
+ /*
+@@ -64,3 +65,4 @@
+ }
+ 
+ #endif /* ! HAVE_OPENDIR */
++#endif
+--- a/newlib/libc/posix/dirfd.c
++++ b/newlib/libc/posix/dirfd.c
+@@ -1,3 +1,4 @@
++#ifndef __bfos__ /* (lib has this) */
+ #ifndef HAVE_OPENDIR
+ 
+ /*-
+@@ -36,3 +37,4 @@
+ }
+ 
+ #endif /* ! HAVE_OPENDIR */
++#endif
+--- a/newlib/libc/posix/readdir.c
++++ b/newlib/libc/posix/readdir.c
+@@ -1,3 +1,4 @@
++#ifndef __bfos__ /* (lib has this) */
+ #ifndef HAVE_OPENDIR
+ 
+ /*
+@@ -85,3 +86,4 @@
+ }
+ 
+ #endif /* ! HAVE_OPENDIR */
++#endif
+--- a/newlib/libc/posix/opendir.c
++++ b/newlib/libc/posix/opendir.c
+@@ -1,3 +1,4 @@
++#ifndef __bfos__ /* (lib has this) */
+ #ifndef HAVE_OPENDIR
+ 
+ /*
+@@ -97,3 +98,4 @@
+ }
+ 
+ #endif /* ! HAVE_OPENDIR */
++#endif
+--- a/newlib/libc/posix/readdir_r.c
++++ b/newlib/libc/posix/readdir_r.c
+@@ -1,3 +1,4 @@
++#ifndef __bfos__ /* (lib has this) */
+ #ifndef HAVE_OPENDIR
+ 
+ /*
+@@ -98,3 +99,4 @@
+ }
+ 
+ #endif /* ! HAVE_OPENDIR */
++#endif
+--- a/newlib/libc/posix/rewinddir.c
++++ b/newlib/libc/posix/rewinddir.c
+@@ -1,3 +1,4 @@
++#ifndef __bfos__ /* (lib has this) */
+ #ifndef HAVE_OPENDIR
+ 
+ /*
+@@ -50,3 +51,4 @@
+ }
+ 
+ #endif /* ! HAVE_OPENDIR */
++#endif
+--- a/newlib/libc/posix/seekdir.c
++++ b/newlib/libc/posix/seekdir.c
+@@ -1,3 +1,4 @@
++#ifndef __bfos__ /* (lib has this) */
+ #ifndef HAVE_OPENDIR
+ 
+ /*
+@@ -55,3 +56,4 @@
+ }
+ 
+ #endif /* ! HAVE_OPENDIR */
++#endif
+--- a/newlib/libc/posix/telldir.c
++++ b/newlib/libc/posix/telldir.c
+@@ -1,3 +1,4 @@
++#ifndef __bfos__ /* (lib has this) */
+ #ifndef HAVE_OPENDIR
+ 
+ /*
+@@ -202,3 +203,4 @@
+ 
+ }
+ #endif /* ! HAVE_OPENDIR */
++#endif
+--- a/newlib/libc/posix/sleep.c
++++ b/newlib/libc/posix/sleep.c
+@@ -1,3 +1,4 @@
++#ifndef __bfos__ /* (lib has this) */
+ /* libc/posix/sleep.c - sleep function */
+ 
+ /* Written 2000 by Werner Almesberger */
+@@ -21,3 +22,4 @@
+ }
+ 
+ #endif
++#endif
+--- a/newlib/libc/posix/usleep.c
++++ b/newlib/libc/posix/usleep.c
+@@ -1,3 +1,4 @@
++#ifndef __bfos__ /* (lib has this) */
+ /* libc/posix/usleep.c - usleep function */
+ 
+ /* Written 2002 by Jeff Johnston */
+@@ -19,3 +20,4 @@
+ }
+ 
+ #endif
++#endif
+--- a/newlib/libc/unix/ttyname.c
++++ b/newlib/libc/unix/ttyname.c
+@@ -1,3 +1,4 @@
++#ifndef __bfos__ /* (lib has this) */
+ #ifndef _NO_TTYNAME
+ /*
+  * Copyright (c) 1988 The Regents of the University of California.
+@@ -51,3 +52,4 @@
+   return ret;
+ }
+ #endif /* !_NO_TTYNAME  */
++#endif
+--- a/newlib/libc/unix/ttyname_r.c
++++ b/newlib/libc/unix/ttyname_r.c
+@@ -1,3 +1,4 @@
++#ifndef __bfos__ /* (lib has this) */
+ #ifndef _NO_TTYNAME
+ /*
+  * Copyright (c) 1988 The Regents of the University of California.
+@@ -90,3 +91,4 @@
+ }
+ 
+ #endif /* !_NO_TTYNAME  */
++#endif
+--- a/newlib/libc/posix/scandir.c
++++ b/newlib/libc/posix/scandir.c
+@@ -98,7 +98,9 @@
+ #ifdef DT_UNKNOWN
+ 		p->d_type = d->d_type;
+ #endif
++#ifndef __bfos__
+ 		p->d_reclen = d->d_reclen;
++#endif
+ #ifdef _DIRENT_HAVE_D_NAMLEN
+ 		p->d_namlen = d->d_namlen;
+ 		bcopy(d->d_name, p->d_name, p->d_namlen + 1);
+--- a/newlib/libc/stdlib/getopt.c
++++ b/newlib/libc/stdlib/getopt.c
+@@ -152,7 +152,7 @@
+ is_option (char *argv_element, int only)
+ {
+   return ((argv_element == 0)
+-	  || (argv_element[0] == '-') || (only && argv_element[0] == '+'));
++	  || (argv_element[0] == '-' && argv_element[1] != 0) || (only && argv_element[0] == '+'));
+ }
+ 
+ /* read_globals: read the values from the globals into a getopt_data 

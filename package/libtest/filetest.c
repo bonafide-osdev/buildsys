@@ -109,6 +109,12 @@ int main(void)
 	check("to another disk", fails(rename("moved/c", "/bfos/c"), EXDEV));
 	check("on a CD", fails(rename("/bfos/progs/filetest.bin", "/bfos/progs/x"), EROFS));
 
+	/* (there's no such file) */
+	char nothing[4];
+	const int null = open("/dev/null", O_RDWR | O_CREAT | O_TRUNC, 0644);
+	check("/dev/null", null >= 0 && write(null, "any", 3) == 3 && read(null, nothing, 3) == 0 && close(null) == 0
+		&& stat("/dev/null", &s) == 0 && S_ISCHR(s.st_mode));
+
 	/* (it's still there for whoever has it open) */
 	char left[10] = "";
 	const int fd = open("gone", O_RDWR | O_CREAT | O_TRUNC, 0644);

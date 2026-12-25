@@ -48,6 +48,26 @@ def compilers(m):
     m.wait_screen("one=0 three=2 two=1 43.5", 15)
 
 
+def scripts(m):
+    """The shell, and make with it."""
+    print("tools: does the shell work ?")
+    m.type("/tools/share/scripts.sh one 'two words'")
+    m.wait_screen("scripts: all right", 120)
+    m.type("hello shell")
+    m.wait_screen("system returned 12, and popen reads", 30)
+    print("tools: and make ?")
+    m.type("cp -r /tools/share/example /mem/example")
+    m.type("cd /mem/example")
+    m.type("make count")
+    m.wait_screen("19 of 19 lines", 300)
+    m.type("./sums")
+    m.wait_screen("made by make: 321", 15)
+    m.type("make sums")
+    m.wait_screen("'sums' is up to date", 30)
+    m.type("make broken")
+    m.wait_screen("[Makefile:18: broken] Error 1", 60)
+
+
 def main():
     """Run the checks."""
     ap = argparse.ArgumentParser()
@@ -65,7 +85,7 @@ def main():
     try:
         m.ready(60)
         m.crash()
-        for part in (hello, compilers):
+        for part in (hello, compilers, scripts):
             part(m)
     except two.Failed as e:
         print(f"tools: FAIL: {e}")
