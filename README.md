@@ -51,7 +51,14 @@ BFOS has the disk at `/tools`, and crash looks for programs in `/tools/bin`:
     qemu-system-i386 -m 512 -cdrom output/bfos-x86/install/boot.cd \
         -drive file=output/bfos-tools/install/tools.img,format=raw,if=virtio
 
-It has make, and BusyBox's shell and small programs, too: `sh` is a shell like another system's, and scripts
+It has make, nasm, and BusyBox's shell and small programs, too: `sh` is a shell like another system's, and scripts
 that start with `#!/bin/sh` work.
 
+The compilers are gcc, g++ and gdc (D programs run on `libd`, so there's no Phobos).
+
 `scripts/tools.py` tries what's on it.
+
+BFOS can build itself with those: `scripts/self/build.sh` runs there, and builds all of bfos-x86 but newlib.
+This has it do that, and then runs what it built (it takes over an hour):
+
+    ./build.sh --run python3 scripts/self.py
