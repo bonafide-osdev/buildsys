@@ -98,6 +98,10 @@ static int be(int argc, char **argv)
 	if (strcmp(what, "files") == 0) /* are only these open ? */
 		return (fcntl(0, F_GETFD) != -1) | (fcntl(1, F_GETFD) != -1) << 1 | (fcntl(2, F_GETFD) != -1) << 2
 			| (fcntl(3, F_GETFD) != -1) << 3 | (fcntl(4, F_GETFD) != -1) << 4;
+	if (strcmp(what, "exec") == 0) { /* have another in this one's place */
+		execl(ME, "spawning", "status", argv[2], (char *)NULL);
+		return 97;
+	}
 	return 98;
 }
 
@@ -258,6 +262,77 @@ static void try_files(void)
 	posix_spawn_file_actions_destroy(&actions);
 }
 
+/* vfork's child changes things for itself, and all of them are as they were here afterwards */
+static __attribute__((noinline)) pid_t try_child(int in, int out, const char *program)
+{
+	const pid_t pid = vfork();
+	if (pid == 0) {
+		signal(SIGUSR2, SIG_IGN);
+		if (chdir("/mem") != 0)
+			_exit(96);
+		dup2(out, 1);
+		close(in);
+		close(0);
+		execlp(program, program, "say", "from vfork", (char *)NULL);
+		_exit(95);
+	}
+	return pid;
+}
+
+static void try_vfork(void)
+{
+	char text[200], where[200];
+	int ends[2];
+	check("pipe", pipe(ends) == 0);
+	pid_t pid = try_child(ends[0], ends[1], "spawning");
+	check("vfork", pid > 0 && pid != getpid());
+	close(ends[1]);
+	read_all(ends[0], text, sizeof(text));
+	check("what it was given", strcmp(text, "3 from vfork blue /mem\n") == 0);
+	check("its status", status_of(pid) == 0);
+	close(ends[0]);
+	check("our files", fcntl(0, F_GETFD) != -1 && fcntl(1, F_GETFD) != -1 && fcntl(ends[0], F_GETFD) == -1);
+	check("our directory", strcmp(getcwd(where, sizeof(where)), "/") == 0);
+	check("our signals", signal(SIGUSR2, SIG_DFL) == SIG_DFL);
+
+	pid = try_child(-1, 1, "none"); /* (exec fails, so it ends) */
+	check("no such program", pid > 0 && WEXITSTATUS(status_of(pid)) == 95);
+
+	/* one in another */
+	pid = vfork();
+	if (pid == 0) {
+		const pid_t inside = vfork();
+		if (inside == 0)
+			execl(ME, "spawning", "status", "21", (char *)NULL);
+		_exit(WEXITSTATUS(status_of(inside)) + 1);
+	}
+	check("one in another", WEXITSTATUS(status_of(pid)) == 22);
+	check("exec", WEXITSTATUS(status_of(start("exec", "33", NULL))) == 33);
+	check("there are no more", waitpid(-1, NULL, 0) == -1 && errno == ECHILD);
+}
+
+/* A script that asks for a program that isn't there gets one with that name from PATH */
+static void try_script(void)
+{
+	static const char lines[] = "#! /none/spawning  say \n(this is never read)\n";
+	char name[] = "it", *arguments[] = { name, NULL };
+	pid_t pid;
+	char text[100];
+	posix_spawn_file_actions_t actions;
+	int fd = open("/mem/7", O_WRONLY | O_CREAT | O_TRUNC, 0755);
+	check("a script", fd >= 0 && write(fd, lines, sizeof(lines) - 1) == sizeof(lines) - 1 && close(fd) == 0);
+	posix_spawn_file_actions_init(&actions);
+	posix_spawn_file_actions_addopen(&actions, 1, "/mem/out.txt", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+	check("it runs", posix_spawn(&pid, "/mem/7", &actions, NULL, arguments, NULL) == 0 && status_of(pid) == 0);
+	posix_spawn_file_actions_destroy(&actions);
+	fd = open("/mem/out.txt", O_RDONLY);
+	read_all(fd, text, sizeof(text));
+	close(fd);
+	check("what it was given", strcmp(text, "3 /mem/7 blue /\n") == 0);
+	unlink("/mem/out.txt");
+	unlink("/mem/7");
+}
+
 static void try_signals(void)
 {
 	pid_t pid;
@@ -317,6 +392,8 @@ int main(int argc, char **argv)
 		return be(argc, argv);
 	try_starting();
 	try_files();
+	try_vfork();
+	try_script();
 	try_signals();
 	printf("%d things tried, %d wrong\n", tests, wrong);
 	printf("spawning: %s\n", wrong ? "some are WRONG" : "all right");
