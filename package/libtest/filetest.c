@@ -109,6 +109,15 @@ int main(void)
 	check("to another disk", fails(rename("moved/c", "/bfos/c"), EXDEV));
 	check("on a CD", fails(rename("/bfos/progs/filetest.bin", "/bfos/progs/x"), EROFS));
 
+	/* (more than one message has room for) */
+	static char many[50001], back[sizeof(many) + 10];
+	for (size_t i = 0; i < sizeof(many); i++)
+		many[i] = i * 7 + i / 256;
+	const int whole = open("whole", O_RDWR | O_CREAT | O_TRUNC, 0644);
+	check("write a lot at once", whole >= 0 && write(whole, many, sizeof(many)) == (ssize_t)sizeof(many));
+	check("read it at once", lseek(whole, 0, SEEK_SET) == 0 && read(whole, back, sizeof(back)) == (ssize_t)sizeof(many)
+		&& memcmp(many, back, sizeof(many)) == 0 && read(whole, back, 5) == 0 && close(whole) == 0 && unlink("whole") == 0);
+
 	/* (there's no such file) */
 	char nothing[4];
 	const int null = open("/dev/null", O_RDWR | O_CREAT | O_TRUNC, 0644);
