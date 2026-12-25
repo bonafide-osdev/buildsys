@@ -155,6 +155,13 @@ def fault(m):
     m.wait_screen("spawning: all right", 60)
 
 
+def move(m):
+    """Which programs can't go to another machine. (There isn't one here)"""
+    print("programs: does the kernel know which programs have to stay here ?")
+    m.type("movetest")
+    m.wait_shown(r"movetest: (all right|this kernel can't move programs)", 15)
+
+
 def main():
     """Run the checks."""
     ap = argparse.ArgumentParser()
@@ -172,7 +179,7 @@ def main():
         if f"{args.processors} of {args.processors} processors are ready" not in m.said() and args.processors > 1:
             raise two.Failed("it didn't find all of its processors")
         m.crash()
-        for part in (programs, ping, ctrl_c, terminal, fault):
+        for part in (programs, ping, ctrl_c, terminal, fault, move):
             part(m)
     except two.Failed as e:
         print(f"programs: FAIL: {e}")
