@@ -1,0 +1,47 @@
+Add BFOS to make
+
+Its shell and programs are in /tools/bin.
+
+--- a/build-aux/config.sub
++++ b/build-aux/config.sub
+@@ -1739,7 +1739,7 @@
+ 	     | nindy* | vxsim* | vxworks* | ebmon* | hms* | mvs* \
+ 	     | clix* | riscos* | uniplus* | iris* | isc* | rtu* | xenix* \
+ 	     | mirbsd* | netbsd* | dicos* | openedition* | ose* \
+-	     | bitrig* | openbsd* | secbsd* | solidbsd* | libertybsd* | os108* \
++	     | bfos* | bitrig* | openbsd* | secbsd* | solidbsd* | libertybsd* | os108* \
+ 	     | ekkobsd* | freebsd* | riscix* | lynxos* | os400* \
+ 	     | bosx* | nextstep* | cxux* | aout* | elf* | oabi* \
+ 	     | ptx* | coff* | ecoff* | winnt* | domain* | vsta* \
+--- a/src/job.c
++++ b/src/job.c
+@@ -76,7 +76,11 @@
+ 
+ #else
+ 
++#ifdef __bfos__
++const char *default_shell = "/tools/bin/sh";
++#else
+ const char *default_shell = "/bin/sh";
++#endif
+ int batch_mode_shell = 0;
+ 
+ #endif
+@@ -2430,6 +2434,9 @@
+     /* execvp() will use a default PATH if none is set; emulate that.  */
+     if (p == NULL)
+       {
++#ifdef __bfos__
++        p = "/tools/bin:/bfos/progs";
++#else
+         size_t l = confstr (_CS_PATH, NULL, 0);
+         if (l)
+           {
+@@ -2437,6 +2444,7 @@
+             confstr (_CS_PATH, dp, l);
+             p = dp;
+           }
++#endif
+       }
+ 
+     cmd = (char *)find_in_given_path (argv[0], p, NULL, 0);
