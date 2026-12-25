@@ -1,0 +1,14 @@
+#!/bin/sh
+# The D compiler that gcc's own D parts are built with (see gcc.lua). STAGING is where libd is. The bare metal
+# compiler, which is the same version, compiles, and i686-pc-bfos-g++ links
+link=yes
+for a; do
+	shift
+	case $a in
+	-c|-S|-E|-M|-MM) link=no;;
+	-static-libphobos) continue;;
+	esac
+	set -- "$@" "$a"
+done
+[ $link = no ] || exec i686-pc-bfos-g++ "$@" "$STAGING/d/dso.o" "$STAGING/lib/libd.a"
+exec i686-elf-gdc -march=i686 -nostdinc -fversion=BFOS -I"$STAGING/include/d" -fno-pic "$@"

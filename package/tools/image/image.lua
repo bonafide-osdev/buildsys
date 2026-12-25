@@ -10,7 +10,9 @@ depend('tools/binutils')
 depend('tools/busybox')
 depend('tools/gcc')
 depend('tools/hello')
+depend('tools/libd')
 depend('tools/make')
+depend('tools/nasm')
 
 local bd = builddir()
 

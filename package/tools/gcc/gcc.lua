@@ -1,9 +1,11 @@
 --[[
 The compiler that runs on BFOS, for /tools (see tools/image). It's built by tools/cross-gcc, from
-the same source, and has the libraries that made.
+the same source, and has the libraries that made. It compiles D as well, which is partly written in
+D itself: libd is what that part runs on.
 ]]
 require 'helpers/buildsys'
 
+depend('libd')
 depend('tools/cross-gcc')
 depend('tools/posix')
 
@@ -18,6 +20,7 @@ bd:extract(bd:fetch {
     uri = 'https://ftp.gnu.org/gnu/gcc/' .. src .. '/' .. src .. '.tar.xz',
 })
 bd:patch(src, 1, { './package/tools/cross-gcc/bfos.patch' })
+bd:patch(src, 1, { './package/tools/gcc/d.patch' })
 -- (the specs, and so on. It isn't in the patch, as this is easier to change)
 bd:fetch {
     method = 'copyfile',
@@ -45,7 +48,19 @@ bd:cp('', { '-R' }, cross .. '/i686-pc-bfos/include', tools .. '/i686-pc-bfos/')
 bd:shell('', 'cp ' .. cross .. '/i686-pc-bfos/lib/*.[ao] ' .. tools .. '/i686-pc-bfos/lib/')
 bd:cp('', { '-R' }, cross .. '/lib/gcc/i686-pc-bfos/' .. version, tools .. '/lib/gcc/i686-pc-bfos/')
 
-local path = { 'PATH=' .. cross .. '/bin:/usr/bin:/bin' }
+local path = { 'PATH=' .. cross .. '/bin:/usr/bin:/bin', 'STAGING=' .. bd.staging }
+-- (what tells the D runtime about the compiler itself)
+for _, file in ipairs({ 'gdc', './package/tools/libd/dso.c' }) do
+    bd:fetch {
+        method = 'copyfile',
+        uri = file,
+    }
+end
+bd:mkdir('', bd.staging .. '/d')
+bd:cp('', {}, 'gdc', bd.staging .. '/d/')
+bd:cmd('', cross .. '/bin/i686-pc-bfos-gcc', {
+    '-O2', '-c', 'dso.c', '-o', bd.staging .. '/d/dso.o',
+}, path)
 bd:cmd('build', '../' .. src .. '/configure', {
     '--build=x86_64-pc-linux-gnu',
     '--host=i686-pc-bfos',
@@ -56,7 +71,8 @@ bd:cmd('build', '../' .. src .. '/configure', {
     '--with-gxx-include-dir=/tools/i686-pc-bfos/include/c++/' .. version,
     '--with-newlib',
     '--with-arch=i686',
-    '--enable-languages=c,c++',
+    '--enable-languages=c,c++,d',
+    '--disable-libphobos',
     '--enable-initfini-array',
     '--disable-shared',
     '--disable-threads',
@@ -72,6 +88,8 @@ bd:cmd('build', '../' .. src .. '/configure', {
     '--disable-fixincludes',
     '--without-isl',
     '--without-zstd',
+    'GDC=' .. bd.staging .. '/d/gdc',
+    'GDCFLAGS=-Os',
     'CFLAGS=-Os',
     'CXXFLAGS=-Os',
 }, path)
