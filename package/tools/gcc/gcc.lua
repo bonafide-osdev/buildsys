@@ -75,7 +75,7 @@ bd:cmd('build', '../' .. src .. '/configure', {
     '--disable-libphobos',
     '--enable-initfini-array',
     '--disable-shared',
-    '--disable-threads',
+    '--enable-threads=posix',
     '--disable-tls',
     '--disable-multilib',
     '--disable-nls',

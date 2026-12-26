@@ -28,6 +28,8 @@ def hello(m):
     m.type("hellopp")
     m.wait_screen("C++ from hellopp", 30)
     m.wait_screen("one=0 three=2 two=1 43.5", 15)
+    m.type("threads")
+    m.wait_screen("threads: all right", 60)
 
 
 def compilers(m):

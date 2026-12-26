@@ -44,6 +44,11 @@ bd:cp('', { '-R' }, bd.staging .. '/include/.', tools .. '/include')
 
 -- (gcc looks there for i686-pc-bfos-as and so on)
 local path = { 'PATH=' .. bd.staging .. '/usr/bin:/usr/bin:/bin' }
+-- A directory can't be opened as a file. newlib's headers have these though, and that's all that
+-- the C++ library looks at. (It has other ways to do what they're for)
+for _, name in ipairs({ 'dirfd', 'fchmodat', 'fdopendir', 'openat', 'unlinkat' }) do
+    table.insert(path, 'glibcxx_cv_' .. name .. '=no')
+end
 
 bd:cmd('build', '../' .. src .. '/configure', {
     '--target=i686-pc-bfos',
@@ -53,7 +58,7 @@ bd:cmd('build', '../' .. src .. '/configure', {
     '--enable-languages=c,c++',
     '--enable-initfini-array',
     '--disable-shared',
-    '--disable-threads',
+    '--enable-threads=posix',
     '--disable-tls',
     '--disable-multilib',
     '--disable-nls',

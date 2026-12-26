@@ -1,6 +1,8 @@
 Add BFOS to gcc
 
-It's the same as i386-elf, with bfos.h (which is beside this) for how programs are linked.
+It's the same as i386-elf, with bfos.h (which is beside this) for how programs are linked, and
+threads that are always there. (emutls.c: pointer is a type, in BFOS's sys/types.h.
+libstdc++'s configure: there are clocks, as it can't link anything to see)
 
 --- a/config.sub
 +++ b/config.sub
@@ -40,3 +42,55 @@ It's the same as i386-elf, with bfos.h (which is beside this) for how programs a
  i[34567]86-*-elf*)
  	tmake_file="$tmake_file i386/t-crtstuff t-crtstuff-pic t-libgcc-pic"
  	;;
+--- a/libgcc/emutls.c
++++ b/libgcc/emutls.c
+@@ -31,7 +31,7 @@
+ #include "gthr.h"
+ 
+ typedef unsigned int word __attribute__((mode(word)));
+-typedef unsigned int pointer __attribute__((mode(pointer)));
++typedef unsigned int pointer __attribute__((mode(__pointer__)));
+ 
+ struct __emutls_object
+ {
+--- a/libgcc/gthr.h
++++ b/libgcc/gthr.h
+@@ -141,6 +141,12 @@
+ #define GTHREAD_USE_WEAK 0
+ #endif
+ 
++/* Whatever is linked with the C library has all of its threads.  */
++#ifdef __bfos__
++#undef GTHREAD_USE_WEAK
++#define GTHREAD_USE_WEAK 0
++#endif
++
+ #ifdef __GLIBC_PREREQ
+ #if __GLIBC_PREREQ(2, 34) && !defined(__gnu_hurd__)
+ /* glibc 2.34 and later has all pthread_* APIs inside of libc,
+--- a/libstdc++-v3/config/os/newlib/os_defines.h
++++ b/libstdc++-v3/config/os/newlib/os_defines.h
+@@ -33,6 +33,12 @@
+ // System-specific #define, typedefs, corrections, etc, go here.  This
+ // file will come before all others.
+ 
++#ifdef __bfos__
++/* Whatever is linked with the C library has all of its threads. (libgcc's
++   gthr.h says that too, but its names are changed here)  */
++#define _GLIBCXX_GTHREAD_USE_WEAK 0
++#endif
++
+ #ifdef __CYGWIN__
+ #define _GLIBCXX_GTHREAD_USE_WEAK 0
+ 
+--- a/libstdc++-v3/configure
++++ b/libstdc++-v3/configure
+@@ -21557,7 +21557,7 @@
+         ac_has_nanosleep=yes
+         ac_has_sched_yield=yes
+         ;;
+-      freebsd*|netbsd*|dragonfly*|rtems*)
++      freebsd*|netbsd*|dragonfly*|rtems*|bfos*)
+         ac_has_clock_monotonic=yes
+         ac_has_clock_realtime=yes
+         ac_has_nanosleep=yes

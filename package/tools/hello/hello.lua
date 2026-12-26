@@ -1,5 +1,6 @@
 --[[
-Do programs made by the compiler for BFOS work ? In C, and in C++ (with exceptions and streams)
+Do programs made by the compiler for BFOS work ? In C, and in C++ (with exceptions, streams, threads
+and file systems)
 ]]
 require 'helpers/buildsys'
 
@@ -8,7 +9,7 @@ depend('tools/posix')
 
 local bd = builddir()
 
-for _, file in ipairs({ 'hello.c', 'hellopp.cpp' }) do
+for _, file in ipairs({ 'hello.c', 'hellopp.cpp', 'threads.cpp' }) do
     bd:fetch {
         method = 'copyfile',
         uri = file,
@@ -22,6 +23,9 @@ bd:cmd('', tool .. 'gcc', {
 })
 bd:cmd('', tool .. 'g++', {
     '-O2', '-Wall', '-Wextra', '-s', '-o', dir .. '/hellopp', 'hellopp.cpp',
+})
+bd:cmd('', tool .. 'g++', {
+    '-O2', '-Wall', '-Wextra', '-s', '-o', dir .. '/threads', 'threads.cpp',
 })
 -- (for the compiler on BFOS to try)
 bd:mkdir('', bd.new_install .. '/tools/share')
