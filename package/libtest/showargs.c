@@ -3,6 +3,8 @@
  *   return N   return N from main
  *   exit N     give exit N, from a thread that isn't main's
  *   fault      write to where there's nothing
+ *   change     write to its own code
+ *   run        run some code that's in its data
  *   lots       print more than one message can have in it
  *   busy       never end: one thread's busy, one's asleep, one's waiting for a message, and one for
  *              another thread
@@ -14,6 +16,7 @@
 
 #include <pthread.h>
 #include <signal.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -97,6 +100,15 @@ int main(int argc, char **argv)
 		fflush(stdout);
 		int *volatile nowhere = NULL; /* (gcc can't see that it's always NULL) */
 		*nowhere = 1;
+	} else if (strcmp(what, "change") == 0) {
+		fflush(stdout);
+		*(volatile char *)(uintptr_t)main = 0;
+		printf("It changed its code\n");
+	} else if (strcmp(what, "run") == 0) {
+		static char code[] = { (char)0xc3 }; /* (ret) */
+		fflush(stdout);
+		((void (*)(void))(uintptr_t)code)();
+		printf("It ran its data\n");
 	} else if (strcmp(what, "busy") == 0) {
 		printf("It's busy\n");
 		pthread_join(threads[0], NULL);

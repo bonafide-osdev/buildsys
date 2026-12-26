@@ -24,7 +24,7 @@ feature('libthing:url', 'git@github.com:bonafide-osdev/libthing.git#876d17afa971
 feature('libudp:url', 'git@github.com:bonafide-osdev/UDP.git#0a5d57099513696778e17bc8ef333469cfc7cb6e')
 feature('libvfs:url', 'git@github.com:bonafide-osdev/libvfs.git#9eb497eb5e9f18e6e690fd2a301255852a2b56a0')
 feature('libvirtio:url', 'git@github.com:bonafide-osdev/libvirtio.git#32c102152fb35c215532e9c37aae855506fc53be')
-feature('loader:url', 'git@github.com:bonafide-osdev/loader.git#6d6e43703bead28ecea5d233aa7663924570f1fa')
+feature('loader:url', 'git@github.com:bonafide-osdev/loader.git#466bdcbee96446b3e5a46df257aca843c0001bb0')
 feature('memfs:url', 'git@github.com:bonafide-osdev/memfs.git#ee8b79093e7234c4ff1bb4c083376c30be624fdf')
 feature('mouse:url', 'git@github.com:bonafide-osdev/mouse.git#07d8b6f629eca5b82257fe92f4577a2ce3017149')
 feature('net:url', 'git@github.com:bonafide-osdev/net.git#7bfe55fe399c4b5c8b54995ec1f0d3a99e9a8f43')
