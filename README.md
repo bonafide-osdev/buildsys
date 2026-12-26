@@ -38,6 +38,13 @@ threads) are in the `lib` repository.
 `config/boot-test*.conf` say what successful boot output looks like.
 The other tests use KVM if there's a `/dev/kvm` (`BFOS_KVM=0` says not to).
 
+## Starting from a hard disk
+
+`scripts/harddisk.py` makes a disk with GRUB and an ext2 partition, which has what's on the CD. BFOS can write to it:
+
+    ./build.sh --run python3 scripts/harddisk.py output/bfos.img
+    qemu-system-i386 -m 512 -drive file=output/bfos.img,format=raw
+
 ## Programs from somewhere else
 
 BFOS itself is made with a bare metal compiler. Programs that weren't written for it
@@ -59,7 +66,7 @@ The compilers are gcc, g++ and gdc (D programs run on `libd`, so there's no Phob
 
 `scripts/tools.py` tries what's on it.
 
-BFOS can build itself with those: `scripts/self/build.sh` runs there, and builds all of bfos-x86 but newlib.
-This has it do that, and then runs what it built (it takes over an hour):
+BFOS can build itself with those: `scripts/self/build.sh` runs there, and builds all of bfos-x86.
+This has it do that, copy it over what it started from, and start from that:
 
     ./build.sh --run python3 scripts/self.py
