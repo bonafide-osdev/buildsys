@@ -107,6 +107,11 @@ class Network(threading.Thread):
                 self.send(late[1], late[2])
 
 
+def accelerator():
+    """The options for qemu to use KVM, if it can (see build.sh)."""
+    return ["-accel", "kvm" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "tcg"]
+
+
 class Machine:
     """One of them. mac is its network card's address. extra: more options for
     qemu. programs: which it starts (a set from helpers/programs.lua).
@@ -122,7 +127,7 @@ class Machine:
         if os.path.exists(self.log):
             os.unlink(self.log)
         self.qemu = subprocess.Popen([
-            "qemu-system-" + args.machine, "-m", str(args.memory), "-cdrom", args.image, "-boot", "d",
+            "qemu-system-" + args.machine, *accelerator(), "-m", str(args.memory), "-cdrom", args.image, "-boot", "d",
             "-display", "none", "-serial", "null", "-debugcon", "file:" + self.log,
             "-global", "isa-debugcon.iobase=0xe9", "-monitor", "unix:" + self.monitor + ",server,nowait",
             "-no-reboot", "-smbios", "type=1,version=bfos-" + programs,

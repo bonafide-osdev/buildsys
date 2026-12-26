@@ -36,6 +36,7 @@ release's `COPYING.NEWLIB`). Our own parts (the system calls, malloc, locks and
 threads) are in the `lib` repository.
 
 `config/boot-test*.conf` say what successful boot output looks like.
+The other tests use KVM if there's a `/dev/kvm` (`BFOS_KVM=0` says not to).
 
 ## Programs from somewhere else
 
