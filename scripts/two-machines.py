@@ -84,7 +84,7 @@ class Network(threading.Thread):
         self.cut = False  # (then nothing gets anywhere)
         self.counts = {"sent": 0, "lost": 0, "twice": 0, "late": 0}
         self.random = random.Random(7373)
-        self.slow = 0  # (seconds that each big packet takes)
+        self.slow = 0  # (how many seconds later TCP's packets get there)
         self.bigs = 0  # (packets of more than 1000 bytes)
         self.kernels = Kernels()
         self.at_packet = None  # (something that the kernels say, how many of those, how many packets after that, and what to do then)
@@ -103,7 +103,6 @@ class Network(threading.Thread):
         """A machine has sent this, so the others get it. Or not."""
         if len(packet) > 1000:
             self.bigs += 1
-            time.sleep(self.slow)
         found = self.kernels.heard(packet)
         if self.at_packet:
             what, count, after, do = self.at_packet
@@ -116,7 +115,9 @@ class Network(threading.Thread):
         for to in [m for m in self.waiting if m is not came_from]:
             self.counts["sent"] += 1
             luck = self.random.uniform(0, 100)
-            if self.cut or luck < self.loss:
+            if self.slow and not self.cut and packet[4 + 12:4 + 14] == b"\x08\x00" and packet[4 + 14 + 9] == 6:
+                self.late.append((time.time() + self.slow, to, packet))
+            elif self.cut or luck < self.loss:
                 self.counts["lost"] += 1
             elif luck < self.loss * 2:
                 self.counts["late"] += 1
@@ -453,7 +454,8 @@ def moving(a, b, ids, pages, where="there"):
     this = rf"movetest to {pages} \w+\n[^$]*"  # (what's after that on the screen)
     took = a.wait_shown(this + r"moving it said \d+, after (\d+) ms", 60 + pages // 25)
     moved(a, this, where)
-    print(f"  {pages} more pages: it was all right {where}, after {took} ms")
+    stopped = re.findall(r"NET: it was (stopped for \d+ ms, .*)", a.said())[-1] if where == "there" else "never stopped"
+    print(f"  {pages} more pages: it was all right {where}, after {took} ms ({stopped})")
     if where == "there":
         b.wait("NET: '.*' has moved here from machine", 1)
         b.wait("Destroyed process", 10)
@@ -470,7 +472,7 @@ def travels(a, machines, ids):
     """One goes to each of the others, and then back. (The first doesn't have it for most of that, so it asks whichever does)"""
     a.type("movetest to 10 " + " ".join(ids[1:] + ids[1:2] + ["0"]))
     this = r"movetest to 10 [\w ]+\n[^$]*"
-    a.wait_shown(this + r"(moving it said 1,[^$]*){" + str(len(ids) + 1) + "}", 120)
+    a.wait_shown(this + r"(moving it said 1,[^$]*){" + str(len(ids) + 1) + "}", 300)
     moved(a, this)
     for m in machines:
         m.wait("NET: '.*' has moved here from machine", 1)
@@ -625,10 +627,10 @@ def jobs(network, a, b, ids, ip):
     look(1)
     a.type(f"move {pid} here", False)
     network.bigs = 0
-    network.slow = 0.005  # (or it's all been sent before the key's been pressed)
+    network.slow = 0.1  # (or it's all been sent while the program's being copied)
     b.type(f"fetch {ip}/ /mem/served")
     end = time.time() + 30
-    while network.bigs < 100:
+    while network.bigs < 20:
         if time.time() > end:
             raise Failed("the file isn't being sent")
         time.sleep(0.01)
@@ -636,8 +638,8 @@ def jobs(network, a, b, ids, ip):
     a.wait_shown(rf"\$move {pid} {ids[1]}\nMoved\n\$move {pid} here\n(Moved)\n\$$", 60)
     if re.search(r"/mem/served\nGot", b.screen()):
         raise Failed("it had all been sent before the program had moved")
+    b.wait_shown(r"/mem/served\nGot (\d+) bytes", 120)
     network.slow = 0
-    b.wait_shown(r"/mem/served\nGot (\d+) bytes", 60)
     b.type("movetest check /mem/served")
     b.wait_shown(r"movetest: (\d+) numbers, all right", 30)
     move(pid, ids[1])

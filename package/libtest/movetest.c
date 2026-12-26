@@ -388,13 +388,51 @@ static u32 count_in(void)
 	}
 }
 
+/* Memory that's written, freed and allocated again all the time, as most of it's copied while we're running. What's there has to be what
+ * was written last, or 0s if it's new */
+#define BLOCKS 64
+#define BLOCK_PAGES 4
+#define WORDS (PAGE / sizeof(u32))
+
+static void *change_memory(void *p)
+{
+	static u32 *block[BLOCKS], number[BLOCKS];
+	(void)p;
+	for (u32 i = 1; !over; i++) {
+		const u32 which = i * 7 % BLOCKS;
+		u32 *is = block[which];
+		for (u32 page = 0; is != NULL && page < BLOCK_PAGES; page++) {
+			const u32 want = (page == number[which] % BLOCK_PAGES) ? 0 : number[which] + page;
+			check("memory that was written", is[page * WORDS] == want && is[page * WORDS + WORDS - 1] == want);
+		}
+		if (is != NULL && i % 3 == 0) {
+			bunalloc((pointer)is, BLOCK_PAGES * PAGE);
+			is = NULL;
+		}
+		if (is == NULL) {
+			is = block[which] = balloc(BLOCK_PAGES * PAGE);
+			check("allocating some", is != NULL);
+			for (u32 page = 0; is != NULL && page < BLOCK_PAGES; page++)
+				check("memory that's new", is[page * WORDS] == 0 && is[page * WORDS + WORDS - 1] == 0);
+		}
+		number[which] = i;
+		for (u32 page = 0; is != NULL && page < BLOCK_PAGES; page++) /* (one of them is all 0 again) */
+			is[page * WORDS] = is[page * WORDS + WORDS - 1] = (page == i % BLOCK_PAGES) ? 0 : i + page;
+		if (i % 8 == 0)
+			thread_sleep(10);
+	}
+	return NULL;
+}
+
 static void until_told(void)
 {
-	pthread_t counter;
+	pthread_t counter, changer;
+	check("a thread", pthread_create(&changer, NULL, change_memory, NULL) == 0);
 	check("a thread", pthread_create(&counter, NULL, count_out, NULL) == 0);
 	check("how far it got", count_in() > 0);
 	over = true;
 	pthread_join(counter, NULL);
+	pthread_join(changer, NULL);
 }
 
 /* What the one that's moved does */
