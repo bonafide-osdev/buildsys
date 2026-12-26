@@ -11,7 +11,7 @@ cp "$work/src/build/Makefile.common" "$staging/build/" || exit 1
 # (the libraries in the order that they need each other, and then anything)
 for p in initldr mm lib libauth libdevmgr libvfs libthing libudp libconsole libvirtio libd \
 		loader auth devmgr vfs console net cluster pci ide keyboard mouse rtl8139 e1000 virtio-net video serial \
-		ramdisk floppy virtio-blk fat ext2 iso9660 memfs test dtest ping pong sleep testconsole testthing \
+		ramdisk floppy virtio-blk ahci fat ext2 iso9660 memfs test dtest ping pong sleep testconsole testthing \
 		compliance crash libtest; do
 	[ -f "$work/$p.built" ] && continue
 	for target in all install install-dev; do
