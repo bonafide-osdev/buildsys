@@ -14,7 +14,7 @@ bd = builddir()
 for _, file in ipairs({ 'Makefile', 'one.mk', 'libtest.h', 'libinlib.c', 'libbeside.c', 'libgone.c',
         'uselibs.c', 'usesgone.c', 'nothing.c', 'manyruns.c', 'hungry.c', 'nettest.c',
         'showargs.c', 'manystops.c', 'endings.c', 'spawning.c',
-        'filetest.c' }) do
+        'filetest.c', 'bigfile.c' }) do
     bd:fetch {
         method = 'copyfile',
         uri = file,

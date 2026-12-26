@@ -34,6 +34,10 @@ for target in bfos-x86 bfos-AMD64 npm-x86 initldr-AMD64 mm-linux; do
 	./build.sh "${target}" --quietly --clean
 done
 
+echo "== ahci with a pretend controller"
+./build.sh --run output/bfos-x86/ahci/work/ahci/test/go.sh output/bfos-x86/lib/work/lib/include /tmp/ahci-test 1 30 \
+	> output/check-ahci.log 2>&1 || { tail -n 40 output/check-ahci.log; echo "check-code: ahci: FAIL" >&2; exit 1; }
+
 echo "== boot"
 # (at the same time. With little memory, qemu's usual amount, and a lot: what the
 # boot loader leaves behind in it depends on how much there is. bfos-x86 has two
@@ -122,6 +126,10 @@ bfos-x86 bfos-x86 programs
 npm-x86 npm-x86 programs
 bfos-AMD64 bfos-AMD64 programs
 bfos-x86 bfos-x86 two-machines --kernel mm
+bfos-x86-smp bfos-x86 sata --processors 4
+bfos-x86-q35 bfos-x86 sata --q35
+bfos-AMD64 bfos-AMD64 sata --processors 4
+npm-x86 npm-x86 sata
 bfos-x86 bfos-x86 packets
 npm-x86 npm-x86 packets
 bfos-x86 bfos-x86 discs
