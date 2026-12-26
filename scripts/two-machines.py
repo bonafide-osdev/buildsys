@@ -185,41 +185,19 @@ def accelerator():
 NOISE = ("OTHER END IS GONE\n", "OTHER END CANT HANDLE THIS\n")
 
 
-class Machine:
-    """One of them. mac is its network card's address. extra: more options for
-    qemu. programs: which it starts (a set from helpers/programs.lua).
-    card: which sort of network card. write: see starts_from. kvm: False if the test
-    looks for whole lines of the log, as programs' lines get mixed with KVM."""
+class Log:
+    """What a machine says. at is how much of it has been looked at."""
 
-    def __init__(self, args, work, name, mac, network, extra=(), programs="net", card="e1000", write=False, kvm=True):
-        self.name = name
-        self.machine = args.machine
-        self.work = os.path.join(work, name)
-        os.makedirs(self.work, exist_ok=True)
-        self.log = os.path.join(self.work, "debugcon.log")
-        self.monitor = os.path.join(self.work, "monitor.sock")
-        self.at = 0  # (how much of the log has been looked at)
-        if os.path.exists(self.log):
-            os.unlink(self.log)
-        self.qemu = subprocess.Popen([
-            "qemu-system-" + args.machine, *(accelerator() if kvm else ("-accel", "tcg")),
-            "-m", str(args.memory), *starts_from(args.image, write),
-            "-display", "none", "-serial", "null", "-debugcon", "file:" + self.log,
-            "-global", "isa-debugcon.iobase=0xe9", "-monitor", "unix:" + self.monitor + ",server,nowait",
-            "-no-reboot", "-smbios", "type=1,version=bfos-" + programs,
-            "-netdev", network + ",id=n", "-device", card + ",netdev=n,mac=" + mac, *extra])
+    def __init__(self, of, file):
+        self.of, self.file, self.at = of, file, 0
 
     def said(self):
-        """All that it's said, without what the kernels can say in the middle of a program's line."""
-        text = boot_test.read_text(self.log)
-        for noise in NOISE:
-            text = text.replace(noise, "")
-        # (if it's only said the start of one, that would move what's after it later)
-        for noise in NOISE:
-            for length in range(len(noise) - 1, 0, -1):
-                if text.endswith(noise[:length]):
-                    return text[:-length]
-        return text
+        """All of it."""
+        return boot_test.read_text(self.file).replace("\r", "")
+
+    def skip(self):
+        """What's been said already doesn't matter."""
+        self.at = len(self.said())
 
     def wait(self, pattern, seconds):
         """Wait until it says this, after what's been waited for before. Returns the match."""
@@ -229,17 +207,58 @@ class Machine:
             if found:
                 self.at = found.end()
                 return found
-            if self.qemu.poll() is not None:
-                raise Failed(f"{self.name} has stopped")
+            if self.of.qemu.poll() is not None:
+                raise Failed(f"{self.of.name} has stopped")
             if time.time() > end:
-                raise Failed(f"{self.name} didn't say '{pattern}' in {seconds} seconds")
+                raise Failed(f"{self.of.name} didn't say '{pattern}' in {seconds} seconds")
             time.sleep(0.2)
+
+
+class Machine(Log):
+    """One of them. mac is its network card's address. extra: more options for
+    qemu. programs: which it starts (a set from helpers/programs.lua).
+    card: which sort of network card. write: see starts_from. kvm: False if the test
+    looks for whole lines of the log, as programs' lines get mixed with KVM. The kernels say what they do on the
+    serial port too, so kernel has only their lines, which are whole."""
+
+    def __init__(self, args, work, name, mac, network, extra=(), programs="net", card="e1000", write=False, kvm=True):
+        super().__init__(self, os.path.join(work, name, "debugcon.log"))
+        self.name = name
+        self.machine = args.machine
+        self.work = os.path.join(work, name)
+        os.makedirs(self.work, exist_ok=True)
+        self.log = self.file
+        self.kernel = Log(self, os.path.join(self.work, "kernel.log"))
+        self.monitor = os.path.join(self.work, "monitor.sock")
+        for log in (self.log, self.kernel.file):
+            if os.path.exists(log):
+                os.unlink(log)
+        self.qemu = subprocess.Popen([
+            "qemu-system-" + args.machine, *(accelerator() if kvm else ("-accel", "tcg")),
+            "-m", str(args.memory), *starts_from(args.image, write),
+            "-display", "none", "-serial", "file:" + self.kernel.file, "-debugcon", "file:" + self.log,
+            "-global", "isa-debugcon.iobase=0xe9", "-monitor", "unix:" + self.monitor + ",server,nowait",
+            "-no-reboot", "-smbios", "type=1,version=bfos-" + programs,
+            "-netdev", network + ",id=n", "-device", card + ",netdev=n,mac=" + mac, *extra])
+
+    def said(self):
+        """All that it's said, without what the kernels can say in the middle of a program's line."""
+        text = super().said()
+        for noise in NOISE:
+            text = text.replace(noise, "")
+        # (if it's only said the start of one, that would move what's after it later)
+        for noise in NOISE:
+            for length in range(len(noise) - 1, 0, -1):
+                if text.endswith(noise[:length]):
+                    return text[:-length]
+        return text
 
     def never(self, pattern):
         """It can't have said this at all."""
-        found = re.search(pattern, re.sub(ON_PURPOSE, "", self.said()))
-        if found:
-            raise Failed(f"{self.name} said '{found.group(0)}'")
+        for log in (self, self.kernel):
+            found = re.search(pattern, re.sub(ON_PURPOSE, "", log.said()))
+            if found:
+                raise Failed(f"{self.name} said '{found.group(0)}'")
 
     def press(self, *keys):
         """Press some keys."""
@@ -441,11 +460,13 @@ def lose_program(a, b, ids, stop):
     """a has a program running on b, and stop (one of them) stops for so long that it's given up on."""
     a.type(f"on {ids[1]} showargs read {stop.name}")
     a.wait_screen(f"[read] [{stop.name}]", 30)
-    a.at, b.at = len(a.said()), len(b.said())
+    a.skip()
+    b.skip()
+    b.kernel.skip()
     boot_test.monitor(stop.monitor, "stop")
     if stop is a:
         b.wait(f"CLUSTER: machine {ids[0]} is dead", 45)
-        b.wait("PROCESS: .* is ended, as the machine that it was for is gone", 5)
+        b.kernel.wait("PROCESS: .* is ended, as the machine that it was for is gone", 5)
     else:
         a.wait(f"CLUSTER: machine {ids[1]} is dead", 45)
     boot_test.monitor(stop.monitor, "cont")
@@ -454,7 +475,7 @@ def lose_program(a, b, ids, stop):
     a.press("ret")
     a.wait_screen("showargs stopped without saying why", 15)
     if stop is b:
-        b.wait("PROCESS: .* is ended, as the machine that it was for is gone", 15)
+        b.kernel.wait("PROCESS: .* is ended, as the machine that it was for is gone", 15)
     for m, other in ((a, ids[1]), (b, ids[0])):
         m.at = m.said().rindex("CLUSTER: machine")
         m.wait(f"CLUSTER: found machine {other} at", 15)
@@ -467,7 +488,7 @@ def full(a, b, ids):
     b.at = 0
     # (the first is too little to make a process, and the second for what's in it)
     for left, name in ((100, "showargs"), (200, "uselibs")):
-        use = int(re.findall(r"\((\d+) pages are free\)", b.said())[-1]) - left
+        use = int(re.findall(r"\((\d+) pages are free\)", b.kernel.said())[-1]) - left
         b.type(f"showargs use {use}")
         b.wait_screen(f"It uses {use} pages", 60)
         a.type(f"on {ids[1]} {name}")
@@ -482,7 +503,8 @@ def full(a, b, ids):
 def moving(a, b, ids, pages, where="there"):
     """A program with this many more pages than it needs goes from a to b while it's running, or stays where it is if b
     has no room for it. (It says whether it noticed: see package/libtest/movetest.c)"""
-    b.at = len(b.said())
+    b.skip()
+    b.kernel.skip()
     a.type(f"movetest to {pages} {ids[1]}")
     this = rf"movetest to {pages} \w+\n[^$]*"  # (what's after that on the screen)
     took = a.wait_shown(this + r"moving it said \d+, after (\d+) ms", 60 + pages // 25)
@@ -491,7 +513,7 @@ def moving(a, b, ids, pages, where="there"):
     print(f"  {pages} more pages: it was all right {where}, after {took} ms ({stopped})")
     if where == "there":
         b.wait("NET: '.*' has moved here from machine", 1)
-        b.wait("Destroyed process", 10)
+        b.kernel.wait("Destroyed process", 10)
 
 
 def moved(a, this, where="there"):
@@ -529,14 +551,15 @@ def execs(a, b, ids):
         pid = a.wait_shown(r"\$jobs\n[^$]*?(\d+) +here +movetest\n[^$]*\$$", 15)
         if when == "after":
             time.sleep(13)
-        a.at, b.at = len(a.said()), len(b.said())
+        a.kernel.skip()
+        b.kernel.skip()
         a.type(f"move {pid} {ids[1]}")
         a.wait_shown(rf"\$move {pid} {ids[1]}\n(Moved)\n\$$", 60)
         time.sleep(20)
         a.type("jobs")
         a.wait_shown(r"\$jobs\n(?:\d+ +here +clustertest\n)*(\$)$", 30)
-        there = len(re.findall("created process", b.said()[b.at:]))
-        here = len(re.findall("created process", a.said()[a.at:]))
+        there = len(re.findall("created process", b.kernel.said()[b.kernel.at:]))
+        here = len(re.findall("created process", a.kernel.said()[a.kernel.at:]))
         a.type(f"movetest check /mem/exec-{when}")
         said = a.wait_shown(rf"exec-{when}\nmovetest: (.*numbers.*)", 30)
         print(f"  moved {when} it used exec: {said}. After that {there} started there, and {here} here")
@@ -567,7 +590,7 @@ def passes_through(a, machines, ids, lost):
 
 def free_pages(m):
     """How many pages did it have, when a process last ended ?"""
-    return int(re.findall(r"\((\d+) pages are free\)", m.said())[-1])
+    return int(re.findall(r"\((\d+) pages are free\)", m.kernel.said())[-1])
 
 
 def fail_once(network, a, b, ids, number, what, at):
@@ -583,8 +606,8 @@ def fail_once(network, a, b, ids, number, what, at):
 
     stopped = {"stop a": a, "stop b": b, "pause b": b}.get(what)
     for m in (a, b):
-        m.at = len(m.said())
-    start = a.at
+        m.skip()
+    start = len(a.kernel.said())
     a.type(f"echo number {number}")
     a.wait_shown(rf"(\nnumber {number}\n)", 15)
     network.at_packet = (*at, stop(stopped) if stopped else cut) if what else None
@@ -614,7 +637,7 @@ def fail_once(network, a, b, ids, number, what, at):
         raise Failed(f"{what} at packet {at}: a program that was moved said '{said}':\n{a.screen()}")
     # (there were two of them, one of which could have ended somewhere else. This can be before what's above)
     end = time.time() + 20
-    while a.said()[start:].count("Destroyed process") < (1 if back or said == "all right there" else 2):
+    while a.kernel.said()[start:].count("Destroyed process") < (1 if back or said == "all right there" else 2):
         if time.time() > end:
             raise Failed(f"{what} at packet {at}: they haven't all ended")
         time.sleep(0.2)
@@ -755,11 +778,11 @@ def elsewhere(a, b, ids):
 
 def stop(screen, on, machine, number):
     """Ctrl-C ends a program, which is on some machine, and all of its threads."""
-    machine.at = len(machine.said())
+    machine.kernel.skip()
     screen.type(f"{on}showargs busy {number}")
     screen.wait_screen(f"[busy] [{number}]", 60)
     screen.press("ctrl-c")
-    machine.wait("Destroyed process 'showargs'", 15)
+    machine.kernel.wait("Destroyed process 'showargs'", 15)
 
 
 def shell(a, b, ids, ip, machines, all_ids):

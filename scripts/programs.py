@@ -70,37 +70,37 @@ def ping(m):
 
 def free_pages(m):
     """How many there are, once a program that does nothing much has ended."""
-    m.at = len(m.said())
+    m.kernel.skip()
     m.type("showargs count")
-    m.wait(r"Destroyed process 'showargs'", 15)
-    return int(re.findall(r"Destroyed process 'showargs' \((\d+) pages", m.said())[-1])
+    m.kernel.wait(r"Destroyed process 'showargs'", 15)
+    return int(re.findall(r"Destroyed process 'showargs' \((\d+) pages", m.kernel.said())[-1])
 
 
 def ctrl_c(m):
     """It ends all of a program, whatever that's doing, and what's typed isn't lost."""
     print("programs: does Ctrl-C stop them ?")
     gone = r"Destroyed process 'showargs'"
-    m.at = len(m.said())
+    m.kernel.skip()
     m.type("showargs busy")
     m.wait_screen("It's busy", 15)
     m.press("ctrl-c")
     m.wait_screen("^C", 15)
-    m.wait(gone, 10)
+    m.kernel.wait(gone, 10)
     m.type("showargs catch")
     m.wait_screen("It's ready", 15)
     m.press("ctrl-c")
     m.wait_screen("It got signal 2", 15)
     m.press("ctrl-c")  # (it doesn't get to do anything about the second)
-    m.wait(gone, 10)
+    m.kernel.wait(gone, 10)
     m.type("showargs read")
     m.wait_screen("[read]", 15)
     m.type("before")
     m.wait_screen("<before>", 15)
     m.press("ctrl-c")
-    m.wait(gone, 10)
+    m.kernel.wait(gone, 10)
     m.type("showargs exit 44")
     m.wait_screen("(showargs returned 44)", 15)
-    m.wait(gone, 10)  # (it was another thread that did)
+    m.kernel.wait(gone, 10)  # (it was another thread that did)
     m.type("showargs nap")
     m.wait_screen("[nap]", 15)
     m.type("showargs typed early")
@@ -142,7 +142,7 @@ def fault(m):
     print("programs: what if one crashes ?")
     m.type("showargs fault")
     m.wait_screen("showargs stopped without saying why", 15)
-    if "Data start = " in m.said():  # (only MM stops it writing to its code)
+    if "Data start = " in m.kernel.said():  # (only MM stops it writing to its code)
         print("programs: can one write to its code, or run its data ?")
         m.type("showargs change")
         m.type("showargs changed")
@@ -204,7 +204,7 @@ def main():
     # (more at once finds more that's wrong. And "net" has no driver for a hard disk's files)
     try:
         m.ready(60)
-        if f"{args.processors} of {args.processors} processors are ready" not in m.said() and args.processors > 1:
+        if f"{args.processors} of {args.processors} processors are ready" not in m.kernel.said() and args.processors > 1:
             raise two.Failed("it didn't find all of its processors")
         m.crash()
         for part in (programs, ping, ctrl_c, terminal, fault, move):

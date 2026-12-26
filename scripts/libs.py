@@ -86,11 +86,11 @@ def check(m):
         m.wait(f"LOADER: couldn't start '/hard/{name}.bin'", 15)
 
     print("libs: does it work every time ?")
+    start = len(m.kernel.said())
     m.type("run /bfos/progs/manyruns.bin")
-    start = m.at
     m.wait("LIBTEST: started 1000 programs, and 0 were wrong", 240)
     # (the first few are for what's only needed once. The last could still have something running)
-    free = [int(n) for n in re.findall(r"process '(?:a program|USELIBS)' \((\d+) pages", m.said()[start:])]
+    free = [int(n) for n in re.findall(r"process '(?:a program|USELIBS)' \((\d+) pages", m.kernel.said()[start:])]
     lost = max(free[20:60]) - max(free[-40:])
     print(f"libs: {len(free)} have ended, and {lost} pages haven't come back")
     if len(free) < 390 or lost > LOST:
