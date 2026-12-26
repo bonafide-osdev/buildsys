@@ -24,7 +24,7 @@ spec.loader.exec_module(two)
 
 BIG = 4  # MiB
 BAD_BLOCK = 2000  # (which 512 byte sector of /bad/file can't be read)
-BIGFILE = "/bfos/progs/bigfile.bin"
+BIGFILE = "./bigfile.bin"
 
 
 def make_file(path, mib):
@@ -92,9 +92,10 @@ def check(m):
     """Do all of it."""
     m.ready(90)
     end = time.time() + 30
-    while len(re.findall("(?:EXT2|FAT|ISO9660): found", m.said())) < 5 and time.time() < end:
+    while len(re.findall("EXT2: found|FAT: it's FAT32|ISO9660: found", m.said())) < 4 and time.time() < end:
         time.sleep(1)
     m.crash()
+    m.type("cd /bfos/progs")  # (there's less to type then)
     for disk in ("ext", "fat", "satacd"):
         print(f"sata: is a big file on /{disk} right ?")
         run(m, f"{BIGFILE} check {BIG} /{disk}/file", f"right: /{disk}/file")
