@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -91,6 +92,30 @@ static int type_of(const char *path, const char *name)
 	if (d != NULL)
 		closedir(d);
 	return type;
+}
+
+/* When something was changed can be set. (On FAT it's only every other second) */
+static void times(const char *base)
+{
+	char top[64];
+	struct stat s;
+	const struct timeval then[2] = { { 0, 0 }, { 1000000000, 0 } };
+	const struct timespec now[2] = { { 0, UTIME_OMIT }, { 0, UTIME_NOW } };
+	snprintf(top, sizeof(top), "%s/times", base);
+	check("a directory for times", mkdir(top, 0755) == 0 && chdir(top) == 0 && put("file", "one"));
+	check("an old file", utimes("file", then) == 0 && stat("file", &s) == 0 && s.st_mtime == 1000000000 && s.st_size == 3);
+	check("it's new if it's written to", put("file", "two") && stat("file", &s) == 0 && s.st_mtime > 1767225600);
+	check("or if it's set to now", utimes("file", then) == 0 && utimensat(AT_FDCWD, "file", now, 0) == 0 && stat("file", &s) == 0
+		&& s.st_mtime > 1767225600);
+	check("an old directory", utimes(top, then) == 0 && utimes(base, then) == 0); /* (stat doesn't say when they are) */
+	check("one that isn't there", fails(utimes("none", then), ENOENT));
+	if (symlink("file", "l") == 0) {
+		const struct timespec old[2] = { { 0, 0 }, { 1000000000, 0 } };
+		check("an old link", utimensat(AT_FDCWD, "l", old, AT_SYMLINK_NOFOLLOW) == 0 && lstat("l", &s) == 0
+			&& s.st_mtime == 1000000000 && stat("l", &s) == 0 && s.st_mtime > 1767225600);
+		check("through a link", utimes("l", then) == 0 && stat("file", &s) == 0 && s.st_mtime == 1000000000 && unlink("l") == 0);
+	}
+	check("tidy up times", unlink("file") == 0 && chdir("/") == 0 && rmdir(top) == 0);
 }
 
 /* Symbolic links, in a directory of this file system */
@@ -213,9 +238,11 @@ int main(int argc, char **argv)
 	vfs_files_for_libc();
 	if (argc > 1) {
 		links(argv[1]);
+		times(argv[1]);
 		return result();
 	}
 	links("/mem");
+	times("/mem");
 	check("mkdir", mkdir("/mem/ft", 0755) == 0 && chdir("/mem/ft") == 0 && mkdir("sub", 0755) == 0);
 
 	/* (more than readdir gets at once) */
