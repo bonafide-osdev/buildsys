@@ -7,11 +7,11 @@ Add BFOS to newlib
 - regcomp.c: basic regular expressions have \|, \+, \?, \< and \>, as GNU's do. (The first three can't be
   used with \1 and so on: that's an error.)
 - posix, unix: lib has what's to do with directories and starting programs.
-- stdio.h: temporary files go in memory.
+- stdio.h: temporary files go in memory. remove.c: lib has it, as it's for directories too.
 - sys/stat.h: there's lstat.
-- sys/features.h, sys/config.h: there are clocks, and threads, each with its own errno. (pthread.h has
-  more than lib does so far)
-- sys/_pthreadtypes.h: a thread and a mutex are what lib has.
+- sys/features.h, sys/config.h: there are clocks, and threads, each with its own errno, with timeouts and read/write
+  locks. (pthread.h has more than lib does so far)
+- sys/_pthreadtypes.h: a thread, a mutex and a read/write lock are what lib has.
 - signal: lib has those (SIGNAL_PROVIDED), as signals are messages.
 - misc/lock.c: lib has real locks, so these ones that do nothing are left out.
 - sys/dirent.h: what a directory has.
@@ -104,6 +104,18 @@ Add BFOS to newlib
  
  /* Condition Variables */
  
+@@ -220,7 +235,11 @@
+ #if defined(_POSIX_READER_WRITER_LOCKS)
+ typedef __uint32_t pthread_rwlock_t;         /* POSIX RWLock Object */
+ 
++#if defined(__bfos__)
++#define _PTHREAD_RWLOCK_INITIALIZER ((pthread_rwlock_t) 0)
++#else
+ #define _PTHREAD_RWLOCK_INITIALIZER ((pthread_rwlock_t) 0xFFFFFFFF)
++#endif
+ 
+ typedef struct {
+   int   is_initialized;       /* is this structure initialized? */
 --- a/newlib/libc/include/sys/types.h
 +++ b/newlib/libc/include/sys/types.h
 @@ -221,6 +221,41 @@
@@ -194,7 +206,7 @@ Add BFOS to newlib
  #endif
 --- a/newlib/libc/include/sys/features.h
 +++ b/newlib/libc/include/sys/features.h
-@@ -580,6 +580,13 @@
+@@ -580,6 +580,15 @@
  
  #endif /* __CYGWIN__ */
  
@@ -203,6 +215,8 @@ Add BFOS to newlib
 +#define _UNIX98_THREAD_MUTEX_ATTRIBUTES		1
 +#define _POSIX_TIMERS				1
 +#define _POSIX_MONOTONIC_CLOCK			200112L
++#define _POSIX_TIMEOUTS				1
++#define _POSIX_READER_WRITER_LOCKS		200112L
 +#endif
 +
  #ifdef __cplusplus
@@ -254,6 +268,18 @@ Add BFOS to newlib
    unsigned long eax;
    unsigned long ebx;
    unsigned long ecx;
+--- a/newlib/libc/stdio/remove.c
++++ b/newlib/libc/stdio/remove.c
+@@ -1,3 +1,4 @@
++#ifndef __bfos__ /* (lib has this) */
+ /*
+  * Copyright (c) 1990 The Regents of the University of California.
+  * All rights reserved.
+@@ -77,3 +78,4 @@
+ }
+ 
+ #endif
++#endif
 --- a/newlib/libc/posix/closedir.c
 +++ b/newlib/libc/posix/closedir.c
 @@ -1,3 +1,4 @@
