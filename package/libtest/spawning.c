@@ -39,9 +39,9 @@ static volatile sig_atomic_t got_usr1;
 
 static void on_usr1(int sig)
 {
-	got_usr1 = sig;
 	if (write(1, "caught\n", 7) != 7)
 		_exit(99);
+	got_usr1 = sig; /* (last: this is another thread, and then the main one ends the program) */
 }
 
 static int be(int argc, char **argv)
