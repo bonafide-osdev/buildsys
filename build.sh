@@ -15,6 +15,8 @@
 #               When set, or when ../new exists, components are fetched from
 #               there instead of github.com. Set it to "none" to
 #               always fetch from the server.
+#   BFOS_KVM    0: the tests don't use KVM, even if there is a /dev/kvm (which
+#               is much faster, but its timing isn't the same).
 set -euo pipefail
 
 TOP=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -85,6 +87,9 @@ DOCKER_ARGS=(
 	-v "${TOP}:${TOP}" -w "${TOP}"
 )
 [ -t 0 ] && DOCKER_ARGS+=(-it)
+if [ -c /dev/kvm ] && [ "${BFOS_KVM:-1}" != 0 ]; then
+	DOCKER_ARGS+=(--device /dev/kvm -e KVM_GID="$(stat -c %g /dev/kvm)")
+fi
 if [ -n "${REPOS}" ]; then
 	DOCKER_ARGS+=(-v "$(cd "${REPOS}" && pwd):/repos:ro")
 fi

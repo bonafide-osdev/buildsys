@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Boot a CD, and start programs from crash: with arguments, here and in a new terminal. Then ping.
 
-programs.py IMAGE [--keep DIR] [--machine i386] [--memory MB] [--processors N]
+programs.py IMAGE [--keep DIR] [--machine i386] [--memory MB] [--processors N] [--harddisk TARGET]
 
 The program is mostly package/libtest's showargs. What the machine said is in DIR/programs.
 """
@@ -14,9 +14,17 @@ import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-spec = importlib.util.spec_from_file_location("two", os.path.join(HERE, "two-machines.py"))
-two = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(two)
+
+
+def load(file):
+    """Another of these scripts."""
+    spec = importlib.util.spec_from_file_location(file, os.path.join(HERE, file + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+two = load("two-machines")
 
 
 def programs(m):
@@ -158,15 +166,21 @@ def fault(m):
 def main():
     """Run the checks."""
     ap = argparse.ArgumentParser()
-    ap.add_argument("image", help="the CD image")
+    ap.add_argument("image", help="the CD image, or harddisk.py's")
     ap.add_argument("--keep", help="directory to keep the logs in")
     ap.add_argument("--machine", default="i386", help="which qemu to use")
     ap.add_argument("--memory", type=int, default=128, help="the machine's memory, in MB")
     ap.add_argument("--processors", type=int, default=1, help="how many it has")
+    ap.add_argument("--harddisk", metavar="TARGET", help="start from a hard disk with what's on this target's CD")
     args = ap.parse_args()
     work = os.path.abspath(args.keep or tempfile.mkdtemp(prefix="programs."))
+    if args.harddisk:
+        os.makedirs(work, exist_ok=True)
+        args.image = os.path.join(work, "harddisk.img")
+        load("harddisk").make_from(args.harddisk, args.image)
     m = two.Machine(args, work, "programs", "52:54:00:12:34:56", "user", ("-smp", str(args.processors)),
-                    "all" if args.processors > 1 else "net")  # (more at once finds more that's wrong)
+                    "net" if args.processors == 1 and two.is_cd(args.image) else "all")
+    # (more at once finds more that's wrong. And "net" has no driver for a hard disk's files)
     try:
         m.ready(60)
         if f"{args.processors} of {args.processors} processors are ready" not in m.said() and args.processors > 1:

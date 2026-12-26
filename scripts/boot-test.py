@@ -430,8 +430,9 @@ def main():
     if conf["udp_echo"]:
         udp_echo(conf["udp_echo"])
 
+    # (without KVM: each byte of what's printed takes long with that, so programs' lines get mixed)
     qemu = subprocess.Popen([
-        "qemu-system-" + conf["machine"],
+        "qemu-system-" + conf["machine"], "-accel", "tcg",
         "-m", str(args.memory),
         "-cdrom", args.image[0],
         "-boot", "d",

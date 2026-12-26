@@ -3,6 +3,9 @@ Add BFOS to newlib
 - config.sub: it's an operating system.
 - configure.host: BFOS's lib has the system calls and malloc.
 - getopt.c: a - by itself isn't an option.
+- putenv_r.c: what putenv is given is in the environment itself, as POSIX says. BusyBox's shell needs that.
+- regcomp.c: basic regular expressions have \|, \+, \?, \< and \>, as GNU's do. (The first three can't be
+  used with \1 and so on: that's an error.)
 - posix, unix: lib has what's to do with directories and starting programs.
 - stdio.h: temporary files go in memory.
 - sys/stat.h: there's lstat.
@@ -418,3 +421,196 @@ Add BFOS to newlib
  }
  
  /* read_globals: read the values from the globals into a getopt_data 
+--- a/newlib/libc/stdlib/putenv_r.c
++++ b/newlib/libc/stdlib/putenv_r.c
+@@ -26,6 +26,8 @@
+ 
+ #include "envlock.h"
+ 
++extern char **environ;
++
+ /* _putenv_r - reentrant version of putenv that either adds
+                or replaces the environment variable "name"
+                with "value" which is specified by str as "name=value". */
+@@ -33,8 +35,11 @@
+ _putenv_r (struct _reent *reent_ptr,
+ 	char   *str)
+ {
+-  register char *p, *equal;
+-  int rval;
++  /* BFOS: str itself is in the environment, as POSIX says, so that it can be changed there. (Copying it over
++     the old value isn't the same: whoever gave us that can have changed it since) */
++  extern char *_findenv_r (struct _reent *, const char *, int *);
++  char *p, *equal;
++  int offset, rval = 0;
+ 
+   p = _strdup_r (reent_ptr, str);
+ 
+@@ -43,13 +48,26 @@
+ 
+   if (!(equal = strchr (p, '=')))
+     {
+-      (void) _free_r (reent_ptr, p);
++      _free_r (reent_ptr, p);
+       return 1;
+     }
+ 
+   *equal = '\0';
+-  rval = _setenv_r (reent_ptr, p, equal + 1, 1);
+-  (void) _free_r (reent_ptr, p);
++  ENV_LOCK;
++  if (!_findenv_r (reent_ptr, p, &offset))
++    {
++      /* (it makes room for one, with its own copy) */
++      rval = _setenv_r (reent_ptr, p, "", 1);
++      if (rval == 0)
++        {
++          _findenv_r (reent_ptr, p, &offset);
++          _free_r (reent_ptr, environ[offset]);
++        }
++    }
++  if (rval == 0)
++    environ[offset] = str;
++  ENV_UNLOCK;
++  _free_r (reent_ptr, p);
+ 
+   return rval;
+ }
+--- a/newlib/libc/posix/regcomp.c
++++ b/newlib/libc/posix/regcomp.c
+@@ -262,7 +262,14 @@
+ 	else if (cflags&REG_NOSPEC)
+ 		p_str(p);
+ 	else
++	{
+ 		p_bre(p, OUT, OUT);
++		/* BFOS: engine.c can't do both of these at once, as neither sort of RE had both */
++		if (p->g->backrefs)
++			for (i = 0; i < HERE(); i++)
++				if (OP(p->strip[i]) == OCH_)
++					SETERROR(REG_ESUBREG);
++	}
+ 	EMIT(OEND, 0);
+ 	g->laststate = THERE();
+ 
+@@ -518,7 +525,7 @@
+  * The amount of lookahead needed to avoid this kludge is excessive.
+  */
+ static void
+-p_bre(
++p_bre_branch(
+ 	struct parse *p,
+ 	int end1,			/* first terminating character */
+ 	int end2			/* second terminating character */
+@@ -533,7 +540,7 @@
+ 		p->g->iflags |= USEBOL;
+ 		p->g->nbol++;
+ 	}
+-	while (MORE() && !SEETWO(end1, end2)) {
++	while (MORE() && !SEETWO(end1, end2) && !SEETWO('\\', '|')) {
+ 		wasdollar = p_simp_re(p, first);
+ 		first = 0;
+ 	}
+@@ -547,6 +554,44 @@
+ 	(void)REQUIRE(HERE() != start, REG_EMPTY);	/* require nonempty */
+ }
+ 
++/* BFOS: branches with \| between them, as GNU has. This is what p_ere does */
++static void
++p_bre(
++	struct parse *p,
++	int end1,			/* first terminating character */
++	int end2			/* second terminating character */
++)
++{
++	sopno prevback = 0;
++	sopno prevfwd = 0;
++	sopno conc;
++	int first = 1;			/* is this the first alternative? */
++
++	for (;;) {
++		conc = HERE();
++		p_bre_branch(p, end1, end2);
++		if (!EATTWO('\\', '|'))
++			break;
++
++		if (first) {
++			INSERT(OCH_, conc);	/* offset is wrong */
++			prevfwd = conc;
++			prevback = conc;
++			first = 0;
++		}
++		ASTERN(OOR1, prevback);
++		prevback = THERE();
++		AHEAD(prevfwd);			/* fix previous offset */
++		prevfwd = HERE();
++		EMIT(OOR2, 0);			/* offset is very wrong */
++	}
++
++	if (!first) {		/* tail-end fixups */
++		AHEAD(prevfwd);
++		ASTERN(O_CH, prevback);
++	}
++}
++
+ /*
+  - p_simp_re - parse a simple RE, an atom possibly followed by a repetition
+  == static int p_simp_re(struct parse *p, int starordinary);
+@@ -602,6 +647,12 @@
+ 		EMIT(ORPAREN, subno);
+ 		(void)REQUIRE(EATTWO('\\', ')'), REG_EPAREN);
+ 		break;
++	case BACKSL|'<':	/* BFOS: as GNU has */
++		EMIT(OBOW, 0);
++		break;
++	case BACKSL|'>':
++		EMIT(OEOW, 0);
++		break;
+ 	case BACKSL|')':	/* should not get here -- must be user */
+ 	case BACKSL|'}':
+ 		SETERROR(REG_EPAREN);
+@@ -643,6 +694,17 @@
+ 		ASTERN(O_PLUS, pos);
+ 		INSERT(OQUEST_, pos);
+ 		ASTERN(O_QUEST, pos);
++	} else if (EATTWO('\\', '+')) {	/* BFOS: as GNU has, and \? */
++		INSERT(OPLUS_, pos);
++		ASTERN(O_PLUS, pos);
++	} else if (EATTWO('\\', '?')) {
++		/* KLUDGE: emit y? as (y|), as p_ere_exp does */
++		INSERT(OCH_, pos);
++		ASTERN(OOR1, pos);
++		AHEAD(pos);
++		EMIT(OOR2, 0);
++		AHEAD(THERE());
++		ASTERN(O_CH, THERETHERE());
+ 	} else if (EATTWO('\\', '{')) {
+ 		count = p_count(p);
+ 		if (EAT(',')) {
+@@ -1971,13 +2033,11 @@
+ 	g->charjump = (int*) malloc((NC + 1) * sizeof(int));
+ 	if (g->charjump == NULL)	/* Not a fatal error */
+ 		return;
+-	/* Adjust for signed chars, if necessary */
+-	g->charjump = &g->charjump[-(CHAR_MIN)];
+-
+ 	/* If the character does not exist in the pattern, the jump
+ 	 * is equal to the number of characters in the pattern.
++	 * The table is always looked up with an unsigned char.
+ 	 */
+-	for (ch = CHAR_MIN; ch < (CHAR_MAX + 1); ch++)
++	for (ch = 0; ch < NC; ch++)
+ 		g->charjump[ch] = g->mlen;
+ 
+ 	/* If the character does exist, compute the jump that would
+--- a/newlib/libc/posix/regfree.c
++++ b/newlib/libc/posix/regfree.c
+@@ -77,7 +77,7 @@
+ 	if (g->must != NULL)
+ 		free(g->must);
+ 	if (g->charjump != NULL)
+-		free(&g->charjump[CHAR_MIN]);
++		free(g->charjump);
+ 	if (g->matchjump != NULL)
+ 		free(g->matchjump);
+ 	free((char *)g);

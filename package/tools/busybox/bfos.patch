@@ -2,6 +2,12 @@ Add BFOS to BusyBox
 
 It says what the C library doesn't have. (The rest is in bfos.c, bfos.h and compat)
 
+hush can redirect to the file descriptor that a variable has (>&$fd), as every configure
+script does that. And 7<&0 works in a script: 0 was taken for the shell's own.
+A subshell gets the text of its commands, as there's no fork: that text now has what's between
+backquotes in a "string", the backslashes in `nested \`ones\``, and here-documents without
+each character twice. $(...) keeps the backslashes in nested backquotes too.
+
 --- a/include/platform.h
 +++ b/include/platform.h
 @@ -467,6 +467,19 @@
@@ -26,7 +32,198 @@ It says what the C library doesn't have. (The rest is in bfos.c, bfos.h and comp
  # undef HAVE_FDPRINTF
 --- a/shell/hush.c
 +++ b/shell/hush.c
-@@ -11367,7 +11367,11 @@
+@@ -651,6 +651,7 @@
+ 	REDIRECT_HEREDOC    = 5,
+ 	REDIRECT_HEREDOC2   = 6, /* REDIRECT_HEREDOC after heredoc is loaded */
+ 
++	REDIRFD_TO_WORD    = -4, /* ">&$fd": rd_filename says which, once it's expanded */
+ 	REDIRFD_CLOSE      = -3,
+ 	REDIRFD_SYNTAX_ERR = -2,
+ 	REDIRFD_TO_FILE    = -1,
+@@ -4638,6 +4639,8 @@
+ 		ch = i_peek(input);
+ 	}
+ 	if (ok) return d;
++	if (ch == '$' || ch == '"')
++		return REDIRFD_TO_WORD;
+ 
+ //TODO: this is the place to catch ">&file" bashism (redirect both fd 1 and 2)
+ 
+@@ -4703,6 +4706,7 @@
+ 	if (style != REDIRECT_HEREDOC
+ 	 && style != REDIRECT_HERESTRING
+ 	 && dup_num != REDIRFD_TO_FILE
++	 && dup_num != REDIRFD_TO_WORD
+ 	) {
+ 		/* Erik had a check here that the file descriptor in question
+ 		 * is legit; I postpone that to "run time"
+@@ -4842,8 +4846,7 @@
+ 			o_free(&heredoc);
+ 			return NULL; /* error */
+ 		}
+-		o_addchr(&heredoc, ch);
+-		nommu_addchr(as_string, ch);
++		o_addchr(&heredoc, ch); /* (as_string has it already) */
+ 		if (prev == '\\' && ch == '\\')
+ 			/* Correctly handle foo\\<eol> (not a line cont.) */
+ 			prev = 0; /* not '\' */
+@@ -5102,7 +5105,30 @@
+ 	}
+ }
+ /* "...\"...`..`...." - do we need to handle "...$(..)..." too? */
+-static int add_till_backquote(o_string *dest, struct in_str *input, int in_dquote);
++#if BB_MMU
++#define add_till_backquote(as_string, dest, input, in_dquote) \
++	add_till_backquote(dest, input, in_dquote)
++#endif
++static int add_till_backquote(o_string *as_string, o_string *dest, struct in_str *input, int in_dquote);
++/* The same without changing it, as it's in something that's parsed again */
++static int copy_till_backquote(o_string *dest, struct in_str *input)
++{
++	while (1) {
++		int ch = i_getch(input);
++		if (ch == EOF) {
++			syntax_error_unterm_ch('`');
++			return 0;
++		}
++		o_addchr(dest, ch);
++		if (ch == '`')
++			return 1;
++		if (ch == '\\') {
++			ch = i_getch(input);
++			if (ch != EOF)
++				o_addchr(dest, ch);
++		}
++	}
++}
+ static int add_till_double_quote(o_string *dest, struct in_str *input)
+ {
+ 	while (1) {
+@@ -5119,9 +5145,8 @@
+ 		}
+ 		o_addchr(dest, ch);
+ 		if (ch == '`') {
+-			if (!add_till_backquote(dest, input, /*in_dquote:*/ 1))
++			if (!copy_till_backquote(dest, input))
+ 				return 0;
+-			o_addchr(dest, ch);
+ 			continue;
+ 		}
+ 		//if (ch == '$') ...
+@@ -5141,15 +5166,20 @@
+  * Example                               Output
+  * echo `echo '\'TEST\`echo ZZ\`BEST`    \TESTZZBEST
+  */
+-static int add_till_backquote(o_string *dest, struct in_str *input, int in_dquote)
++ /* as_string (or NULL) gets it as it is, with every backslash */
++static int add_till_backquote(o_string *as_string, o_string *dest, struct in_str *input, int in_dquote)
+ {
+ 	while (1) {
+ 		int ch = i_getch(input);
++		if (ch != EOF)
++			nommu_addchr(as_string, ch);
+ 		if (ch == '`')
+ 			return 1;
+ 		if (ch == '\\') {
+ 			/* \x. Copy both unless it is \`, \$, \\ and maybe \" */
+ 			ch = i_getch(input);
++			if (ch != EOF)
++				nommu_addchr(as_string, ch);
+ 			if (ch != '`'
+ 			 && ch != '$'
+ 			 && ch != '\\'
+@@ -5238,9 +5268,8 @@
+ 			continue;
+ 		}
+ 		if (ch == '`') {
+-			if (!add_till_backquote(dest, input, /*in_dquote:*/ 0))
++			if (!copy_till_backquote(dest, input))
+ 				return 0;
+-			o_addchr(dest, ch);
+ 			continue;
+ 		}
+ 		if (ch == '\\') {
+@@ -5700,7 +5729,7 @@
+ 		//unsigned pos = dest->length;
+ 		o_addchr(dest, SPECIAL_VAR_SYMBOL);
+ 		o_addchr(dest, 0x80 | '`');
+-		if (!add_till_backquote(dest, input, /*in_dquote:*/ dquote_end == '"'))
++		if (!add_till_backquote(as_string, dest, input, /*in_dquote:*/ dquote_end == '"'))
+ 			return 0; /* error */
+ 		o_addchr(dest, SPECIAL_VAR_SYMBOL);
+ 		//debug_printf_subst("SUBST RES3 '%s'\n", dest->data + pos);
+@@ -6327,17 +6356,10 @@
+ 			continue; /* get next char */
+ #if ENABLE_HUSH_TICK
+ 		case '`': {
+-			USE_FOR_NOMMU(unsigned pos;)
+-
+ 			o_addchr(&ctx.word, SPECIAL_VAR_SYMBOL);
+ 			o_addchr(&ctx.word, '`');
+-			USE_FOR_NOMMU(pos = ctx.word.length;)
+-			if (!add_till_backquote(&ctx.word, input, /*in_dquote:*/ 0))
++			if (!add_till_backquote(&ctx.as_string, &ctx.word, input, /*in_dquote:*/ 0))
+ 				goto parse_error_exitcode1;
+-# if !BB_MMU
+-			o_addstr(&ctx.as_string, ctx.word.data + pos);
+-			o_addchr(&ctx.as_string, '`');
+-# endif
+ 			o_addchr(&ctx.word, SPECIAL_VAR_SYMBOL);
+ 			//debug_printf_subst("SUBST RES3 '%s'\n", ctx.word.data + pos);
+ 			continue; /* get next char */
+@@ -6880,7 +6902,7 @@
+ 			//unsigned pos = dest->length;
+ 			o_addchr(&dest, SPECIAL_VAR_SYMBOL);
+ 			o_addchr(&dest, 0x80 | '`');
+-			if (!add_till_backquote(&dest, &input,
++			if (!add_till_backquote(NULL, &dest, &input,
+ 					/*in_dquote:*/ (dest.o_expflags & EXP_FLAG_GLOBPROTECT_CHARS)
+ 				)
+ 			) {
+@@ -7015,7 +7037,7 @@
+ 			//unsigned pos = dest->length;
+ 			o_addchr(&dest, SPECIAL_VAR_SYMBOL);
+ 			o_addchr(&dest, (dest.o_expflags || dquoted) ? 0x80 | '`' : '`');
+-			if (!add_till_backquote(&dest, &input,
++			if (!add_till_backquote(NULL, &dest, &input,
+ 					/*in_dquote:*/ dest.o_expflags /* nonzero if EXP_FLAG_GLOBPROTECT_CHARS set */
+ 				)
+ 			) {
+@@ -8648,7 +8670,7 @@
+ 	int i;
+ 
+ #if ENABLE_HUSH_INTERACTIVE
+-	if (fd == G_interactive_fd)
++	if (fd != 0 /* (that means it isn't interactive) */ && fd == G_interactive_fd)
+ 		return 1;
+ #endif
+ 	/* If this one of script's fds? */
+@@ -8728,6 +8750,24 @@
+ 				*sqp = add_squirrel_closed(*sqp, newfd);
+ 				debug_printf_redir("redir to previously closed fd %d\n", newfd);
+ 			}
++		} else if (redir->rd_dup == REDIRFD_TO_WORD) {
++			/* "rd_fd>&$var" case: it's a number or "-" */
++			char *p = NULL;
++			if (redir->rd_filename)
++				p = expand_string_to_string(redir->rd_filename,
++					EXP_FLAG_GLOBPROTECT_CHARS,
++					/*unbackslash:*/ 1
++				);
++			newfd = REDIRFD_SYNTAX_ERR;
++			if (p && p[0] == '-' && p[1] == '\0')
++				newfd = REDIRFD_CLOSE;
++			else if (p && isdigit(p[0]))
++				newfd = bb_strtou(p, NULL, 10);
++			free(p);
++			if (newfd < 0 && newfd != REDIRFD_CLOSE) {
++				bb_simple_error_msg("ambiguous redirect");
++				return 1;
++			}
+ 		} else {
+ 			/* "rd_fd>&rd_dup" or "rd_fd>&-" case */
+ 			newfd = redir->rd_dup;
+@@ -11367,7 +11407,11 @@
  	 && isatty(STDIN_FILENO) && isatty(STDOUT_FILENO)
  	) {
  		/* Try to dup stdin to high fd#, >= 255 */

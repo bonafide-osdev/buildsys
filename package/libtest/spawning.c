@@ -19,6 +19,8 @@
 
 #define ME "/bfos/progs/spawning.bin"
 #define LINES 5000
+#define LONG_ONE 100 /* (how long each argument is) */
+#define LONG_VARIABLE 40000
 
 static int wrong = 0, tests = 0;
 
@@ -51,6 +53,13 @@ static int be(int argc, char **argv)
 		char where[200];
 		printf("%d %s %s %s\n", argc, argv[argc - 1], getenv("COLOUR"), getcwd(where, sizeof(where)));
 		return 0;
+	}
+	if (strcmp(what, "long") == 0) { /* is all of it here, and in order ? */
+		const char *more = getenv("LONG");
+		for (int i = 2; i < argc; i++)
+			if (atoi(argv[i]) != i || strlen(argv[i]) != LONG_ONE)
+				return 1;
+		return (argc == atoi(getenv("COUNT")) && (more == NULL || strlen(more) == LONG_VARIABLE)) ? 5 : 2;
 	}
 	if (strcmp(what, "errors") == 0) {
 		printf("out\n");
@@ -206,7 +215,55 @@ static void try_starting(void)
 	char name[] = "spawning", what[] = "status", nine[] = "9";
 	char *found[] = { name, what, nine, NULL };
 	check("found in PATH", posix_spawnp(&pid, name, NULL, NULL, found, NULL) == 0 && WEXITSTATUS(status_of(pid)) == 9);
+	/* (it isn't in /bin, but that's where another system's would be) */
+	check("found from /bin", posix_spawn(&pid, "/bin/spawning", NULL, NULL, found, NULL) == 0 && WEXITSTATUS(status_of(pid)) == 9);
+	check("PATH", setenv("PATH", "/none:/mem/not/there:/bfos/progs", 1) == 0);
+	check("last of three", posix_spawn(&pid, "/usr/bin/spawning", NULL, NULL, found, NULL) == 0 && WEXITSTATUS(status_of(pid)) == 9);
+	check("not from /none", posix_spawn(&pid, "/none/spawning", NULL, NULL, found, NULL) == ENOENT);
 	check("out of there", chdir("/") == 0);
+}
+
+/* Start one with this many arguments. Returns what it does, or -1 (with errno) if it can't start */
+static int start_long(int count)
+{
+	char me[] = ME, what[] = "long", number[20];
+	char **arguments = calloc(count + 1, sizeof(*arguments)), *text = malloc(count * (LONG_ONE + 1));
+	pid_t pid;
+	int why = ENOMEM;
+	if (arguments != NULL && text != NULL) {
+		arguments[0] = me;
+		arguments[1] = what;
+		for (int i = 2; i < count; i++) {
+			arguments[i] = text + i * (LONG_ONE + 1);
+			sprintf(arguments[i], "%0*d", LONG_ONE, i);
+		}
+		sprintf(number, "%d", count);
+		setenv("COUNT", number, 1);
+		why = posix_spawn(&pid, ME, NULL, NULL, arguments, environ);
+	}
+	free(arguments);
+	free(text);
+	errno = why;
+	return (why == 0) ? WEXITSTATUS(status_of(pid)) : -1;
+}
+
+/* More than goes in one message */
+static void try_long(void)
+{
+	static const int counts[] = { 3, 130, 140, 280, 2000 };
+	for (size_t i = 0; i < sizeof(counts) / sizeof(counts[0]); i++)
+		check("long arguments", start_long(counts[i]) == 5);
+	check("too long", start_long(4000) == -1 && errno == E2BIG);
+	check("one after that", WEXITSTATUS(status_of(start("status", "8", NULL))) == 8);
+	char *variable = calloc(1, LONG_VARIABLE + 1);
+	check("memory", variable != NULL);
+	if (variable != NULL) {
+		memset(variable, 'x', LONG_VARIABLE);
+		setenv("LONG", variable, 1);
+		check("a long environment", start_long(3) == 5 && start_long(300) == 5);
+		unsetenv("LONG");
+		free(variable);
+	}
 }
 
 static void try_files(void)
@@ -391,6 +448,7 @@ int main(int argc, char **argv)
 	if (argc > 1)
 		return be(argc, argv);
 	try_starting();
+	try_long();
 	try_files();
 	try_vfork();
 	try_script();
