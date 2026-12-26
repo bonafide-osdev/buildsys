@@ -72,8 +72,10 @@ def check(m):
     m.wait("LIBTEST: libinlib is finished with", 5)
 
     print("libs: and a D program, from the CD ?")
+    before = m.at
     m.type("run /bfos/boot/dtest.bin")
     m.wait("LOADER: started '/bfos/boot/dtest.bin'", 15)
+    m.at = before  # (it can say something before loader does)
     m.wait("IM D, nice to meet you", 15)
 
     print("libs: are the ones that can't work refused ?")
