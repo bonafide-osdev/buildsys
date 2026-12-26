@@ -88,6 +88,19 @@ def run(m, command, says, seconds=120):
     m.wait_screen(says, seconds)
 
 
+def retry(m, command, says, seconds):
+    """Run something again and again, until it says that. (The log could have it sooner, but with KVM what
+    several programs say at once is mixed up there)"""
+    end = time.time() + seconds
+    while True:
+        m.type(command)
+        try:
+            return m.wait_screen(says, 2)
+        except two.Failed:
+            if time.time() > end:
+                raise
+
+
 def check(m):
     """Do all of it."""
     m.ready(90)
@@ -111,18 +124,14 @@ def check(m):
 
     print("sata: is part of a disk that can't be read an error, and does the rest work ?")
     run(m, f"{BIGFILE} check {BIG} /bad/file", "bigfile: couldn't read it")
-    m.wait("AHCI: couldn't read port 4's disk", 10)
     m.type("write /bad/after.txt works")
     run(m, "read /bad/after.txt", "\nworks")
 
     print("sata: is it noticed when a disc's taken out, and when there's another ?")
     two.boot_test.monitor(m.monitor, "eject -f cd")
-    m.wait(r"AHCI: the disc in port 2's drive is gone", 15)
-    run(m, "ls /satacd", "There isn't a /satacd", 10)
+    retry(m, "ls /satacd", "There isn't a /satacd", 20)
     two.boot_test.monitor(m.monitor, f"change cd {m.disc} raw")
-    m.wait(r"AHCI: there's a disc in port 2's drive", 15)
-    m.wait("ISO9660: found a disc", 15)
-    run(m, f"{BIGFILE} check {BIG} /satacd/./file", "right: /satacd/./file")
+    retry(m, f"{BIGFILE} check {BIG} /satacd/./file", "right: /satacd/./file", 30)
     m.type("sync")
     time.sleep(3)
     m.never(two.BAD)
