@@ -26,7 +26,7 @@ spec = importlib.util.spec_from_file_location("boot_test", os.path.join(HERE, "b
 boot_test = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(boot_test)
 
-KEYS = {" ": "spc", "/": "slash", ".": "dot", ":": "shift-semicolon", "-": "minus",
+KEYS = {" ": "spc", "/": "slash", ".": "dot", ":": "shift-semicolon", "-": "minus", "=": "equal",
         "_": "shift-minus", '"': "shift-apostrophe", "+": "shift-equal", "'": "apostrophe"}
 
 

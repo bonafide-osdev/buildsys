@@ -43,22 +43,20 @@ def ext2(image, size, label, *more):
 
 
 def get_source(to):
-    """What each package was built from, for build.sh."""
-    os.makedirs(to)
-    with open(os.path.join(HERE, "self", "build.sh")) as f:
-        packages = f.read().split("for p in ")[1].split("; do")[0].replace("\\", " ").split()
-    for p in packages:
-        repos = glob.glob(os.path.join(BUILT, p, "work", "*", ".git"))
-        if not repos:
-            continue  # (libtest is in this repository)
-        os.makedirs(os.path.join(to, p))
-        tar = run("git", "-c", "safe.directory=*", "-C", os.path.dirname(repos[0]), "archive", "HEAD",
-                  stdout=subprocess.PIPE).stdout
-        run("tar", "xf", "-", "-C", os.path.join(to, p), input=tar)
-    for d, name in (("bfos/build-helpers", "build"), ("libtest", "libtest"), ("users", "users")):
-        shutil.copytree(os.path.join(TOP, "package", d), os.path.join(to, name))
-    newlib = [d for d in glob.glob(os.path.join(BUILT, "newlib", "work", "newlib-*")) if os.path.isdir(d)][0]
-    shutil.copytree(newlib, os.path.join(os.path.dirname(to), "newlib"), symlinks=True)
+    """What each package was built from, and these files, for buildsyspp."""
+    for package in sorted(os.listdir(os.path.join(TOP, "package"))):
+        for repo in glob.glob(os.path.join(BUILT, package, "work", "*", ".git")):
+            name = os.path.basename(os.path.dirname(repo))
+            os.makedirs(os.path.join(to, "src", name))
+            tar = run("git", "-c", "safe.directory=*", "-C", os.path.dirname(repo), "archive", "HEAD",
+                      stdout=subprocess.PIPE).stdout
+            run("tar", "xf", "-", "-C", os.path.join(to, "src", name), input=tar)
+    ours = os.path.join(to, "buildsys")
+    for d in ("config", "helpers", "package", "targets"):
+        shutil.copytree(os.path.join(TOP, d), os.path.join(ours, d))
+    os.makedirs(os.path.join(ours, "dl"))
+    for tarball in glob.glob(os.path.join(TOP, "dl", "newlib-*.tar.gz")):
+        shutil.copy(tarball, os.path.join(ours, "dl"))
 
 
 def build(args, work, disks):
@@ -71,11 +69,12 @@ def build(args, work, disks):
     try:
         m.ready(60)
         m.crash()
-        m.type(f"sh /self/build.sh /self/src /work/w -j{args.processors}")
-        m.wait_screen("self: ", 3 * 3600)
-        if "self: built everything" not in m.screen():
+        m.type("cp -r /self/buildsys /work/b")
+        m.type("cd /work/b")
+        m.type(f"buildsys targets/self-x86 --keep-going --parallel-packages 2 -- job-limit={args.processors}")
+        if m.wait_shown("BuildSys: (Finished|Building: Failed)", 3 * 3600) != "Finished":
             raise two.Failed("it didn't build")
-        m.type("cp -r /work/w/root/. /bfos/")
+        m.type("cp -r output/self-x86/image/rootfs/work/root/. /bfos/")
         m.type("sync")
         m.type("echo is it all written")  # (crash does one thing at a time)
         m.wait_screen("\nis it all written", 60)
@@ -102,7 +101,7 @@ def look(work, image, disk, before):
     """Is everything that BFOS built where it starts from ? before is what was there."""
     files = os.path.join(work, "files")
     run("dd", f"if={image}", f"of={files}", "bs=1M", "skip=1", "conv=sparse", "status=none")
-    built, now = unpack(disk, "/w/root", os.path.join(work, "built")), os.path.join(work, "now")
+    built, now = unpack(disk, "/b/output/self-x86/image/rootfs/work/root", os.path.join(work, "built")), os.path.join(work, "now")
     for d in os.listdir(built):
         unpack(files, "/" + d, os.path.join(now, d))
     count = same = missing = 0
@@ -132,8 +131,7 @@ def main():
     harddisk.unpack("bfos-x86", before)
     harddisk.make(args.image, before)
     disk = os.path.join(work, "disk")
-    get_source(os.path.join(disk, "src"))
-    shutil.copy(os.path.join(HERE, "self", "build.sh"), disk)
+    get_source(disk)
     source, ours = os.path.join(work, "self.img"), os.path.join(work, "work.img")
     ext2(source, "256M", "self", "-d", disk)
     ext2(ours, "1G", "work")

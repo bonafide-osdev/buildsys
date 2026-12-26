@@ -70,7 +70,8 @@ yet, so a package's files have to be there already: in its own directory, or in 
 
 `scripts/tools.py` tries what's on it.
 
-BFOS can build itself with those: `scripts/self/build.sh` runs there, and builds all of bfos-x86.
+BFOS can build itself with those: the target `self-x86` is for buildsyspp there, and builds all of
+bfos-x86 but the CD, from a disk with the source.
 This has it do that, copy it over what it started from, and start from that:
 
     ./build.sh --run python3 scripts/self.py

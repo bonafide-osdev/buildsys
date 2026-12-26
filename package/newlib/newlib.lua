@@ -22,7 +22,7 @@ local tool = feature('cross-prefix')
 -- lib makes libc.so with this, so it's position independent if there are shared libraries. Linking
 -- with that needs newlib's assembly to say what's a function (SOTYPE_FUNCTION)
 bd:mkdir('', 'build')
-bd:cmd('build', '../newlib-' .. version .. '/newlib/configure', {
+local options = {
     '--host=' .. host,
     '--prefix=/usr',
     '--disable-multilib',
@@ -35,9 +35,17 @@ bd:cmd('build', '../newlib-' .. version .. '/newlib/configure', {
         ((feature('shared-libs') == 'yes') and ' -fPIC' or ' -fno-pic') ..
         ' -D_I386MACH_NEED_SOTYPE_FUNCTION' ..
         ' -fomit-frame-pointer -fno-asynchronous-unwind-tables',
-})
-bd:make('build', {
-    '-j' .. feature('job-limit'),
-    '-l' .. feature('load-limit'),
-})
-bd:make('build', { 'install', 'tooldir=' .. bd.new_staging })
+}
+local jobs = { '-j' .. feature('job-limit'), '-l' .. feature('load-limit') }
+local install = { 'install', 'tooldir=' .. bd.new_staging }
+-- (its config.guess doesn't know BFOS. And make there has no job server, so each make that this one
+-- starts has to be told)
+if feature('build-tuple') ~= nil then
+    table.insert(options, '--build=' .. feature('build-tuple'))
+    local make = 'MAKE=make ' .. table.concat(jobs, ' ')
+    table.insert(jobs, make)
+    table.insert(install, make)
+end
+bd:cmd('build', '../newlib-' .. version .. '/newlib/configure', options)
+bd:make('build', jobs)
+bd:make('build', install)
