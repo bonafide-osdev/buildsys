@@ -1,12 +1,14 @@
 #!/bin/bash
 # Run the given command as the calling user (BUILD_UID/BUILD_GID), so files
-# written to the bind-mounted source tree are owned by them.
+# written to the bind-mounted source tree are owned by them. KVM_GID: the group
+# that can use /dev/kvm.
 set -e
 
 if [ -n "${BUILD_UID}" ] && [ "${BUILD_UID}" != "0" ]; then
 	groupadd -o -f -g "${BUILD_GID:?}" build
 	useradd -o -u "${BUILD_UID}" -g "${BUILD_GID}" -M -d "${HOME:-/tmp}" build 2>/dev/null || true
-	exec setpriv --reuid="${BUILD_UID}" --regid="${BUILD_GID}" --clear-groups -- "$@"
+	exec setpriv --reuid="${BUILD_UID}" --regid="${BUILD_GID}" \
+		--groups "${KVM_GID:-${BUILD_GID}}" -- "$@"
 fi
 
 exec "$@"

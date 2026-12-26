@@ -69,7 +69,7 @@ def scripts(m):
     m.type("make sums")
     m.wait_screen("'sums' is up to date", 30)
     m.type("make broken")
-    m.wait_screen("[Makefile:18: broken] Error 1", 60)
+    m.wait_screen("[Makefile:20: broken] Error 1", 60)
     print("tools: and nasm ?")
     m.type("nasm -f elf32 -o /mem/hello.o /tools/share/nasm/hello.asm")
     m.type("gcc -o /mem/asm /mem/hello.o")

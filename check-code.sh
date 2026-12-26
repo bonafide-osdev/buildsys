@@ -3,7 +3,7 @@
 # Checks to run before every commit: lint the build scripts, build each
 # system (bfos-x86 and bfos-AMD64, whose kernel is MM; npm-x86, with the other one) and boot
 # it in qemu; the same for initldr on AMD64, with its test kernel; build mm-linux,
-# MM as a Linux program, and run it.
+# MM as a Linux program, and run it. No program can have code and data in one page.
 # Everything runs in the build container (see build.sh).
 set -euo pipefail
 
@@ -33,6 +33,13 @@ echo "== build"
 for target in bfos-x86 bfos-AMD64 npm-x86 initldr-AMD64 mm-linux; do
 	./build.sh "${target}" --quietly --clean
 done
+
+echo "== ahci with a pretend controller"
+./build.sh --run output/bfos-x86/ahci/work/ahci/test/go.sh output/bfos-x86/lib/work/lib/include /tmp/ahci-test 1 30 \
+	> output/check-ahci.log 2>&1 || { tail -n 40 output/check-ahci.log; echo "check-code: ahci: FAIL" >&2; exit 1; }
+
+echo "== pages"
+./build.sh --run python3 scripts/pages.py bfos-x86 bfos-AMD64 npm-x86
 
 echo "== boot"
 # (at the same time. With little memory, qemu's usual amount, and a lot: what the
@@ -122,6 +129,12 @@ bfos-x86 bfos-x86 programs
 npm-x86 npm-x86 programs
 bfos-AMD64 bfos-AMD64 programs
 bfos-x86 bfos-x86 two-machines --kernel mm
+bfos-x86-harddisk bfos-x86 programs --harddisk bfos-x86
+npm-x86-harddisk npm-x86 programs --harddisk npm-x86
+bfos-x86-smp bfos-x86 sata --processors 4
+bfos-x86-q35 bfos-x86 sata --q35
+bfos-AMD64 bfos-AMD64 sata --processors 4
+npm-x86 npm-x86 sata
 bfos-x86 bfos-x86 packets
 npm-x86 npm-x86 packets
 bfos-x86 bfos-x86 discs

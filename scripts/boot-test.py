@@ -225,9 +225,10 @@ def copy_from_cd(image, disk, files, work):
     for i, file in enumerate(files):
         name, _, source = file.partition(" ")
         copy = os.path.join(work, f"cd-file-{i}")
-        if not os.path.exists(copy):
-            subprocess.run(["osirrox", "-indev", image, "-extract", source, copy], check=True,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if os.path.exists(copy):  # (from another time, when the CD could have had a different one)
+            os.unlink(copy)
+        subprocess.run(["osirrox", "-indev", image, "-extract", source, copy], check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         directory = os.path.dirname(name)
         if directory:
             subprocess.run(["mmd", "-D", "s", "-i", where, "::" + directory], check=False)
@@ -430,8 +431,9 @@ def main():
     if conf["udp_echo"]:
         udp_echo(conf["udp_echo"])
 
+    # (without KVM: each byte of what's printed takes long with that, so programs' lines get mixed)
     qemu = subprocess.Popen([
-        "qemu-system-" + conf["machine"],
+        "qemu-system-" + conf["machine"], "-accel", "tcg",
         "-m", str(args.memory),
         "-cdrom", args.image[0],
         "-boot", "d",

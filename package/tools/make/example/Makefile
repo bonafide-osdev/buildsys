@@ -10,6 +10,8 @@ sums: $(OBJECTS)
 
 # (these need a shell)
 lines := $(shell cat *.c | wc -l)
+# (most makefiles say this one, which is found with PATH)
+count: SHELL = /bin/sh
 count: sums
 	@total=0; for f in *.c; do total=$$((total + $$(wc -l < $$f))); done; \
 	echo "$$total of $(lines) lines" | tee count

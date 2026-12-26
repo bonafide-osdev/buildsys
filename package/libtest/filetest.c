@@ -107,7 +107,12 @@ int main(void)
 	check("nothing", fails(rename("none", "some"), ENOENT));
 	check("to nowhere", fails(rename("moved", "none/moved"), ENOENT));
 	check("to another disk", fails(rename("moved/c", "/bfos/c"), EXDEV));
-	check("on a CD", fails(rename("/bfos/progs/filetest.bin", "/bfos/progs/x"), EROFS));
+	/* (what this came from is a CD, or a disk that can be written to) */
+	if (rename("/bfos/progs/filetest.bin", "/bfos/progs/x") == 0)
+		check("on that disk", access("/bfos/progs/filetest.bin", F_OK) == -1
+			&& rename("/bfos/progs/x", "/bfos/progs/filetest.bin") == 0);
+	else
+		check("on a CD", errno == EROFS);
 
 	/* (more than one message has room for) */
 	static char many[50001], back[sizeof(many) + 10];
@@ -146,7 +151,7 @@ int main(void)
 	check("the same one", stat("/mem/ft/./moved/c", &other) == 0 && other.st_ino == s.st_ino);
 	check("another one", stat("moved/file1", &other) == 0 && other.st_ino != s.st_ino);
 	/* (this CD was made between 2026 and now) */
-	check("a time on the CD", stat("/bfos/progs/filetest.bin", &s) == 0 && s.st_mtime > 1767225600 && s.st_mtime <= now + 24 * 60 * 60);
+	check("the time that this was made", stat("/bfos/progs/filetest.bin", &s) == 0 && s.st_mtime > 1767225600 && s.st_mtime <= now + 24 * 60 * 60);
 
 	ok = unlink("moved/c") == 0 && rmdir("empty") == 0;
 	for (int i = 0; i < 50; i++) {

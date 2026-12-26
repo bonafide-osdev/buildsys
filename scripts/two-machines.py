@@ -163,13 +163,34 @@ class Network(threading.Thread):
                 self.send(late[1], late[2])
 
 
+def is_cd(image):
+    with open(image, "rb") as f:
+        f.seek(0x8000)
+        return f.read(6) == b"\x01CD001"
+
+
+def starts_from(image, write):
+    """qemu's options for a CD, or for a hard disk (see harddisk.py) if that's what it is. What's written to one
+    is only kept if write says so."""
+    if is_cd(image):
+        return ["-cdrom", image, "-boot", "d"]
+    return ["-drive", f"file={image},format=raw,if=ide,snapshot={'off' if write else 'on'}", "-boot", "c"]
+
+
+def accelerator():
+    """The options for qemu to use KVM, if it can (see build.sh)."""
+    return ["-accel", "kvm" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "tcg"]
+
+
 class Machine:
     """One of them. mac is its network card's address. extra: more options for
     qemu. programs: which it starts (a set from helpers/programs.lua).
-    card: which sort of network card."""
+    card: which sort of network card. write: see starts_from. kvm: False if the test
+    looks for whole lines of the log, as programs' lines get mixed with KVM."""
 
-    def __init__(self, args, work, name, mac, network, extra=(), programs="net", card="e1000"):
+    def __init__(self, args, work, name, mac, network, extra=(), programs="net", card="e1000", write=False, kvm=True):
         self.name = name
+        self.machine = args.machine
         self.work = os.path.join(work, name)
         os.makedirs(self.work, exist_ok=True)
         self.log = os.path.join(self.work, "debugcon.log")
@@ -178,7 +199,8 @@ class Machine:
         if os.path.exists(self.log):
             os.unlink(self.log)
         self.qemu = subprocess.Popen([
-            "qemu-system-" + args.machine, "-m", str(args.memory), "-cdrom", args.image, "-boot", "d",
+            "qemu-system-" + args.machine, *(accelerator() if kvm else ("-accel", "tcg")),
+            "-m", str(args.memory), *starts_from(args.image, write),
             "-display", "none", "-serial", "null", "-debugcon", "file:" + self.log,
             "-global", "isa-debugcon.iobase=0xe9", "-monitor", "unix:" + self.monitor + ",server,nowait",
             "-no-reboot", "-smbios", "type=1,version=bfos-" + programs,
