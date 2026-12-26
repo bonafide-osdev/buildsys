@@ -1,0 +1,186 @@
+Run on BFOS
+
+- It has no fork, and no pseudo terminals: posix_spawn starts programs.
+- buildsys.h: newlib has a macro called _P.
+
+--- a/src/include/buildsys.h
++++ b/src/include/buildsys.h
+@@ -63,6 +63,8 @@
+ #include <boost/property_map/property_map.hpp>
+ #include <boost/utility.hpp>
+ 
++#undef _P // (newlib's ctype.h has it)
++
+ #include "../buildinfo.hpp"
+ #include "../dir/builddir.hpp"
+ #include "../exceptions.hpp"
+--- a/src/packagecmd.cpp
++++ b/src/packagecmd.cpp
+@@ -28,7 +28,7 @@
+ #include <algorithm>
+ #include <fcntl.h>
+ #include <mutex>
+-#include <pty.h>
++#include <spawn.h>
+ #include <set>
+ #include <string>
+ #include <utility>
+@@ -91,23 +91,6 @@
+ }
+ 
+ /**
+- * Report an error from a forked child using only async-signal-safe calls.
+- *
+- * Between fork() and exec() in a multithreaded process nothing that allocates
+- * or takes a lock (including the Logger) may be used, so write directly to
+- * stderr. write()'s result is intentionally ignored -- there is nothing useful
+- * to do with it on this path.
+- */
+-static void child_error(const char *msg, const std::string &detail)
+-{
+-	// Best-effort diagnostic; the write() results are deliberately ignored as
+-	// there is nothing useful to do with them on this path.
+-	(void) write(STDERR_FILENO, msg, strlen(msg));
+-	(void) write(STDERR_FILENO, detail.c_str(), detail.size());
+-	(void) write(STDERR_FILENO, "\n", 1);
+-}
+-
+-/**
+  * Execute the command via a new process.
+  *
+  * @param logger - The Logger to use to print any output.
+@@ -134,69 +117,36 @@
+ 	               [](const std::string &s) { return s.c_str(); });
+ 	penv.push_back(nullptr);
+ 
++	// (BFOS has no fork, and no pseudo terminals. A new program there starts with
++	// no signals blocked or ignored)
++	posix_spawn_file_actions_t actions;
++	posix_spawn_file_actions_init(&actions);
++	if(fd != nullptr) {
++		if(pipe2(&pipe_fds[0], O_CLOEXEC) != 0) {
++			logger->log("pipe() failed: " + std::string(strerror(errno)));
++			exit(-1);
++		}
++		posix_spawn_file_actions_adddup2(&actions, pipe_fds.at(1), STDOUT_FILENO);
++		posix_spawn_file_actions_adddup2(&actions, pipe_fds.at(1), STDERR_FILENO);
++	}
++	posix_spawn_file_actions_addchdir_np(&actions, this->path.c_str());
++
++	int res = posix_spawnp(&pid, this->app.c_str(), &actions, nullptr,
++	                       const_cast<char *const *>(pargs.data()), // NOLINT
++	                       const_cast<char *const *>(penv.data())); // NOLINT
++	posix_spawn_file_actions_destroy(&actions);
+ 	if(fd != nullptr) {
+-		if(logger->supports_colour_output()) {
+-			pid = forkpty(fd, nullptr, nullptr, nullptr);
+-		} else {
+-			// Without O_CLOEXEC a command that another thread starts now would
+-			// have the write end too, and we'd wait for that one to exit as well
+-			int res = pipe2(&pipe_fds[0], O_CLOEXEC);
+-
+-			if(res != 0) {
+-				logger->log("pipe() failed: " + std::string(strerror(errno)));
+-			}
+-
+-			pid = fork();
+-		}
+-
+-	} else {
+-		pid = fork();
+-	}
+-
+-	if(pid < 0) { // something bad happened ...
+-		logger->log("fork() failed: " + std::string(strerror(errno)));
+-		exit(-1);
+-	}
+-
+-	if(pid == 0) { // Child process
+-		// Reset the signal handlers
+-		struct sigaction sa = {};
+-		sa.sa_handler = SIG_DFL; // NOLINT
+-		sa.sa_flags = 0;         // NOLINT
+-		for(int i = 0; i < _NSIG; i++) {
+-			sigaction(i, &sa, nullptr);
+-		}
+-		// Unblock all signals
+-		sigset_t sigset;
+-		sigfillset(&sigset);
+-		sigprocmask(SIG_UNBLOCK, &sigset, nullptr);
+-
+-		if(fd != nullptr && !logger->supports_colour_output()) {
+-			close(pipe_fds.at(0));
+-			dup2(pipe_fds.at(1), STDOUT_FILENO);
+-			dup2(pipe_fds.at(1), STDERR_FILENO);
+-			close(pipe_fds.at(1));
+-		}
+-
+-		if(chdir(this->path.c_str()) != 0) {
+-			child_error("buildsys: chdir failed: ", this->path);
+-			_exit(-1);
+-		}
+-
+-		execvpe(this->app.c_str(), const_cast<char *const *>(pargs.data()), // NOLINT
+-		        const_cast<char *const *>(penv.data()));                    // NOLINT
+-
+-		// Should never be reached
+-		child_error("buildsys: failed to exec ", this->app);
+-		_exit(-1);
+-	}
+-
+-	// Parent process
+-	if(fd != nullptr && !logger->supports_colour_output()) {
+ 		close(pipe_fds.at(1));
+ 		*fd = pipe_fds.at(0);
+ 	}
+-
++	if(res != 0) {
++		logger->log(boost::format{"Couldn't run %1% in %2%: %3%"} % this->app % this->path %
++		            strerror(res));
++		if(fd != nullptr) {
++			close(*fd);
++		}
++		return -1;
++	}
+ 	return pid;
+ }
+ 
+@@ -213,7 +163,9 @@
+ 		return -1;
+ 	}
+ 	int pid = this->exec_process(logger, fd);
+-	running.insert(pid);
++	if(pid > 0) {
++		running.insert(pid);
++	}
+ 	return pid;
+ }
+ 
+@@ -225,16 +177,12 @@
+ int PackageCmd::wait_process(int pid)
+ {
+ 	int status = 0;
+-	siginfo_t info;
+ 
+-	// Leave it as a zombie until it is out of the list, so that stopAll() can't
+-	// signal another process that has been given the same pid.
+-	while(waitid(P_PID, static_cast<id_t>(pid), &info, WEXITED | WNOWAIT) != 0 && errno == EINTR) {
++	// (BFOS doesn't use a pid again, so it doesn't matter if stopAll() sees it first)
++	while(waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+ 	}
+ 	std::unique_lock<std::mutex> lk(running_lock);
+ 	running.erase(pid);
+-	while(waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+-	}
+ 	return status;
+ }
+ 
+@@ -273,7 +221,7 @@
+ 		int fd;
+ 
+ 		int pid = this->start_process(logger, &fd);
+-		if(pid < 0) {
++		if(pid < 0) { // (if it couldn't be started, that's been said)
+ 			return false;
+ 		}
+ 

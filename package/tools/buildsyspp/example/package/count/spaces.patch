@@ -1,0 +1,19 @@
+More than one space between words is the same as one
+
+--- a/count.c
++++ b/count.c
+@@ -2,8 +2,11 @@
+ 
+ int count_words(const char *text)
+ {
+-	int words = 1;
+-	for (; *text != '\0'; text++)
+-		words += (*text == ' ');
++	int words = 0;
++	char before = ' ';
++	for (; *text != '\0'; text++) {
++		words += (*text != ' ' && before == ' ');
++		before = *text;
++	}
+ 	return words;
+ }

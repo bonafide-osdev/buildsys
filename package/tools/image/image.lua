@@ -7,6 +7,7 @@ BFOS has it at /tools:
 require 'helpers/buildsys'
 
 depend('tools/binutils')
+depend('tools/buildsyspp')
 depend('tools/busybox')
 depend('tools/gcc')
 depend('tools/hello')

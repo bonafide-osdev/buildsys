@@ -79,6 +79,15 @@ def scripts(m):
     m.wait_screen("assembled here: 42", 120)
 
 
+def buildsyspp(m):
+    """The program that builds all of this."""
+    print("tools: and buildsyspp ?")
+    m.type("cp -r /tools/share/buildsyspp /mem/packages")
+    m.type("cd /mem/packages")
+    m.type("./try.sh")
+    m.wait_screen("buildsyspp: all right", 600)
+
+
 def main():
     """Run the checks."""
     ap = argparse.ArgumentParser()
@@ -96,7 +105,7 @@ def main():
     try:
         m.ready(60)
         m.crash()
-        for part in (hello, compilers, scripts):
+        for part in (hello, compilers, scripts, buildsyspp):
             part(m)
     except two.Failed as e:
         print(f"tools: FAIL: {e}")

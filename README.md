@@ -64,6 +64,10 @@ that start with `#!/bin/sh` work.
 
 The compilers are gcc, g++ and gdc (D programs run on `libd`, so there's no Phobos).
 
+buildsyspp is on it as well (`buildsys`, from `package/tools/buildsyspp`). There's no git, wget or unzip
+yet, so a package's files have to be there already: in its own directory, or in `dl`.
+`/tools/share/buildsyspp` is a small project to try (copy it to `/mem` and run its `try.sh`).
+
 `scripts/tools.py` tries what's on it.
 
 BFOS can build itself with those: `scripts/self/build.sh` runs there, and builds all of bfos-x86.
