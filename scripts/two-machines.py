@@ -182,6 +182,9 @@ def accelerator():
     return ["-accel", "kvm" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "tcg"]
 
 
+NOISE = ("OTHER END IS GONE\n", "OTHER END CANT HANDLE THIS\n")
+
+
 class Machine:
     """One of them. mac is its network card's address. extra: more options for
     qemu. programs: which it starts (a set from helpers/programs.lua).
@@ -207,8 +210,16 @@ class Machine:
             "-netdev", network + ",id=n", "-device", card + ",netdev=n,mac=" + mac, *extra])
 
     def said(self):
-        """All that it's said."""
-        return boot_test.read_text(self.log)
+        """All that it's said, without what the kernels can say in the middle of a program's line."""
+        text = boot_test.read_text(self.log)
+        for noise in NOISE:
+            text = text.replace(noise, "")
+        # (if it's only said the start of one, that would move what's after it later)
+        for noise in NOISE:
+            for length in range(len(noise) - 1, 0, -1):
+                if text.endswith(noise[:length]):
+                    return text[:-length]
+        return text
 
     def wait(self, pattern, seconds):
         """Wait until it says this, after what's been waited for before. Returns the match."""
