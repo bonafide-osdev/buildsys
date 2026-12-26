@@ -8,6 +8,59 @@ A subshell gets the text of its commands, as there's no fork: that text now has 
 backquotes in a "string", the backslashes in `nested \`ones\``, and here-documents without
 each character twice. $(...) keeps the backslashes in nested backquotes too.
 
+patch has -s and -t, and tar -b, which buildsyspp uses.
+
+--- a/archival/tar.c
++++ b/archival/tar.c
+@@ -770,6 +770,7 @@
+ //usage:	)
+ //usage:     "\n	-o	Don't restore user:group"
+ ///////:-p - accepted but ignored, restores mode (aliases in GNU tar: --preserve-permissions, --same-permissions)
++//usage:     "\n	-b N	(for a tape: it makes no difference)"
+ //usage:     "\n	-k	Don't replace existing files"
+ //usage:	IF_FEATURE_SEAMLESS_Z(
+ //usage:     "\n	-Z	(De)compress using compress"
+@@ -816,6 +817,7 @@
+ 
+ enum {
+ 	OPTBIT_KEEP_OLD = 8,
++	OPTBIT_BLOCKS,
+ 	IF_FEATURE_TAR_CREATE(   OPTBIT_CREATE      ,)
+ 	IF_FEATURE_TAR_CREATE(   OPTBIT_DEREFERENCE ,)
+ 	IF_FEATURE_SEAMLESS_BZ2( OPTBIT_BZIP2       ,)
+@@ -844,6 +846,7 @@
+ 	OPT_P            = 1 << 6, // p
+ 	OPT_VERBOSE      = 1 << 7, // v
+ 	OPT_KEEP_OLD     = 1 << 8, // k
++	OPT_BLOCKS       = 1 << 9, // b N: how much to write at once. Only a tape would notice
+ 	OPT_CREATE       = IF_FEATURE_TAR_CREATE(   (1 << OPTBIT_CREATE      )) + 0, // c
+ 	OPT_DEREFERENCE  = IF_FEATURE_TAR_CREATE(   (1 << OPTBIT_DEREFERENCE )) + 0, // h
+ 	OPT_BZIP2        = IF_FEATURE_SEAMLESS_BZ2( (1 << OPTBIT_BZIP2       )) + 0, // j
+@@ -935,6 +938,7 @@
+ 	archive_handle_t *tar_handle;
+ 	char *base_dir = NULL;
+ 	const char *tar_filename = "-";
++	const char *blocks; /* (nothing uses it) */
+ 	unsigned opt;
+ 	int verboseFlag = 0;
+ #if ENABLE_FEATURE_TAR_LONG_OPTIONS && ENABLE_FEATURE_TAR_FROM
+@@ -991,7 +995,7 @@
+ 		argv[1] = xasprintf("-%s", argv[1]);
+ 	}
+ 	opt = GETOPT32(argv, "^"
+-		"txC:f:Oopvk"
++		"txC:f:Oopvkb:"
+ 		IF_FEATURE_TAR_CREATE(   "ch"    )
+ 		IF_FEATURE_SEAMLESS_BZ2( "j"     )
+ 		IF_FEATURE_TAR_FROM(     "T:*X:*")
+@@ -1015,6 +1019,7 @@
+ 		LONGOPTS
+ 		, &base_dir // -C dir
+ 		, &tar_filename // -f filename
++		, &blocks // -b N
+ 		IF_FEATURE_TAR_FROM(, &(tar_handle->accept)) // T
+ 		IF_FEATURE_TAR_FROM(, &(tar_handle->reject)) // X
+ #if ENABLE_FEATURE_TAR_LONG_OPTIONS
 --- a/include/platform.h
 +++ b/include/platform.h
 @@ -467,6 +467,19 @@
@@ -30,6 +83,81 @@ each character twice. $(...) keeps the backslashes in nested backquotes too.
  #if defined(__CYGWIN__)
  # undef HAVE_CLEARENV
  # undef HAVE_FDPRINTF
+--- a/editors/patch.c
++++ b/editors/patch.c
+@@ -31,13 +31,15 @@
+ //kbuild:lib-$(CONFIG_PATCH) += patch.o
+ 
+ //usage:#define patch_trivial_usage
+-//usage:       "[-RNE] [-p N] [-i DIFF] [ORIGFILE [PATCHFILE]]"
++//usage:       "[-RNEst] [-p N] [-i DIFF] [ORIGFILE [PATCHFILE]]"
+ //usage:#define patch_full_usage "\n\n"
+ //usage:       "	-p N	Strip N leading components from file names"
+ //usage:     "\n	-i DIFF	Read DIFF instead of stdin"
+ //usage:     "\n	-R	Reverse patch"
+ //usage:     "\n	-N	Ignore already applied patches"
+ //usage:     "\n	-E	Remove output files if they become empty"
++//usage:     "\n	-s	Only say what goes wrong"
++//usage:     "\n	-t	Don't ask (it never does)"
+ //usage:	IF_LONG_OPTS(
+ //usage:     "\n	--dry-run	Don't actually change files"
+ //usage:	)
+@@ -114,7 +116,7 @@
+ } while (0)
+ 
+ 
+-#define FLAG_STR "Rup:i:NEfg"
++#define FLAG_STR "Rup:i:NEfgst"
+ /* FLAG_REVERSE must be == 1! Code uses this fact. */
+ #define FLAG_REVERSE  (1 << 0)
+ #define FLAG_u        (1 << 1)
+@@ -124,7 +126,9 @@
+ #define FLAG_RMEMPTY  (1 << 5)
+ #define FLAG_f_unused (1 << 6)
+ #define FLAG_g_unused (1 << 7)
+-#define FLAG_dry_run  ((1 << 8) * ENABLE_LONG_OPTS)
++#define FLAG_silent   (1 << 8)
++#define FLAG_t_unused (1 << 9) /* (it never asks) */
++#define FLAG_dry_run  ((1 << 10) * ENABLE_LONG_OPTS)
+ 
+ 
+ // Dispose of a line of input, either by writing it out or discarding it.
+@@ -549,11 +553,13 @@
+ 					state = 0;
+ 					if (option_mask32 & FLAG_RMEMPTY) {
+ 						// If flag -E or --remove-empty-files is set
+-						printf("removing %s\n", name);
++						if (!(opts & FLAG_silent))
++							printf("removing %s\n", name);
+ 						if (!(opts & FLAG_dry_run))
+ 							xunlink(name);
+ 					} else {
+-						printf("patching file %s\n", name);
++						if (!(opts & FLAG_silent))
++							printf("patching file %s\n", name);
+ 						if (!(opts & FLAG_dry_run))
+ 							xclose(xopen(name, O_WRONLY | O_TRUNC));
+ 					}
+@@ -563,7 +569,8 @@
+ 
+ 					// If the old file was null, we're creating a new one.
+ 					if (strcmp(oldname, "/dev/null") == 0 || !oldsum) {
+-						printf("creating %s\n", name);
++						if (!(opts & FLAG_silent))
++							printf("creating %s\n", name);
+ 						if (!(opts & FLAG_dry_run)) {
+ 							s = strrchr(name, '/');
+ 							if (s) {
+@@ -576,7 +583,8 @@
+ 							TT.filein = xopen("/dev/null", O_RDONLY);
+ 						}
+ 					} else {
+-						printf("patching file %s\n", name);
++						if (!(opts & FLAG_silent))
++							printf("patching file %s\n", name);
+ 						TT.filein = xopen(name, O_RDONLY);
+ 					}
+ 
 --- a/shell/hush.c
 +++ b/shell/hush.c
 @@ -651,6 +651,7 @@

@@ -51,6 +51,7 @@ seq 1 20000 > big; same big "$(cat big | md5sum | cut -c1-8)" "$(md5sum < big | 
 same lines "$(wc -l < big | tr -d ' ')" 20000
 x=$(cat big); same large ${#x} 108893
 tar cf t.tar f1 f2 && mkdir t && tar xf t.tar -C t && cmp t/f1 f1 || fail tar
+gzip -c t.tar > t.tgz && mkdir t3 && tar xf t.tgz -C t3 && cmp t3/f2 f2 || fail "tar with gzip"
 gzip -c big > big.gz && gunzip -c big.gz | cmp - big || fail gzip
 ln -s d1/d2 link && same "a link" "$(readlink link)" d1/d2 && [ -L link ] && [ -d link ] && [ -f link/x ] || fail "ln -s"
 same "ls -l" "$(ls -l link | sed 's/.* link/link/')" "link -> d1/d2"
@@ -64,4 +65,6 @@ f1" || fail "tar with links"
 cp -a link link2 && same "cp -a" "$(readlink link2)" d1/d2 && mv link2 link3 && same "mv" "$(readlink link3)" d1/d2 || fail "cp -a"
 rm -r link link3 tools broken t2 && [ -f d1/d2/x ] && cmp f1 t/f1 || fail "rm of links"
 rm -r d1 t && [ ! -e d1 ] || fail rm
+mkdir many && for i in 1 2 3 4 5; do for j in 1 2 3 4 5 6 7 8 9; do echo > many/$i$j; done; done
+rm -r many && [ ! -e many ] || fail "rm of many"
 [ "$wrong" ] || echo "scripts: all right"
