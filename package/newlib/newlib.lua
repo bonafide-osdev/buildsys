@@ -42,6 +42,8 @@ local install = { 'install', 'tooldir=' .. bd.new_staging }
 -- starts has to be told)
 if feature('build-tuple') ~= nil then
     table.insert(options, '--build=' .. feature('build-tuple'))
+    -- (what needs what is only for building it again, and takes a shell for each of 1000 files)
+    table.insert(options, '--disable-dependency-tracking')
     local make = 'MAKE=make ' .. table.concat(jobs, ' ')
     table.insert(jobs, make)
     table.insert(install, make)
