@@ -109,6 +109,18 @@ ALL_OBJS += $(OBJECTS)
 DEPS = $(OBJECTS:.o=.deps)
 -include $(DEPS)
 
+# The same goes for how they were compiled, such as with DEBUG_SCREEN: this has the
+# options, and it only changes when they do. (There can be several of these makefiles
+# in a directory, for different programs)
+OPTIONS_FILE = .options-$(or $(MODULE_NAME),$(LIB_NAME),$(BIN_NAME))
+OPTIONS = C: $(GCC) $(CFLAGS) C++: $(GPP) $(CXXFLAGS) D: $(GDC) $(DFLAGS) asm: $(NASM_FORMAT)
+CLEAN += $(OPTIONS_FILE)
+
+$(OPTIONS_FILE): check-options
+	$(Q)[ "$$(cat $(@) 2> /dev/null)" = '$(strip $(OPTIONS))' ] || echo '$(strip $(OPTIONS))' > $(@)
+
+$(OBJECTS): $(OPTIONS_FILE)
+
 %.o : %.s
 	@echo Assembling $(<)...
 	$(Q)$(NASM) $(<) -o $(@) -MD $(@:.o=.deps) -MP -w+orphan-labels -w+macro-params -Werror -f $(NASM_FORMAT) -g -O0
@@ -179,4 +191,4 @@ boot/$(SHARED_LIB).so: $(SHARED_LIB).so
 clean:
 	$(Q)rm -f $(OBJECTS) $(DEPS) $(CLEAN) $(INSTALL_BINS) $(addsuffix .map,$(INSTALL_BINS))
 
-.PHONY: all install install-dev clean
+.PHONY: all install install-dev clean check-options

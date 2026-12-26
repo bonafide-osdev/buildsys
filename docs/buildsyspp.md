@@ -31,8 +31,8 @@ Add new ones here: what was done, what happened (the message), how to get past i
 ## Not fixed
 7. **Files that a commit deleted stay in `output/TARGET/PACKAGE/work`,** so something that's gone can still be
    built or included. Build that package with `--clean`.
-8. **Changing a feature on the command line doesn't always rebuild what uses it.** (Seen with debug-screen.) Use
-   `--clean`, or a new target name.
+8. (This wasn't buildsyspp: it builds what uses a feature again when that changes. Our makefiles kept the old
+   objects in `work`, as make only looks at files' times. `Makefile.common` compares the options too now.)
 9. **Its unit tests don't compile with glibc 2.34 or later,** because of Catch2 2.11.3. Give cmake
    `-DCMAKE_CXX_FLAGS=-DCATCH_CONFIG_NO_POSIX_SIGNALS`, or use Catch2 2.13.5 or later.
 10. **Two packages can't put the same file in a staging directory,** even if it's the same: "tar: Cannot open: File
