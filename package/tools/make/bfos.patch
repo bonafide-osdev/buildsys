@@ -37,11 +37,19 @@ Its shell and programs are in /tools/bin.
          size_t l = confstr (_CS_PATH, NULL, 0);
          if (l)
            {
-@@ -2437,6 +2444,7 @@
+@@ -2437,8 +2444,15 @@
              confstr (_CS_PATH, dp, l);
              p = dp;
            }
 +#endif
        }
  
++#ifdef __bfos__
++    /* posix_spawn finds the likes of /bin/sh, which aren't there here.  */
++    if (strchr (argv[0], '/'))
++      cmd = argv[0];
++    else
++#endif
      cmd = (char *)find_in_given_path (argv[0], p, NULL, 0);
+   }
+ 

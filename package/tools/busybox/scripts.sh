@@ -23,6 +23,23 @@ EOF
 same heredoc "$(tail -n 1 f1)" "two 2"
 { echo out; echo err >&2; } > f2 2>&1
 same both "$(cat f2 | tr '\n' ,)" out,err,
+same backquotes "$( (echo "a `echo b` `echo \`echo c\``") )" "a b c"
+document() { cat <<EOF
+$1, "`echo two`"
+	three
+EOF
+}
+same document "$( (document one) | tr '\n' /)" 'one, "two"/	three/'
+same "grep a\\|b" "$(printf 'one\ntwo\nthree\n' | grep 'x\|two\|r\+e' | tr '\n' ,)" two,three,
+# a program has every byte in it, and configure looks for words in them
+same "grep a program" "$(grep -l dspmsg /tools/bin/busybox; grep -l BusyBox /tools/bin/busybox)" /tools/bin/busybox
+same "sed c\\?" "$(echo 'cab ab' | sed 's/\<c\?a\(b\|c\)/_\1/g')" "_b _b"
+same "variables after cd" "$(KEEP=this sh -c 'cd /; cd /mem; sh -c "echo \$KEEP"')" this
+same "a shell from /bin" "$(/bin/sh -c 'echo $1' x y)" y
+n=5; exec 5> to; echo to five >&$n; n=-; exec 5>&$n
+exec 7< to; same "another's stdin" "$(cat <&7)" "to five"; exec 7<&0 < to 6>&1
+same "after 7<&0" "$(cat)" "to five"; exec 0<&7 7<&- 6>&-
+same "redirect to \$n" "$(cat to)" "to five"
 cp f1 f3 && mv f3 f4 && cmp f1 f4 || fail cp
 mkdir -p d1/d2 && touch d1/d2/x && same find "$(find d1 -type f)" d1/d2/x
 same awk "$(awk '{ n += NF } END { print n }' f1)" 4

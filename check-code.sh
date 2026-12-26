@@ -122,6 +122,8 @@ bfos-x86 bfos-x86 programs
 npm-x86 npm-x86 programs
 bfos-AMD64 bfos-AMD64 programs
 bfos-x86 bfos-x86 two-machines --kernel mm
+bfos-x86-harddisk bfos-x86 programs --harddisk bfos-x86
+npm-x86-harddisk npm-x86 programs --harddisk npm-x86
 bfos-x86 bfos-x86 packets
 npm-x86 npm-x86 packets
 bfos-x86 bfos-x86 discs
