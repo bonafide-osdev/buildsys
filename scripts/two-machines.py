@@ -84,6 +84,8 @@ class Network(threading.Thread):
         self.cut = False  # (then nothing gets anywhere)
         self.counts = {"sent": 0, "lost": 0, "twice": 0, "late": 0}
         self.random = random.Random(7373)
+        self.slow = 0  # (seconds that each big packet takes)
+        self.bigs = 0  # (packets of more than 1000 bytes)
         self.kernels = Kernels()
         self.at_packet = None  # (something that the kernels say, how many of those, how many packets after that, and what to do then)
         self.waiting = {}  # what each machine has sent of a packet
@@ -99,6 +101,9 @@ class Network(threading.Thread):
 
     def packet(self, came_from, packet):
         """A machine has sent this, so the others get it. Or not."""
+        if len(packet) > 1000:
+            self.bigs += 1
+            time.sleep(self.slow)
         found = self.kernels.heard(packet)
         if self.at_packet:
             what, count, after, do = self.at_packet
@@ -206,9 +211,9 @@ class Machine:
         """Press some keys."""
         boot_test.monitor(self.monitor, *("sendkey " + key for key in keys))
 
-    def type(self, text):
+    def type(self, text, enter=True):
         """Type a line."""
-        self.press(*(KEYS.get(c, "shift-" + c.lower() if c.isupper() else c) for c in text), "ret")
+        self.press(*(KEYS.get(c, "shift-" + c.lower() if c.isupper() else c) for c in text), *(["ret"] if enter else []))
 
     def ready(self, seconds):
         """Wait until it has started, with a keyboard for the screen. (Either can be first, and with several
@@ -567,6 +572,90 @@ def failures(network, a, b, ids, every):
             raise Failed(f"there were {before} pages free before that")
 
 
+def jobs(network, a, b, ids, ip):
+    """crash moves what it's started (another crash, with a screen of its own): while that waits for a key, writes a
+    file, or gives one to a web browser. Then it moves itself."""
+    def look(which):
+        a.press("f1", f"ctrl-{which}")
+        time.sleep(1)
+
+    def move(what, where, says="Moved"):
+        a.type(f"move {what} {where}")
+        a.wait_shown(rf"\$move {what} {where}\n({says})\n\$$", 60)
+
+    others = r"\$jobs\n(?:\d+ +here +clustertest\n)*"  # (those wait for the other machines to go)
+    a.type("run crash")
+    a.wait_screen("Started crash", 30)
+    a.type("jobs")
+    pid = a.wait_shown(others + r"(\d+) +here +crash\n", 15)
+    move(pid, "12345678", "There's no machine with that id")
+    move(pid, ids[1])
+    a.type("jobs")
+    a.wait_screen(f"{pid:5}  {ids[1]}  crash", 15)
+    look(2)
+    a.type("echo still here")
+    a.wait_screen("\nstill here", 15)
+    look(1)
+    move(pid, "here")
+    a.type("run movetest write /mem/numbers 20")
+    a.type("jobs")
+    writer = a.wait_shown(r"\$jobs\n[^$]*?(\d+) +here +movetest\n", 15)
+    move(writer, ids[1])
+    time.sleep(3)
+    move(writer, "here")
+    a.type("jobs")
+    a.wait_shown(rf"\$jobs\n[^$]*?({writer}) +here +movetest\n[^$]*\$$", 15)  # (it's still writing)
+    time.sleep(20)
+    a.type("jobs")
+    a.wait_shown(others + rf"({pid}) +here +crash\n\$$", 15)
+    a.type("movetest check /mem/numbers")
+    print(f"  one wrote {a.wait_shown(r'movetest: (.* numbers.*)', 30)}")
+    if "numbers, all right" not in a.screen():
+        raise Failed("not all of them are in the file, once each")
+    look(2)
+    a.type("serve 80 /hard/only.txt")
+    look(1)
+    move(pid, ids[1])
+    b.type(f"fetch {ip}/")
+    b.wait_screen("This is on the first machine", 30)
+    look(2)
+    a.wait_screen("Sent ", 30)
+    # (and again, in the middle of sending one. The move's typed before, so that it can start at once)
+    a.type("serve 80 /mem/numbers")
+    look(1)
+    a.type(f"move {pid} here", False)
+    network.bigs = 0
+    network.slow = 0.005  # (or it's all been sent before the key's been pressed)
+    b.type(f"fetch {ip}/ /mem/served")
+    end = time.time() + 30
+    while network.bigs < 100:
+        if time.time() > end:
+            raise Failed("the file isn't being sent")
+        time.sleep(0.01)
+    a.press("ret")
+    a.wait_shown(rf"\$move {pid} {ids[1]}\nMoved\n\$move {pid} here\n(Moved)\n\$$", 60)
+    if re.search(r"/mem/served\nGot", b.screen()):
+        raise Failed("it had all been sent before the program had moved")
+    network.slow = 0
+    b.wait_shown(r"/mem/served\nGot (\d+) bytes", 60)
+    b.type("movetest check /mem/served")
+    b.wait_shown(r"movetest: (\d+) numbers, all right", 30)
+    move(pid, ids[1])
+    move("crash", ids[1])
+    a.type("jobs")
+    a.wait_shown(others + rf"({pid}) +{ids[1]} +crash\n\$$", 15)
+    move(pid, "here")
+    a.type("run showargs")
+    a.wait_shown(r"Started showargs(\n)", 30)
+    move("crash", "here")
+    look(2)
+    a.type("killme")
+    look(1)
+    time.sleep(2)
+    a.type("jobs")
+    a.wait_shown(others + r"(\$)$", 15)
+
+
 def elsewhere(a, b, ids):
     """Programs that a starts on b, which are the same as any others for whoever uses a."""
     on = f"on {ids[1]} "
@@ -638,6 +727,7 @@ def main():
     ap.add_argument("--memory", type=int, default=128, help="each machine's memory, in MB")
     ap.add_argument("--kernel", default="mm", choices=("mm", "npm"), help="what the image has")
     ap.add_argument("--three", action="store_true", help="have three machines")
+    ap.add_argument("--jobs", action="store_true", help="only have a shell move programs")
     ap.add_argument("--failures", action="store_true", help="only move programs, with something going wrong in every place")
     ap.add_argument("--loss", type=float, default=0, help="how many packets to lose, in percent")
     args = ap.parse_args()
@@ -663,6 +753,12 @@ def main():
         print("two-machines: do they find each other ?")
         ids = find(machines)
         if args.kernel == "npm":
+            if args.jobs:
+                jobs(network, a, b, ids, ips[0])
+                for m in machines:
+                    m.never(BAD)
+                print("two-machines: PASS")
+                return 0
             if args.failures:
                 print("two-machines: what if something goes wrong while one's moved ?")
                 failures(network, a, b, ids, True)
@@ -686,6 +782,8 @@ def main():
             network.loss = 0
             full(a, b, pair)
             shell(a, b, pair, ips[0], machines, ids)
+            print("two-machines: can a shell move programs, and itself ?")
+            jobs(network, a, b, pair, ips[0])
             if not args.three:
                 print("two-machines: what if something goes wrong while one's moved ?")
                 failures(network, a, b, pair, False)

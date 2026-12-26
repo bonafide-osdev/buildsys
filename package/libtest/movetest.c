@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "auth/auth.h"
+#include "vfs/file.h"
 #include "extra/threads.h"
 #include "loader/start.h"
 #include "sys/os.h"
@@ -473,8 +474,51 @@ static int move_to(char *pages, int count, char **where)
 	return wrong;
 }
 
+/* Files, while whatever writes them is moved: "movetest write FILE SECONDS" writes numbers for that long, and "movetest check FILE"
+ * sees whether they're all there, once each */
+static bool use_files(void)
+{
+	const bool ok = auth_init_connect();
+	if (ok)
+		vfs_files_for_libc();
+	return ok;
+}
+
+static int write_numbers(const char *name, u32 seconds)
+{
+	u64 start, now;
+	u32 number = 0;
+	FILE *file = use_files() ? fopen(name, "w") : NULL;
+	bool ok = (file != NULL);
+	get_time(&start);
+	do {
+		for (int i = 0; ok && i < 100; i++, number++)
+			ok = fwrite(&number, sizeof(number), 1, file) == 1;
+		ok = ok && fflush(file) == 0;
+		thread_sleep(10);
+		get_time(&now);
+	} while (ok && now - start < seconds * 100);
+	ok = ok && fclose(file) == 0;
+	return ok ? 0 : 1;
+}
+
+static int check_numbers(const char *name)
+{
+	u32 number, count = 0;
+	FILE *file = use_files() ? fopen(name, "r") : NULL;
+	while (file != NULL && fread(&number, sizeof(number), 1, file) == 1 && number == count)
+		count++;
+	const bool ok = (file != NULL && feof(file) && count > 0);
+	printf(ok ? "movetest: %u numbers, all right\n" : "movetest: it's wrong after %u numbers\n", (unsigned)count);
+	return ok ? 0 : 1;
+}
+
 int main(int argc, char **argv)
 {
+	if (argc == 4 && strcmp(argv[1], "write") == 0)
+		return write_numbers(argv[2], strtoul(argv[3], NULL, 10));
+	if (argc == 3 && strcmp(argv[1], "check") == 0)
+		return check_numbers(argv[2]);
 	can_lose = argc >= 4 && strcmp(argv[1], "lose") == 0;
 	if (can_lose || (argc >= 4 && strcmp(argv[1], "to") == 0))
 		return move_to(argv[2], argc - 3, &argv[3]);
