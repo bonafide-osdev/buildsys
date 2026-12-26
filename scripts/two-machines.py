@@ -34,6 +34,45 @@ class Failed(Exception):
     """Something that should have happened didn't, or the other way around."""
 
 
+class Kernels:
+    """What the kernels say to each other: in the packets that cluster sends (see its cluster.h), which numbers them"""
+    FRAMES = {11: "hold", 17: "ask", 18: "pages", 19: "state", 20: "go"}  # (enum net_frame_type in NPM's net/local.h)
+
+    def __init__(self):
+        self.streams = {}  # (from and to: the next packet's number, those that came before it, and what's in the stream)
+
+    def heard(self, packet):
+        """Which of those does this packet start ? (The packet has its Ethernet, IP and UDP headers)"""
+        data = packet[4 + 14 + 20 + 8:]
+        if len(data) < 24 or data[:4] != b"BFOD":
+            return []
+        to, sender, number, _, size = struct.unpack("<5I", data[4:24])
+        stream = self.streams.setdefault((packet[4 + 14 + 12:4 + 14 + 20], to, sender), [1, {}, b""])
+        if number < stream[0]:
+            return []  # (it only says what has come, or it's been sent before)
+        stream[1][number] = data[24:24 + size]
+        found = []
+        while stream[0] in stream[1]:
+            before = len(stream[2])
+            stream[2] += stream[1].pop(stream[0])
+            stream[0] += 1
+            found += self.frames(stream, before)
+        return found
+
+    def frames(self, stream, before):
+        """What started in the last part of this ? (It keeps what's after the last whole one)"""
+        found, at, all_of_it = [], 0, stream[2]
+        while len(all_of_it) - at >= 8:
+            size, kind = struct.unpack("<2I", all_of_it[at:at + 8])
+            if before < at + 8:
+                found.append(self.FRAMES.get(kind))
+            if len(all_of_it) - at < 4 + (size + 3) // 4 * 4:
+                break
+            at += 4 + (size + 3) // 4 * 4
+        stream[2] = all_of_it[at:]
+        return found
+
+
 class Network(threading.Thread):
     """What they're all connected to. (qemu sends each packet with its length before it)"""
 
@@ -45,6 +84,8 @@ class Network(threading.Thread):
         self.cut = False  # (then nothing gets anywhere)
         self.counts = {"sent": 0, "lost": 0, "twice": 0, "late": 0}
         self.random = random.Random(7373)
+        self.kernels = Kernels()
+        self.at_packet = None  # (something that the kernels say, how many of those, how many packets after that, and what to do then)
         self.waiting = {}  # what each machine has sent of a packet
         self.late = []  # (when, to, packet)
         self.start()
@@ -58,6 +99,15 @@ class Network(threading.Thread):
 
     def packet(self, came_from, packet):
         """A machine has sent this, so the others get it. Or not."""
+        found = self.kernels.heard(packet)
+        if self.at_packet:
+            what, count, after, do = self.at_packet
+            count -= found.count(what)
+            if count <= 0 and after == 0:
+                self.at_packet = None
+                do()
+            else:
+                self.at_packet = (what, count, after - (count <= 0), do)
         for to in [m for m in self.waiting if m is not came_from]:
             self.counts["sent"] += 1
             luck = self.random.uniform(0, 100)
@@ -442,6 +492,81 @@ def passes_through(a, machines, ids, lost):
             machines[lost].wait(f"CLUSTER: found machine {i} at", 30)
 
 
+def free_pages(m):
+    """How many pages did it have, when a process last ended ?"""
+    return int(re.findall(r"\((\d+) pages are free\)", m.said())[-1])
+
+
+def fail_once(network, a, b, ids, number, what, at):
+    """While a program is moved, something happens at one of the packets: at is something that the kernels say, how many of
+    those, and how many packets after that. (Connections are only held when it comes back, as whoever started it is on a. So
+    for that it does.) Then the program is where it was or has got there, and hasn't noticed. Or it's gone, and whoever was
+    connected to it knows. Returns what it said."""
+    def cut():
+        network.cut = True
+
+    def stop(m):
+        return lambda: boot_test.monitor(m.monitor, "stop")
+
+    stopped = {"stop a": a, "stop b": b, "pause b": b}.get(what)
+    for m in (a, b):
+        m.at = len(m.said())
+    start = a.at
+    a.type(f"echo number {number}")
+    a.wait_shown(rf"(\nnumber {number}\n)", 15)
+    network.at_packet = (*at, stop(stopped) if stopped else cut) if what else None
+    back = what is not None and at[0] == "hold"
+    a.type(f"movetest lose 2 {ids[1]}" + (" 0" if back else ""))
+    if what:
+        end = time.time() + 60
+        while network.at_packet:
+            if time.time() > end:
+                raise Failed(f"{what}: there was no packet {at}")
+            time.sleep(0.05)
+        if what == "pause b":
+            time.sleep(8)
+        else:
+            for m, other in ((a, ids[1]), (b, ids[0])):
+                if m is not stopped:
+                    m.wait(f"CLUSTER: machine {other} is dead", 45)
+        if stopped:
+            boot_test.monitor(stopped.monitor, "cont")
+        network.cut = False
+        if what != "pause b":
+            for m, other in ((a, ids[1]), (b, ids[0])):
+                m.wait(f"CLUSTER: found machine {other} at", 40)
+    this = rf"\nnumber {number}\n\$movetest lose 2 [\w ]+\n[^$]*"
+    said = a.wait_shown(this + r"movetest: (all right [\w ]*\w|[^\n]* wrong)", 90)
+    if not said.startswith("all right") or (what in (None, "pause b") and said == "all right without it"):
+        raise Failed(f"{what} at packet {at}: a program that was moved said '{said}':\n{a.screen()}")
+    # (there were two of them, one of which could have ended somewhere else. This can be before what's above)
+    end = time.time() + 20
+    while a.said()[start:].count("Destroyed process") < (1 if back or said == "all right there" else 2):
+        if time.time() > end:
+            raise Failed(f"{what} at packet {at}: they haven't all ended")
+        time.sleep(0.2)
+    time.sleep(2)
+    return said
+
+
+def failures(network, a, b, ids, every):
+    """Things go wrong while a program's moved. every: at each of a lot of places, not just a few."""
+    fail_once(network, a, b, ids, 1, None, None)
+    before = [free_pages(m) for m in (a, b)]
+    if every:
+        places = [("ask", 1, 0), ("pages", 9, 0)] + [("state", 1, i) for i in range(4)] + [("go", 1, i) for i in range(5)]
+        places += [("hold", 1, i) for i in range(10)]  # (which goes on until after "go", as there aren't many more packets)
+        todo = [(what, at) for at in places for what in ("cut", "stop a", "stop b", "pause b")]
+    else:
+        todo = [("pause b", ("pages", 9, 0)), ("cut", ("hold", 1, 0)), ("stop b", ("state", 1, 1)), ("stop a", ("go", 1, 1)), ("pause b", ("go", 1, 0))]
+    for i, (what, at) in enumerate(todo):
+        said = fail_once(network, a, b, ids, i + 2, what, at)
+        now = [free_pages(m) for m in (a, b)]
+        print(f"  {what} at {at[0]} {at[1]} + {at[2]}: it was {said} ({now[0]} and {now[1]} pages are free)")
+        if any(n < was - 32 for n, was in zip(now, before)):
+            raise Failed(f"there were {before} pages free before that")
+
+
 def elsewhere(a, b, ids):
     """Programs that a starts on b, which are the same as any others for whoever uses a."""
     on = f"on {ids[1]} "
@@ -513,6 +638,7 @@ def main():
     ap.add_argument("--memory", type=int, default=128, help="each machine's memory, in MB")
     ap.add_argument("--kernel", default="mm", choices=("mm", "npm"), help="what the image has")
     ap.add_argument("--three", action="store_true", help="have three machines")
+    ap.add_argument("--failures", action="store_true", help="only move programs, with something going wrong in every place")
     ap.add_argument("--loss", type=float, default=0, help="how many packets to lose, in percent")
     args = ap.parse_args()
     work = args.keep or tempfile.mkdtemp(prefix="two-machines.")
@@ -537,6 +663,13 @@ def main():
         print("two-machines: do they find each other ?")
         ids = find(machines)
         if args.kernel == "npm":
+            if args.failures:
+                print("two-machines: what if something goes wrong while one's moved ?")
+                failures(network, a, b, ids, True)
+                for m in machines:
+                    m.never(BAD)
+                print("two-machines: PASS")
+                return 0
             print("two-machines: can their programs talk to each other ?")
             network.loss = args.loss
             b = programs(a, machines[1:])
@@ -553,6 +686,9 @@ def main():
             network.loss = 0
             full(a, b, pair)
             shell(a, b, pair, ips[0], machines, ids)
+            if not args.three:
+                print("two-machines: what if something goes wrong while one's moved ?")
+                failures(network, a, b, pair, False)
             print("two-machines: and if either of them is lost ?")
             lose_program(a, b, pair, a)
             lose_program(a, b, pair, b)

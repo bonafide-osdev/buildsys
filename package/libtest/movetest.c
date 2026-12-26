@@ -5,7 +5,8 @@
  * it itself, and to another one that this starts.
  *
  * "movetest to PAGES MACHINE..." moves another one that has that much memory to each of those machines (0: this one), whether it's
- * here or on one of them. "wait" waits for a minute. (scripts/two-machines.py does it) */
+ * here or on one of them. "wait" waits for a minute. "movetest lose" is the same, but one of the
+ * machines can be lost. Then it has to end, and we have to hear about that. (scripts/two-machines.py does it) */
 
 #include <pthread.h>
 #include <stdio.h>
@@ -337,6 +338,7 @@ typedef struct said_s {
 
 static cap_id connection;
 static volatile bool over;
+static volatile bool can_lose, lost; /* a machine can be lost, and then so is the other one */
 
 static void *count_out(void *p)
 {
@@ -346,13 +348,17 @@ static void *count_out(void *p)
 		const bool last = over, has_cap = with_caps && !last && i % CAP_EVERY == 0;
 		said m = { MAGIC, last ? THE_END : i };
 		check("a pair", !has_cap || create_cap(US, pair));
-		while (!ipc_reply(connection, &m, sizeof(m), &pair[1], has_cap ? 1 : 0))
+		while (!ipc_reply(connection, &m, sizeof(m), &pair[1], has_cap ? 1 : 0)) {
+			if (lost)
+				return NULL;
 			thread_sleep(10);
+		}
 		if (last)
 			return NULL;
 		if (has_cap) {
 			cap_id from = pair[0];
-			check("what a cap that went says", ipc_recv(&from, &m, sizeof(m), NULL, 0, true) == sizeof(m) && m.number == i);
+			const bool heard = ipc_recv(&from, &m, sizeof(m), NULL, 0, true) == sizeof(m);
+			check("what a cap that went says", heard ? m.number == i : can_lose);
 			cap_destroy(pair[0]);
 		}
 		thread_sleep(i % 5 * 10);
@@ -367,7 +373,8 @@ static u32 count_in(void)
 	for (u32 i = 0;; i++) {
 		cap_id from = connection;
 		if (ipc_recv(&from, &m, sizeof(m), &cap, 1, true) != sizeof(m)) {
-			check("the connection", false);
+			check("the connection", can_lose);
+			lost = true;
 			return i;
 		}
 		if (m.number == THE_END)
@@ -450,9 +457,15 @@ static int move_to(char *pages, int count, char **where)
 	}
 	thread_sleep(3000);
 	over = true;
+	pthread_join(listener, NULL); /* (it says that it's ending, or it's gone) */
 	pthread_join(speaker, NULL);
-	pthread_join(listener, NULL);
 	pthread_join(waiter, NULL);
+	if (lost) {
+		check("how it ended", its_result != 0);
+		if (wrong == 0)
+			printf("movetest: all right without it\n");
+		return wrong;
+	}
 	check("how much was heard", heard > 20);
 	check("the other one", its_result == 0);
 	if (wrong == 0)
@@ -462,7 +475,8 @@ static int move_to(char *pages, int count, char **where)
 
 int main(int argc, char **argv)
 {
-	if (argc >= 4 && strcmp(argv[1], "to") == 0)
+	can_lose = argc >= 4 && strcmp(argv[1], "lose") == 0;
+	if (can_lose || (argc >= 4 && strcmp(argv[1], "to") == 0))
 		return move_to(argv[2], argc - 3, &argv[3]);
 	if (argc == 3)
 		return be_moved(strtoul(argv[2], NULL, 10));
