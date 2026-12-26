@@ -6,17 +6,20 @@
  *
  * "movetest to PAGES MACHINE..." moves another one that has that much memory to each of those machines (0: this one), whether it's
  * here or on one of them. "wait" waits for a minute. "movetest lose" is the same, but one of the
- * machines can be lost. Then it has to end, and we have to hear about that. (scripts/two-machines.py does it) */
+ * machines can be lost. Then it has to end, and we have to hear about that. "movetest long" gives it a lot of arguments, and starts it on
+ * the first of them. (scripts/two-machines.py does it) */
 
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "auth/auth.h"
 #include "vfs/file.h"
 #include "extra/threads.h"
 #include "loader/start.h"
+#include "net/cluster.h"
 #include "sys/os.h"
 
 #define US ((cap_id){ 0 })
@@ -461,16 +464,59 @@ static void *hear(void *count)
 	return NULL;
 }
 
-static int move_to(char *pages, int count, char **where)
+#define LONG_COUNT 2000
+#define LONG_ONE 100 /* (how long each is) */
+
+static bool long_right(int argc, char **argv)
+{
+	bool right = (argc == LONG_COUNT);
+	for (int i = 3; i < argc && right; i++)
+		right = strlen(argv[i]) == LONG_ONE && atoi(argv[i]) == i;
+	return right;
+}
+
+static void make_long(char *arguments[LONG_COUNT])
+{
+	static char text[LONG_COUNT][LONG_ONE + 1];
+	for (int i = 3; i < LONG_COUNT; i++) {
+		sprintf(text[i], "%0*d", LONG_ONE, i);
+		arguments[i] = text[i];
+	}
+}
+
+/* What do we call the machine with this id, to start a program there ? */
+static u32 host_of(const char *id)
+{
+	const u32 wanted = strtoul(id, NULL, 16);
+	cap_id cluster = auth_get_service("cluster");
+	cluster_answer a = { .ok = 1 };
+	for (u32 i = 0; wanted != 0 && a.ok; i++) {
+		cluster_ask ask = { .header = { CLUSTER_MACHINE, sizeof(ask) - sizeof(net_packet) }, .which = i };
+		cap_id from = cluster;
+		if (!ipc_reply(cluster, &ask, sizeof(ask), NULL, 0) || ipc_recv(&from, &a, sizeof(a), NULL, 0, true) != sizeof(a))
+			break;
+		if (a.ok && a.machine.id == wanted)
+			return a.machine.host;
+	}
+	check("finding that machine", wanted == 0);
+	return 0;
+}
+
+/* is_long: see make_long. Then the first machine is where it starts */
+static int move_to(char *pages, bool is_long, int count, char **where)
 {
 	static char name[] = "movetest", what[] = "far";
-	char *arguments[] = { name, what, pages };
+	static char *arguments[LONG_COUNT] = { name, what };
 	program p;
 	pthread_t waiter, speaker, listener;
 	cap_id pair[2];
 	said m = { MAGIC, 0 };
 	u32 heard = 0, got = MOVE_FAILED;
-	if (!auth_init_connect() || !program_run("/bfos/progs/movetest.bin", 3, arguments, 0, &p) || !create_cap(p.process, pair)) {
+	arguments[2] = pages;
+	if (is_long)
+		make_long(arguments);
+	if (!auth_init_connect() || !program_run_on(is_long ? host_of(where[0]) : 0, "/bfos/progs/movetest.bin", is_long ? LONG_COUNT : 3, arguments, 0, &p)
+	    || !create_cap(p.process, pair)) {
 		printf("movetest: couldn't start one\n");
 		return 1;
 	}
@@ -481,7 +527,7 @@ static int move_to(char *pages, int count, char **where)
 	check("telling it", ipc_reply(connection, &m, sizeof(m), NULL, 0) && ipc_recv(&from, &m, sizeof(m), NULL, 0, true) == sizeof(m));
 	check("a thread", pthread_create(&speaker, NULL, count_out, &m) == 0);
 	check("a thread", pthread_create(&listener, NULL, hear, &heard) == 0);
-	for (int i = 0; i < count; i++) {
+	for (int i = is_long ? 1 : 0; i < count; i++) {
 		u64 before, after;
 		thread_sleep(1000);
 		if (strcmp(where[i], "wait") == 0) {
@@ -557,11 +603,24 @@ int main(int argc, char **argv)
 		return write_numbers(argv[2], strtoul(argv[3], NULL, 10));
 	if (argc == 3 && strcmp(argv[1], "check") == 0)
 		return check_numbers(argv[2]);
+	if (argc == 4 && strcmp(argv[1], "exec") == 0) { /* (the same as "write", 12 seconds later) */
+		char me[] = "/bfos/progs/movetest.bin", what[] = "write";
+		char *const arguments[] = { argv[0], what, argv[2], argv[3], NULL };
+		thread_sleep(12000);
+		if (use_files())
+			execv(me, arguments);
+		return 1;
+	}
+	const bool is_long = argc >= 4 && strcmp(argv[1], "long") == 0;
 	can_lose = argc >= 4 && strcmp(argv[1], "lose") == 0;
-	if (can_lose || (argc >= 4 && strcmp(argv[1], "to") == 0))
-		return move_to(argv[2], argc - 3, &argv[3]);
-	if (argc == 3)
-		return be_moved(strtoul(argv[2], NULL, 10));
+	if (can_lose || is_long || (argc >= 4 && strcmp(argv[1], "to") == 0))
+		return move_to(argv[2], is_long, argc - 3, &argv[3]);
+	if (argc >= 3) {
+		check("its arguments", argc == 3 || long_right(argc, argv));
+		be_moved(strtoul(argv[2], NULL, 10));
+		check("its arguments, after that", argc == 3 || long_right(argc, argv));
+		return wrong;
+	}
 	if (argc > 1) { /* (someone else is moving us, or nobody is, to see that the threads are right) */
 		run_threads(0, NULL);
 		return wrong;

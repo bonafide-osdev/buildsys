@@ -500,6 +500,39 @@ def travels(a, machines, ids):
         m.wait("NET: '.*' has moved here from machine", 1)
 
 
+def long_arguments(a, ids):
+    """200,000 bytes of them, for one that starts here and one that starts there. They're checked before it's moved, and after."""
+    for where in (f"0 {ids[1]} 0", f"{ids[1]} 0 {ids[1]}"):
+        a.type(f"movetest long 0 {where}")
+        this = rf"movetest long 0 {where}\n[^$]*"
+        a.wait_shown(this + r"(moving it said 1,[^$]*){2}", 120)
+        moved(a, this)
+
+
+def execs(a, b, ids):
+    """What about a program that uses exec ? That starts another one, and the first waits for it. (See libauth's vfork.c.) So after
+    that, only the one that waits is moved. Either way what it runs does all of its work, and then both end."""
+    for when in ("before", "after"):
+        a.type(f"run movetest exec /mem/exec-{when} 10")
+        a.type("jobs")
+        pid = a.wait_shown(r"\$jobs\n[^$]*?(\d+) +here +movetest\n[^$]*\$$", 15)
+        if when == "after":
+            time.sleep(13)
+        a.at, b.at = len(a.said()), len(b.said())
+        a.type(f"move {pid} {ids[1]}")
+        a.wait_shown(rf"\$move {pid} {ids[1]}\n(Moved)\n\$$", 60)
+        time.sleep(20)
+        a.type("jobs")
+        a.wait_shown(r"\$jobs\n(?:\d+ +here +clustertest\n)*(\$)$", 30)
+        there = len(re.findall("created process", b.said()[b.at:]))
+        here = len(re.findall("created process", a.said()[a.at:]))
+        a.type(f"movetest check /mem/exec-{when}")
+        said = a.wait_shown(rf"exec-{when}\nmovetest: (.*numbers.*)", 30)
+        print(f"  moved {when} it used exec: {said}. After that {there} started there, and {here} here")
+        if "all right" not in said or there != 1 or here != (when == "before"):
+            raise Failed("that isn't what should happen")
+
+
 def passes_through(a, machines, ids, lost):
     """One that was on a machine for a while doesn't need it any more."""
     last = [i for i in ids[1:] if i != ids[lost]][0]
@@ -779,6 +812,8 @@ def main():
         if args.kernel == "npm":
             if args.jobs:
                 jobs(network, a, b, ids, ips[0])
+                long_arguments(a, ids)
+                execs(a, b, ids)
                 for m in machines:
                     m.never(BAD)
                 print("two-machines: PASS")
@@ -800,6 +835,7 @@ def main():
             for pages in (0, 1000, 7680):
                 moving(a, b, pair, pages)
             travels(a, machines, ids)
+            long_arguments(a, pair)
             if args.three:
                 print("two-machines: does it matter if a machine that it's been on is lost ?")
                 passes_through(a, machines, ids, machines.index(b))
@@ -808,6 +844,7 @@ def main():
             shell(a, b, pair, ips[0], machines, ids)
             print("two-machines: can a shell move programs, and itself ?")
             jobs(network, a, b, pair, ips[0])
+            execs(a, b, pair)
             if not args.three:
                 print("two-machines: what if something goes wrong while one's moved ?")
                 failures(network, a, b, pair, False)
