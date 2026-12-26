@@ -52,5 +52,16 @@ same lines "$(wc -l < big | tr -d ' ')" 20000
 x=$(cat big); same large ${#x} 108893
 tar cf t.tar f1 f2 && mkdir t && tar xf t.tar -C t && cmp t/f1 f1 || fail tar
 gzip -c big > big.gz && gunzip -c big.gz | cmp - big || fail gzip
+ln -s d1/d2 link && same "a link" "$(readlink link)" d1/d2 && [ -L link ] && [ -d link ] && [ -f link/x ] || fail "ln -s"
+same "ls -l" "$(ls -l link | sed 's/.* link/link/')" "link -> d1/d2"
+same "cd to a link" "$( (cd link && pwd -P); cd link/.. && ls)" "/mem/d1/d2
+d2"
+ln -s nowhere broken && [ -L broken ] && [ ! -e broken ] || fail "a broken link"
+ln -s :tools:/bin tools && same "to another disk" "$(ls tools/busybox)" tools/busybox
+ln -sf f1 broken && cmp broken f1 || fail "ln -sf"
+mkdir t2 && tar cf l.tar link broken && tar xf l.tar -C t2 && same "links in a tar" "$(readlink t2/link; readlink t2/broken)" "d1/d2
+f1" || fail "tar with links"
+cp -a link link2 && same "cp -a" "$(readlink link2)" d1/d2 && mv link2 link3 && same "mv" "$(readlink link3)" d1/d2 || fail "cp -a"
+rm -r link link3 tools broken t2 && [ -f d1/d2/x ] && cmp f1 t/f1 || fail "rm of links"
 rm -r d1 t && [ ! -e d1 ] || fail rm
 [ "$wrong" ] || echo "scripts: all right"

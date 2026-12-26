@@ -29,6 +29,10 @@ def make_disc(work, label, *options):
     with tempfile.TemporaryDirectory() as root:
         with open(os.path.join(root, NAME), "w", encoding="utf-8") as f:
             f.write(f"this is disc {label.lower()}\n")
+        if "-R" in options:
+            # (longer than one record has room for)
+            os.symlink("./" * 100 + NAME, os.path.join(root, "link"))
+            os.symlink("/virtio/hard.txt", os.path.join(root, "elsewhere"))
         subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-V", label, *options,
                         "-o", disc, root], check=True)
     return disc
@@ -58,6 +62,14 @@ def check(m, discs):
     has(m, "ROCK")
     m.type('read "/virtio/hard.txt"')
     m.wait_screen("on the hard disk", 10)
+
+    print("discs: do its symbolic links work ?")
+    m.type("read /rock/link")
+    m.wait_shown(r"(read /rock/link\s+this is disc rock)", 10)
+    m.type("read /rock/elsewhere")
+    m.wait_shown(r"(read /rock/elsewhere\s+on the hard disk)", 10)
+    m.type("ls /rock")
+    m.wait_screen("elsewhere -> /virtio/hard.txt", 10)
 
     print("discs: does it notice when one's taken out ?")
     two.boot_test.monitor(m.monitor, f"eject -f {BOOT_DRIVE}")

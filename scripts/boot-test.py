@@ -37,6 +37,8 @@ Config file (default config/boot-test.conf) lines, '#' starts a comment:
   virtio_fat32 = <MiB>  (how big the virtio disk is, and it has FAT32)
   virtio_ext2 = <MiB>  (the same, for ext2)
                  A file's name can be in quotes, if it has spaces: "some file.txt" and its text
+                 Text like "-> dir/other.txt" makes it a symbolic link to that, or checks that
+                 it is one. (Short ones, and only for ext2)
   udp_echo = <port>  (answer UDP packets that come to this port of the computer that qemu's on,
             which is 10.0.2.2 for the machine: the answer is "heard " and the same)
   floppy = <KiB>  (put a blank floppy of that size, such as 1440, in drive A)
@@ -165,6 +167,9 @@ def make_ext2(disk, files):
             name, text = split_file(file)
             path = os.path.join(root, name)
             os.makedirs(os.path.dirname(path), exist_ok=True)
+            if text.startswith("-> "):
+                os.symlink(text[3:], path)
+                continue
             with open(path, "w", encoding="utf-8") as f:
                 f.write(text + "\n")
         subprocess.run(["mke2fs", "-q", "-F", "-t", "ext2", "-L", "VIRTIO", "-d", root, disk],
@@ -202,6 +207,11 @@ def check_disk(disk, files, which, ext2=False):
         got = subprocess.run(read, stdout=subprocess.PIPE,
                              stderr=subprocess.DEVNULL, check=False).stdout.decode("latin-1")
         got = " ".join(got.split("\n")).strip()
+        if ext2 and text.startswith("-> "):
+            got = subprocess.run(["debugfs", "-R", f'stat "{name}"', disk], stdout=subprocess.PIPE,
+                                 stderr=subprocess.DEVNULL, check=False).stdout.decode("latin-1")
+            link = re.search('Fast link dest: "(.*)"', got)
+            got = "-> " + link.group(1) if link else "no link"
         if got != text:
             wrong.append(f"{name} on the {which} disk has '{got}', not '{text}'")
     return wrong

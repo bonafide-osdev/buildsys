@@ -91,14 +91,15 @@ for os in bfos-AMD64-one bfos-AMD64-32 bfos-AMD64-128 bfos-AMD64-1024 \
 	echo "== boot ${os}: ${result}"
 	[ "${result}" = PASS ] || cat "output/check-${os}.log"
 done
-# (after those too: FAT32 and long names, and ext2)
+# (after those too: FAT32 and long names, ext2, and symbolic links)
 for os in bfos-x86 npm-x86; do
-	for fs in fat ext2; do
+	for fs in fat ext2 links; do
 		boot "${os}" "config/boot-test-${fs}.conf" "output/boot-test-${os}-${fs}" 128 > "output/check-${os}-${fs}.log" 2>&1 &
 		pids[${os}-${fs}]=$!
 	done
 done
-for os in bfos-x86-fat npm-x86-fat bfos-x86-ext2 npm-x86-ext2; do
+for os in bfos-x86-fat npm-x86-fat bfos-x86-ext2 npm-x86-ext2 \
+	bfos-x86-links npm-x86-links; do
 	if wait "${pids[${os}]}"; then result=PASS; else result=FAIL; status=1; fi
 	echo "== boot ${os}: ${result}"
 	[ "${result}" = PASS ] || cat "output/check-${os}.log"
