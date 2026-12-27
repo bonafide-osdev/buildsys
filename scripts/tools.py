@@ -7,16 +7,68 @@ The disk isn't changed: qemu keeps what's written somewhere else. What the machi
 DIR/tools.
 """
 import argparse
+import functools
+import hashlib
+import http.server
 import importlib.util
 import os
 import subprocess
 import sys
 import tempfile
+import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("two", os.path.join(HERE, "two-machines.py"))
 two = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(two)
+
+
+WEB = 8000  # (the web server's port)
+
+
+class Web(http.server.BaseHTTPRequestHandler):
+    """git's own program for web servers has the repositories, and what's in /file/ is a file of the first one."""
+
+    def __init__(self, env, *args):
+        self.env = env
+        super().__init__(*args)
+
+    def log_message(self, *args):
+        """Not on the screen."""
+
+    def give(self, status, headers, data):
+        """Answer."""
+        self.send_response(status)
+        for name, value in headers:
+            self.send_header(name, value)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        """Or do_POST."""
+        if self.path in ("/file/one", "/file/none"):
+            file = os.path.join(self.env["GIT_PROJECT_ROOT"], "repo", self.path[6:])
+            if not os.path.exists(file):
+                self.give(404, (), b"")
+                return
+            with open(file, "rb") as f:
+                self.give(200, (), f.read())
+            return
+        path, _, query = self.path.partition("?")
+        length = self.headers.get("Content-Length", "0")
+        env = dict(self.env, PATH_INFO=path, QUERY_STRING=query, REQUEST_METHOD=self.command, REMOTE_ADDR="10.0.2.15",
+                   CONTENT_TYPE=self.headers.get("Content-Type", ""), CONTENT_LENGTH=length,
+                   HTTP_CONTENT_ENCODING=self.headers.get("Content-Encoding", ""),
+                   GIT_PROTOCOL=self.headers.get("Git-Protocol", ""))
+        said = subprocess.run(["git", "http-backend"], env=env, input=self.rfile.read(int(length)), stdout=subprocess.PIPE,
+                              check=True).stdout
+        head, _, data = said.partition(b"\r\n\r\n")
+        headers = [line.split(": ", 1) for line in head.decode().split("\r\n")]
+        status = [value for name, value in headers if name == "Status"]
+        self.give(int(status[0].split()[0]) if status else 200, [h for h in headers if h[0] != "Status"], data)
+
+    do_POST = do_GET
 
 
 def hello(m):
@@ -92,6 +144,7 @@ def buildsyspp(m):
 def git(m):
     """What buildsyspp gets source with."""
     print("tools: and git ?")
+    m.type("cd /")
     m.type("/tools/share/git/try.sh /mem/git")
     m.wait_screen("git: all right", 300)
     print("tools: can it get something from here ?")
@@ -109,17 +162,38 @@ def git(m):
             f.write(os.urandom(500000))
         here("add", name)
         here("commit", "-q", "-m", name)
+    here("config", "http.receivepack", "true")
     server = subprocess.Popen(["git", "daemon", "--export-all", "--listen=127.0.0.1", "--base-path=" + m.work, repo], env=env)
+    web = http.server.ThreadingHTTPServer(("127.0.0.1", WEB), functools.partial(Web, dict(env, GIT_PROJECT_ROOT=m.work,
+                                                                                          GIT_HTTP_EXPORT_ALL="1")))
+    threading.Thread(target=web.serve_forever, daemon=True).start()
     try:
-        m.type("git clone -q git://10.0.2.2/repo /mem/got")
-        m.type("git -C /mem/got log --oneline")
-        m.wait_screen(" one\n", 60)
-        m.type("git -C /mem/got fsck --no-progress")
-        m.type("git -C /mem/got rev-parse HEAD")
-        m.wait_screen("rev-parse HEAD\n" + here("rev-parse", "HEAD"), 60)
-        m.type("git -C /mem/got status --short --branch")
-        m.wait_screen("## main...origin/main\n$", 15)
+        for name, url in (("got", "git://10.0.2.2"), ("web", f"http://10.0.2.2:{WEB}")):
+            m.type(f"git clone -q {url}/repo /mem/{name}")
+            m.type(f"git -C /mem/{name} log --oneline")
+            m.wait_screen(" one\n", 60)
+            m.type(f"git -C /mem/{name} fsck --no-progress")
+            m.type(f"git -C /mem/{name} rev-parse HEAD")
+            m.wait_screen(f"/mem/{name} rev-parse HEAD\n" + here("rev-parse", "HEAD"), 60)
+            m.type(f"git -C /mem/{name} status --short --branch")
+            m.wait_screen("## main...origin/main\n$", 15)
+        print("tools: and send something back ?")
+        m.type("git -C /mem/web push -q origin HEAD:refs/heads/back")
+        m.type("echo it is sent")
+        m.wait_screen("\nit is sent", 30)
+        if here("rev-parse", "back") != here("rev-parse", "HEAD"):
+            raise two.Failed("what it pushed isn't here")
+        print("tools: does curl work ?")
+        with open(os.path.join(repo, "one"), "rb") as f:
+            digest = hashlib.sha256(f.read()).hexdigest()
+        m.type(f"curl -s -o /mem/one http://10.0.2.2:{WEB}/file/one")
+        m.type("sha256sum /mem/one")
+        m.wait_screen(digest, 30)
+        m.type(f"curl -f http://10.0.2.2:{WEB}/file/none")
+        m.wait_screen("(curl returned 22)", 15)
     finally:
+        web.shutdown()
+        web.server_close()
         server.terminate()
         server.wait()
 

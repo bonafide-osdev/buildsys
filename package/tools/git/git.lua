@@ -1,10 +1,12 @@
 --[[
-git that runs on BFOS, for /tools (see tools/image). It works with what's on the disk here:
-and what a git daemon has: there's no HTTP or SSH yet. What it's built without is in config.mak
+git that runs on BFOS, for /tools (see tools/image). It works with what's on the disk
+here, and with git daemons and web servers: there's no HTTPS or SSH yet. What it's built without is
+in config.mak
 ]]
 require 'helpers/buildsys'
 
 depend('tools/cross-gcc')
+depend('tools/curl')
 depend('tools/posix')
 depend('tools/zlib')
 
@@ -35,6 +37,7 @@ end
 local env = { 'PATH=' .. bd.staging .. '/usr/bin:/usr/bin:/bin' }
 bd:make(src, {
     'git',
+    'git-remote-http',
     '-j' .. feature('job-limit'),
     '-l' .. feature('load-limit'),
     'uname_S=BFOS',
@@ -48,8 +51,11 @@ bd:make(src, {
 
 -- Nearly everything is in the one program. It starts these two by name, to clone and to push
 local bin, share = bd.new_install .. '/tools/bin', bd.new_install .. '/tools/share'
-bd:mkdir('', { bin, share .. '/git-core/templates' })
-bd:cmd(src, bd.staging .. '/usr/bin/i686-pc-bfos-strip', { '-o', bin .. '/git', 'git' })
+local core = bd.new_install .. '/tools/libexec/git-core'
+bd:mkdir('', { bin, core, share .. '/git-core/templates' })
+local strip = bd.staging .. '/usr/bin/i686-pc-bfos-strip'
+bd:cmd(src, strip, { '-o', bin .. '/git', 'git' })
+bd:cmd(src, strip, { '-o', core .. '/git-remote-http', 'git-remote-http' })
 for _, name in ipairs({ 'git-receive-pack', 'git-upload-pack' }) do
     bd:ln('', { '-sfn' }, 'git', bin .. '/' .. name)
 end
