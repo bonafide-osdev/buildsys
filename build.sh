@@ -12,9 +12,8 @@
 # Environment:
 #   BFOS_REPOS  directory holding local clones of the component repositories
 #               (one directory per repository, named like the repository).
-#               When set, or when ../new exists, components are fetched from
-#               there instead of github.com. Set it to "none" to
-#               always fetch from the server.
+#               When set, components are fetched from there instead of
+#               github.com.
 #   BFOS_KVM    0: the tests don't use KVM, even if there is a /dev/kvm (which
 #               is much faster, but its timing isn't the same).
 set -euo pipefail
@@ -75,10 +74,6 @@ fi
 
 # --- Run -------------------------------------------------------------------
 REPOS=${BFOS_REPOS:-}
-if [ -z "${REPOS}" ] && [ -d "${TOP}/../new" ]; then
-	REPOS="${TOP}/../new"
-fi
-[ "${REPOS}" = "none" ] && REPOS=
 
 DOCKER_ARGS=(
 	--rm --init
