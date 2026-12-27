@@ -73,7 +73,7 @@ one doesn't: start it with `-cpu max`.
 `scripts/tools.py` tries what's on it.
 
 BFOS can build itself with those: the target `self-x86` is for buildsyspp there, and builds all of
-bfos-x86 but the CD, from a disk with the source.
+bfos-x86 but the CD. It gets the source with git, and newlib's archive with curl.
 This has it do that, copy it over what it started from, and start from that:
 
     ./build.sh --run python3 scripts/self.py

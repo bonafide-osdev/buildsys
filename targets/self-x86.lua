@@ -11,8 +11,6 @@ feature('os', 'bfos')
 -- Its compiler is the only one there, so it's just called gcc
 feature('build-tuple', 'i686-pc-bfos')
 feature('cross-prefix', '')
--- There's no git either: a directory that has each repository's files, by its name
-feature('sources', '/self/src')
 
 require 'config/defaults'
 require 'config/versions-mm'

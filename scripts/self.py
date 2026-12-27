@@ -4,22 +4,26 @@
 ./build.sh --run python3 scripts/self.py [--keep DIR] [--memory MB] [--processors N]
 
 bfos-x86 and bfos-tools have to be built first: this makes a hard disk that starts that BFOS (see harddisk.py), and
-one with the source of all that it has. BFOS builds that with the tools disk, on a disk to work on, and copies what
-it made over what it started from. Then programs.py starts from there.
+has servers for the source of all that it has. BFOS gets that with git, builds it with the tools disk, on a disk to
+work on, and copies what it made over what it started from. Then programs.py starts from there.
 """
 import argparse
 import filecmp
+import functools
 import glob
+import http.server
 import importlib.util
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.dirname(HERE)
 BUILT = os.path.join(TOP, "output", "bfos-x86")
+ARCHIVES = 8000  # (a port)
 
 
 def load(name, file):
@@ -42,21 +46,32 @@ def ext2(image, size, label, *more):
     run("mke2fs", "-q", "-F", "-t", "ext2", "-I", "128", "-L", label, *more, image, size)
 
 
-def get_source(to):
-    """What each package was built from, and these files, for buildsyspp."""
+def serve(to):
+    """Have the repositories that this was built from, with just the commits that were used and those before them, and one
+    of these files, for git on BFOS to get. Returns git's server, and one for newlib's archive."""
+    env = dict(os.environ, HOME=to, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="safe.directory",
+               GIT_CONFIG_VALUE_0="*", GIT_AUTHOR_NAME="self", GIT_AUTHOR_EMAIL="self@example.com", GIT_COMMITTER_NAME="self",
+               GIT_COMMITTER_EMAIL="self@example.com")
+    repos = os.path.join(to, "repos")
+
+    def git(*args):
+        run("git", *args, env=env)
+
     for package in sorted(os.listdir(os.path.join(TOP, "package"))):
         for repo in glob.glob(os.path.join(BUILT, package, "work", "*", ".git")):
             name = os.path.basename(os.path.dirname(repo))
-            os.makedirs(os.path.join(to, "src", name))
-            tar = run("git", "-c", "safe.directory=*", "-C", os.path.dirname(repo), "archive", "HEAD",
-                      stdout=subprocess.PIPE).stdout
-            run("tar", "xf", "-", "-C", os.path.join(to, "src", name), input=tar)
-    ours = os.path.join(to, "buildsys")
+            git("init", "-q", "--bare", "-b", "main", os.path.join(repos, name))
+            git("-C", os.path.dirname(repo), "push", "-q", os.path.join(repos, name), "HEAD:refs/heads/main")
+    ours = os.path.join(repos, "buildsys")
     for d in ("config", "helpers", "package", "targets"):
         shutil.copytree(os.path.join(TOP, d), os.path.join(ours, d))
-    os.makedirs(os.path.join(ours, "dl"))
-    for tarball in glob.glob(os.path.join(TOP, "dl", "newlib-*.tar.gz")):
-        shutil.copy(tarball, os.path.join(ours, "dl"))
+    git("init", "-q", "-b", "main", ours)
+    git("-C", ours, "add", "-A", "-f")
+    git("-C", ours, "commit", "-q", "-m", "What's here now")
+    archives = http.server.ThreadingHTTPServer(("127.0.0.1", ARCHIVES), functools.partial(
+        http.server.SimpleHTTPRequestHandler, directory=os.path.join(TOP, "dl")))
+    threading.Thread(target=archives.serve_forever, daemon=True).start()
+    return subprocess.Popen(["git", "daemon", "--export-all", "--listen=127.0.0.1", "--base-path=" + repos, repos], env=env), archives
 
 
 def build(args, work, disks):
@@ -69,9 +84,10 @@ def build(args, work, disks):
     try:
         m.ready(60)
         m.crash()
-        m.type("cp -r /self/buildsys /work/b")
+        m.type("git clone -q git://10.0.2.2/buildsys /work/b")
         m.type("cd /work/b")
-        m.type(f"buildsys targets/self-x86 --keep-going --parallel-packages 2 -- job-limit={args.processors}")
+        m.type(f"buildsys targets/self-x86 --keep-going --parallel-packages 2"
+               f" --tarball-cache http://10.0.2.2:{ARCHIVES} -- job-limit={args.processors} local-repos=git://10.0.2.2")
         if m.wait_shown("BuildSys: (Finished|Building: Failed)", 3 * 3600) != "Finished":
             raise two.Failed("it didn't build")
         m.type("cp -r output/self-x86/image/rootfs/work/root/. /bfos/")
@@ -130,15 +146,21 @@ def main():
     os.makedirs(before)
     harddisk.unpack("bfos-x86", before)
     harddisk.make(args.image, before)
-    disk = os.path.join(work, "disk")
-    get_source(disk)
-    source, ours = os.path.join(work, "self.img"), os.path.join(work, "work.img")
-    ext2(source, "256M", "self", "-d", disk)
-    ext2(ours, "1G", "work")
+    ours = os.path.join(work, "work.img")
+    ext2(ours, "2G", "work")
+    source = os.path.join(work, "source")
+    os.makedirs(source)
+    git, archives = serve(source)
     tools = os.path.join(TOP, "output", "bfos-tools", "install", "tools.img")
     print("self: BFOS is building BFOS", flush=True)
-    if not build(args, work, ((tools, "on"), (source, "on"), (ours, "off"))):
-        return 1
+    try:
+        if not build(args, work, ((tools, "on"), (ours, "off"))):
+            return 1
+    finally:
+        archives.shutdown()
+        archives.server_close()
+        git.terminate()
+        git.wait()
     if not look(work, args.image, ours, before):
         print("self: FAIL")
         return 1
