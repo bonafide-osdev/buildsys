@@ -18,6 +18,10 @@ bd:extract(bd:fetch {
     method = 'dl',
     uri = 'https://curl.se/download/' .. src .. '.tar.xz',
 })
+bd:fetch {
+    method = 'copyfile',
+    uri = 'wget',
+}
 bd:patch(src, 1, { './package/tools/curl/bfos.patch' })
 
 local options = {
@@ -56,3 +60,5 @@ bd:cp(src .. '/include', { '-r' }, 'curl', to .. '/include/')
 bd:cp('build/lib/.libs', {}, 'libcurl.a', to .. '/lib/')
 bd:cmd('build', bd.staging .. '/usr/bin/i686-pc-bfos-strip',
     { '-o', bd.new_install .. '/tools/bin/curl', 'src/curl' })
+-- (what buildsyspp downloads with)
+bd:cp('', {}, 'wget', bd.new_install .. '/tools/bin/')

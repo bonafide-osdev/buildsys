@@ -48,7 +48,7 @@ class Web(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         """Or do_POST."""
-        if self.path in ("/file/one", "/file/none", "/file/ca.pem"):
+        if self.path in ("/file/one", "/file/none", "/file/ca.pem", "/file/count.tar.gz"):
             file = os.path.join(self.env["GIT_PROJECT_ROOT"], "repo", self.path[6:])
             if not os.path.exists(file):
                 self.give(404, (), b"")
@@ -173,6 +173,26 @@ def without_random(machine):
         m.qemu.wait()
 
 
+def downloads(m, archive):
+    """buildsyspp's example again, but it has to get the archive from here."""
+    print("tools: can buildsyspp download something ?")
+    subprocess.run(["tar", "-czf", archive, "-C", os.path.join(HERE, "../package/tools/buildsyspp/example/package/count"), "count"],
+                   check=True)
+    with open(archive, "rb") as f:
+        digest = hashlib.sha256(f.read()).hexdigest()
+    m.type("cp -r /tools/share/buildsyspp /mem/fetch")
+    m.type("cd /mem/fetch")
+    m.type("rm dl/count.tar.gz")
+    m.type(f"sed -i 's,nowhere,http://10.0.2.2:{WEB}/file,' package/count/count.lua")
+    m.type(f"sed -i 's, .*, {digest},' package/count/Digest")
+    m.type("buildsys targets/example --quietly")
+    m.type("output/example/words/new/install/bin/words")
+    m.wait_screen("\nhello, there are 4 words", 200)
+    m.type("sha256sum dl/count.tar.gz")
+    m.wait_screen(digest + "  dl/", 10)
+    m.type("cd /")
+
+
 def git(m, machine):
     """What buildsyspp gets source with. machine starts another one."""
     print("tools: and git ?")
@@ -233,6 +253,7 @@ def git(m, machine):
         m.wait_screen(digest, 30)
         m.type(f"curl -f http://10.0.2.2:{WEB}/file/none")
         m.wait_screen("(curl returned 22)", 15)
+        downloads(m, os.path.join(repo, "count.tar.gz"))
         print("tools: does it know who to trust ?")
         m.type("cd /mem")
         m.type(f"curl -s --cacert /mem/ca -o /mem/two https://10.0.2.2:{TLS}/file/one")

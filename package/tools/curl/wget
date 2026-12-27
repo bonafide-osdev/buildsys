@@ -1,0 +1,18 @@
+#!/bin/sh
+# As much of wget as buildsyspp needs, with curl: wget [-q] URL [-O FILE]
+quiet=-S
+file=
+url=
+while [ $# -gt 0 ]; do
+	case "$1" in
+		-q) quiet=;;
+		-O) file="$2"; shift;;
+		-O*) file="${1#-O}";;
+		-*) echo "wget: there's no $1 here (this is a script for curl)" >&2; exit 2;;
+		*) url="$1";;
+	esac
+	shift
+done
+[ -n "$url" ] || { echo "wget: which URL ?" >&2; exit 2; }
+# shellcheck disable=SC2086 # (quiet can be nothing)
+exec curl -fsL $quiet --retry 3 -o "${file:-$(basename "$url")}" "$url"
