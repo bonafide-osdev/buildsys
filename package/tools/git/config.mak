@@ -6,7 +6,7 @@ prefix = /tools
 # (cat: it writes to the screen itself, as there's no less)
 DEFAULT_PAGER = cat
 CURL_CFLAGS =
-CURL_LDFLAGS = -lcurl -lz
+CURL_LDFLAGS = -lcurl -lmbedtls -lmbedx509 -lmbedcrypto -lz
 
 # There's no fork (see bfos.patch and compat). Newer than 2.98, git might not do without Rust
 COMPAT_CFLAGS += -DUSE_POSIX_SPAWN -I$(BFOS_COMPAT) -include bfos.h

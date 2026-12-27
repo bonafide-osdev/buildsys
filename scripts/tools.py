@@ -12,6 +12,7 @@ import hashlib
 import http.server
 import importlib.util
 import os
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -23,7 +24,7 @@ two = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(two)
 
 
-WEB = 8000  # (the web server's port)
+WEB, TLS, TLS_WRONG = 8000, 8443, 8444  # (the web servers' ports: http, https, and https with a certificate for another)
 
 
 class Web(http.server.BaseHTTPRequestHandler):
@@ -47,7 +48,7 @@ class Web(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         """Or do_POST."""
-        if self.path in ("/file/one", "/file/none"):
+        if self.path in ("/file/one", "/file/none", "/file/ca.pem"):
             file = os.path.join(self.env["GIT_PROJECT_ROOT"], "repo", self.path[6:])
             if not os.path.exists(file):
                 self.give(404, (), b"")
@@ -141,8 +142,39 @@ def buildsyspp(m):
     m.wait_screen("buildsyspp: all right", 600)
 
 
-def git(m):
-    """What buildsyspp gets source with."""
+def certificates(work, ca):
+    """Make one for who's to be trusted (in the file ca), and two that they've signed: one for the address that BFOS knows us
+    by, and one for someone else's name."""
+    def make(name, *args):
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes", "-days", "30",
+                        "-subj", "/CN=" + name, "-keyout", os.path.join(work, name + ".key"), *args], check=True,
+                       stderr=subprocess.DEVNULL)
+
+    make("ca", "-out", ca)
+    for name, what in (("good", "IP:10.0.2.2"), ("wrong", "DNS:example.com")):
+        make(name, "-out", os.path.join(work, name + ".pem"), "-addext", "subjectAltName=" + what, "-CA", ca,
+             "-CAkey", os.path.join(work, "ca.key"))
+
+
+def without_random(machine):
+    """A processor without its own random numbers: everything but TLS works."""
+    print("tools: and without random numbers ?")
+    m = machine("old", "qemu32")
+    try:
+        m.ready(60)
+        m.crash()
+        m.wait_screen("crash", 20)
+        m.type(f"curl -f http://10.0.2.2:{WEB}/file/none")
+        m.wait_screen("(curl returned 22)", 30)
+        m.type(f"curl -k https://10.0.2.2:{TLS}/file/one")
+        m.wait_screen("curl: (35) TLS needs random numbers", 30)
+    finally:
+        m.qemu.kill()
+        m.qemu.wait()
+
+
+def git(m, machine):
+    """What buildsyspp gets source with. machine starts another one."""
     print("tools: and git ?")
     m.type("cd /")
     m.type("/tools/share/git/try.sh /mem/git")
@@ -163,13 +195,22 @@ def git(m):
         here("add", name)
         here("commit", "-q", "-m", name)
     here("config", "http.receivepack", "true")
+    certificates(m.work, os.path.join(repo, "ca.pem"))
     server = subprocess.Popen(["git", "daemon", "--export-all", "--listen=127.0.0.1", "--base-path=" + m.work, repo], env=env)
-    web = http.server.ThreadingHTTPServer(("127.0.0.1", WEB), functools.partial(Web, dict(env, GIT_PROJECT_ROOT=m.work,
-                                                                                          GIT_HTTP_EXPORT_ALL="1")))
-    threading.Thread(target=web.serve_forever, daemon=True).start()
+    webs = []
+    for port, certificate in ((WEB, None), (TLS, "good"), (TLS_WRONG, "wrong")):
+        web = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Web, dict(env, GIT_PROJECT_ROOT=m.work,
+                                                                                              GIT_HTTP_EXPORT_ALL="1")))
+        if certificate:
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.load_cert_chain(*(os.path.join(m.work, certificate + end) for end in (".pem", ".key")))
+            web.socket = context.wrap_socket(web.socket, server_side=True)
+        threading.Thread(target=web.serve_forever, daemon=True).start()
+        webs.append(web)
     try:
-        for name, url in (("got", "git://10.0.2.2"), ("web", f"http://10.0.2.2:{WEB}")):
-            m.type(f"git clone -q {url}/repo /mem/{name}")
+        m.type(f"curl -s -o /mem/ca http://10.0.2.2:{WEB}/file/ca.pem")
+        for name, url in (("got", "git://10.0.2.2"), ("web", f"http://10.0.2.2:{WEB}"), ("tls", f"https://10.0.2.2:{TLS}")):
+            m.type(f"git -c http.sslcainfo=/mem/ca clone -q {url}/repo /mem/{name}")
             m.type(f"git -C /mem/{name} log --oneline")
             m.wait_screen(" one\n", 60)
             m.type(f"git -C /mem/{name} fsck --no-progress")
@@ -191,9 +232,25 @@ def git(m):
         m.wait_screen(digest, 30)
         m.type(f"curl -f http://10.0.2.2:{WEB}/file/none")
         m.wait_screen("(curl returned 22)", 15)
+        print("tools: does it know who to trust ?")
+        m.type("cd /mem")
+        m.type(f"curl -s --cacert /mem/ca -o /mem/two https://10.0.2.2:{TLS}/file/one")
+        m.type("cmp one two")
+        m.type("echo it is the same")
+        m.wait_screen("/mem$cmp one two\n/mem$echo it is the same\nit is the same", 30)
+        # (with the list that it comes with, which doesn't have ours, and then a server with someone else's name)
+        for options, port in (("-S", TLS), ("-S --cacert /mem/ca", TLS_WRONG)):
+            m.type("cd /")
+            m.type(f"curl -s {options} https://10.0.2.2:{port}/file/one")
+            m.wait_screen(f"{port}/file/one\ncurl: (60)", 30)
+            m.wait_screen("(curl returned 60)", 5)
+        m.type(f"git clone -q https://10.0.2.2:{TLS}/repo /mem/no")
+        m.wait_screen("(git returned 128)", 30)
+        without_random(machine)
     finally:
-        web.shutdown()
-        web.server_close()
+        for web in webs:
+            web.shutdown()
+            web.server_close()
         server.terminate()
         server.wait()
 
@@ -210,13 +267,18 @@ def main():
     args = ap.parse_args()
     work = os.path.abspath(args.keep or tempfile.mkdtemp(prefix="tools."))
     disk = f"file={os.path.abspath(args.tools)},format=raw,if=virtio,snapshot=on"
-    m = two.Machine(args, work, "tools", "52:54:00:12:34:56", "user",
-                    ("-smp", str(args.processors), "-drive", disk), "all")
+
+    def machine(name, processor):
+        return two.Machine(args, work, name, "52:54:00:12:34:56", "user",
+                           ("-cpu", processor, "-smp", str(args.processors), "-drive", disk), "all")
+
+    m = machine("tools", "max")  # (with random numbers, for TLS)
     try:
         m.ready(60)
         m.crash()
-        for part in (hello, compilers, scripts, buildsyspp, git):
+        for part in (hello, compilers, scripts, buildsyspp):
             part(m)
+        git(m, machine)
     except two.Failed as e:
         print(f"tools: FAIL: {e}")
         print(m.screen())

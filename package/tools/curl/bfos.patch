@@ -9,3 +9,42 @@
  	     | cygwin* | msys* | pe* | moss* | proelf* | rtems* \
  	     | midipix* | mingw32* | mingw64* | mint* \
  	     | uxpv* | beos* | mpeix* | udk* | moxiebox* \
+--- a/lib/vtls/mbedtls.c
++++ b/lib/vtls/mbedtls.c
+@@ -1052,6 +1052,12 @@
+     failf(data, "Not supported SSL version");
+     return CURLE_NOT_BUILT_IN;
+   }
++  /* (mbedtls_init didn't say so, as everything but TLS works without it) */
++  if(psa_crypto_init() != PSA_SUCCESS) {
++    failf(data, "TLS needs random numbers, and this processor doesn't have "
++          "its own (rdrand)");
++    return CURLE_SSL_CONNECT_ERROR;
++  }
+ 
+   result = mbed_load_cacert(cf, data);
+   if(!result)
+@@ -1538,6 +1544,12 @@
+   psa_status_t status;
+   (void)data;
+ 
++  /* (nothing that's asked for here is a key. mbed_connect_step1 doesn't start
++     any TLS then) */
++  if(psa_crypto_init() != PSA_SUCCESS) {
++    arc4random_buf(entropy, length);
++    return CURLE_OK;
++  }
+   status = psa_generate_random(entropy, length);
+ 
+   return status == PSA_SUCCESS ? CURLE_OK : CURLE_FAILED_INIT;
+@@ -1606,8 +1618,8 @@
+   psa_status_t status;
+   status = psa_crypto_init();
+ 
+-  if(status != PSA_SUCCESS)
+-    return 0;
++  /* (without random numbers this fails: see mbed_connect_step1) */
++  (void)status;
+ 
+ #if MBEDTLS_VERSION_NUMBER < 0x04000000
+   mbedtls_ctr_drbg_init(&rng.drbg);

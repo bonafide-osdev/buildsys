@@ -1,6 +1,6 @@
 --[[
 git that runs on BFOS, for /tools (see tools/image). It works with what's on the disk
-here, and with git daemons and web servers: there's no HTTPS or SSH yet. What it's built without is
+here, and with git daemons and web servers: there's no SSH yet. What it's built without is
 in config.mak
 ]]
 require 'helpers/buildsys'
@@ -56,6 +56,7 @@ bd:mkdir('', { bin, core, share .. '/git-core/templates' })
 local strip = bd.staging .. '/usr/bin/i686-pc-bfos-strip'
 bd:cmd(src, strip, { '-o', bin .. '/git', 'git' })
 bd:cmd(src, strip, { '-o', core .. '/git-remote-http', 'git-remote-http' })
+bd:ln('', { '-sfn' }, 'git-remote-http', core .. '/git-remote-https')
 for _, name in ipairs({ 'git-receive-pack', 'git-upload-pack' }) do
     bd:ln('', { '-sfn' }, 'git', bin .. '/' .. name)
 end

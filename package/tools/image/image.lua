@@ -9,6 +9,7 @@ require 'helpers/buildsys'
 depend('tools/binutils')
 depend('tools/buildsyspp')
 depend('tools/busybox')
+depend('tools/certificates')
 depend('tools/curl')
 depend('tools/gcc')
 depend('tools/git')

@@ -65,7 +65,8 @@ that start with `#!/bin/sh` work.
 The compilers are gcc, g++ and gdc (D programs run on `libd`, so there's no Phobos).
 
 buildsyspp is on it as well (`buildsys`, from `package/tools/buildsyspp`). git is too, for what's on
-a disk there and for `git://` and `http://`, and curl. Neither has HTTPS yet, and git has no SSH. buildsyspp doesn't
+a disk there and for `git://`, `http://` and `https://`, and curl. HTTPS needs a processor that makes random numbers itself (`rdrand`),
+which qemu's usual one doesn't: start it with `-cpu max`. git has no SSH. buildsyspp doesn't
 download other files that a package needs there yet: they have to be in its own directory, or in `dl`.
 `/tools/share/buildsyspp` is a small project to try (copy it to `/mem` and run its `try.sh`).
 

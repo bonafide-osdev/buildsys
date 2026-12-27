@@ -1,10 +1,11 @@
 --[[
 curl that runs on BFOS, for /tools (see tools/image), and its library for tools/git. It only has
-HTTP: there's no TLS yet
+HTTP and HTTPS, which needs a processor with its own random numbers (see tools/mbedtls)
 ]]
 require 'helpers/buildsys'
 
 depend('tools/cross-gcc')
+depend('tools/mbedtls')
 depend('tools/posix')
 depend('tools/zlib')
 
@@ -24,7 +25,10 @@ local options = {
     '--host=i686-pc-bfos',
     '--prefix=/tools',
     '--disable-shared',
-    '--without-ssl',
+    '--with-mbedtls',
+    -- (tools/certificates)
+    '--with-ca-bundle=/tools/share/certificates.pem',
+    '--without-ca-path',
     '--with-zlib',
     '--disable-threaded-resolver',
     'CFLAGS=-Os',

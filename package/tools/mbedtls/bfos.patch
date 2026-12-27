@@ -1,0 +1,116 @@
+diff -ruN a/include/mbedtls/mbedtls_config.h b/include/mbedtls/mbedtls_config.h
+--- a/include/mbedtls/mbedtls_config.h
++++ b/include/mbedtls/mbedtls_config.h
+@@ -45,7 +45,7 @@
+  *
+  * This module provides networking routines.
+  */
+-#define MBEDTLS_NET_C
++//#define MBEDTLS_NET_C
+ 
+ /**
+  * \def MBEDTLS_TIMING_ALT
+diff -ruN a/tf-psa-crypto/include/psa/crypto_config.h b/tf-psa-crypto/include/psa/crypto_config.h
+--- a/tf-psa-crypto/include/psa/crypto_config.h
++++ b/tf-psa-crypto/include/psa/crypto_config.h
+@@ -291,7 +291,7 @@
+ //#define MBEDTLS_PLATFORM_VSNPRINTF_ALT
+ //#define MBEDTLS_PLATFORM_NV_SEED_ALT
+ //#define MBEDTLS_PLATFORM_SETUP_TEARDOWN_ALT
+-//#define MBEDTLS_PLATFORM_MS_TIME_ALT
++#define MBEDTLS_PLATFORM_MS_TIME_ALT
+ 
+ /**
+  * Uncomment the macro to let Mbed TLS use your alternate implementation of
+@@ -1135,7 +1135,7 @@
+  *   client-only builds (#MBEDTLS_PSA_CRYPTO_CLIENT enabled and
+  *   #MBEDTLS_PSA_CRYPTO_C disabled).
+  */
+-#define MBEDTLS_PSA_BUILTIN_GET_ENTROPY
++//#define MBEDTLS_PSA_BUILTIN_GET_ENTROPY
+ 
+ /** \def MBEDTLS_PSA_CRYPTO_BUILTIN_KEYS
+  *
+@@ -1251,7 +1251,7 @@
+  *           either MBEDTLS_PSA_ITS_FILE_C or a native implementation of
+  *           the PSA ITS interface
+  */
+-#define MBEDTLS_PSA_CRYPTO_STORAGE_C
++//#define MBEDTLS_PSA_CRYPTO_STORAGE_C
+ 
+ /**
+  * \def MBEDTLS_PSA_DRIVER_GET_ENTROPY
+@@ -1279,7 +1279,7 @@
+  *   client-only builds (#MBEDTLS_PSA_CRYPTO_CLIENT enabled and
+  *   #MBEDTLS_PSA_CRYPTO_C disabled).
+  */
+-//#define MBEDTLS_PSA_DRIVER_GET_ENTROPY
++#define MBEDTLS_PSA_DRIVER_GET_ENTROPY
+ 
+ /**
+  * \def MBEDTLS_PSA_ITS_FILE_C
+@@ -1291,7 +1291,7 @@
+  *
+  * Requires: MBEDTLS_FS_IO
+  */
+-#define MBEDTLS_PSA_ITS_FILE_C
++//#define MBEDTLS_PSA_ITS_FILE_C
+ 
+ /**
+  * \def MBEDTLS_PSA_KEY_STORE_DYNAMIC
+diff -ruN a/tf-psa-crypto/platform/bfos.c b/tf-psa-crypto/platform/bfos.c
+--- a/tf-psa-crypto/platform/bfos.c
++++ b/tf-psa-crypto/platform/bfos.c
+@@ -0,0 +1,52 @@
++/* What mbedTLS needs from BFOS: the time, and random numbers. Those are only from the processor (rdrand, since 2012 or so).
++ * getentropy has something else for processors without it, but nobody knows how hard that is to guess, so there's no
++ * TLS on those */
++
++#include <string.h>
++#include <time.h>
++
++#include <psa/crypto.h>
++#include <mbedtls/platform.h>
++#include <mbedtls/platform_time.h>
++#include <mbedtls/private/entropy.h>
++
++static int has_random(void)
++{
++	unsigned a = 1, b, c = 0, d;
++	__asm__ volatile("cpuid" : "+a"(a), "=b"(b), "+c"(c), "=d"(d));
++	return (c >> 30) & 1;
++}
++
++static int read_random(unsigned *to)
++{
++	for (int i = 0; i < 10; i++) {
++		unsigned char ok;
++		__asm__ volatile("rdrand %0; setc %1" : "=r"(*to), "=qm"(ok) : : "cc");
++		if (ok)
++			return 1;
++	}
++	return 0;
++}
++
++int mbedtls_platform_get_entropy(psa_driver_get_entropy_flags_t flags, size_t *bits, unsigned char *to, size_t size)
++{
++	if (flags != 0)
++		return PSA_ERROR_NOT_SUPPORTED;
++	if (!has_random())
++		return MBEDTLS_ERR_ENTROPY_SOURCE_FAILED;
++	for (size_t at = 0; at < size; at += sizeof(unsigned)) {
++		unsigned random;
++		if (!read_random(&random))
++			return MBEDTLS_ERR_ENTROPY_SOURCE_FAILED;
++		memcpy(to + at, &random, (size - at < sizeof(random)) ? size - at : sizeof(random));
++	}
++	*bits = 8 * size;
++	return 0;
++}
++
++mbedtls_ms_time_t mbedtls_ms_time(void)
++{
++	struct timespec now;
++	clock_gettime(CLOCK_MONOTONIC, &now);
++	return (mbedtls_ms_time_t)now.tv_sec * 1000 + now.tv_nsec / 1000000;
++}
