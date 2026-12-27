@@ -50,6 +50,7 @@ local list = {
     { name = 'pci', type = 'd', needs = { 'devmgr' } },
     { name = 'ide', type = 'd', needs = { 'vfs', 'pci' } },
     { name = 'ahci', type = 'd', needs = { 'vfs', 'pci' } },
+    { name = 'nvme', type = 'd', needs = { 'vfs', 'pci' } },
     { name = 'xhci', type = 'd', needs = { 'pci' } },
     { name = 'usb-storage', type = 'd', needs = { 'vfs', 'xhci' } },
     { name = 'keyboard', type = 'd', needs = { 'console' } },
@@ -90,7 +91,7 @@ local sets = {
     { name = 'usual', title = 'BFOS without the tests', programs = 'usual' },
     { name = 'small', title = 'BFOS with only a console', programs = { 'crash' } },
     { name = 'files', title = 'BFOS with files', programs = {
-        'crash', 'iso9660', 'fat', 'ext2', 'memfs',
+        'crash', 'iso9660', 'fat', 'ext2', 'memfs', 'nvme',
     } },
     { name = 'net', title = 'BFOS with files and a network', programs = {
         'crash', 'iso9660', 'memfs', 'e1000', 'rtl8139', 'virtio-net',
@@ -102,7 +103,7 @@ local sets = {
         'crash', 'iso9660', 'fat', 'ext2', 'memfs', 'usb-storage', 'usb-keyboard', 'usb-mouse',
     } },
     { name = 'drivers', title = 'BFOS with a driver that crashes', programs = {
-        'crash', 'iso9660', 'ext2', 'memfs', 'virtio-blk', 'e1000', 'rtl8139', 'virtio-net',
+        'crash', 'iso9660', 'ext2', 'memfs', 'virtio-blk', 'nvme', 'e1000', 'rtl8139', 'virtio-net',
         'crasher',
     } },
 }

@@ -52,6 +52,11 @@ and connections stay open. In crash, `drivers` lists them, and `drivers restart 
 `allow drivers` in `package/users/users.txt`). `scripts/drivers.py` tries that with the disks, network cards, PCI, the
 screen and the keyboard.
 
+Disks can be IDE, SATA (AHCI), NVMe, virtio or USB. An NVMe one with qemu:
+
+    qemu-system-i386 -m 512 -cdrom output/bfos-x86/install/boot.cd \
+        -drive file=disk.img,format=raw,if=none,id=disk -device nvme,drive=disk,serial=1
+
 ## USB
 
 Keyboards, sticks and other disks work, on controllers that have xHCI, and they can be plugged in at any time (after

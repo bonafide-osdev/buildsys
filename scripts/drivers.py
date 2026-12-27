@@ -26,7 +26,7 @@ two = sata.two
 
 PAGE = 12  # MiB: what comes from the network
 # Which disk each driver has, how many MiB are written to it (IDE's is slow), and how often the driver's restarted
-DISKS = {"virtio-blk": ("virt", 24, 100), "ahci": ("sata", 24, 100), "ide": ("ide", 3, 500)}
+DISKS = {"virtio-blk": ("virt", 24, 100), "ahci": ("sata", 24, 100), "nvme": ("nvme", 24, 100), "ide": ("ide", 3, 500)}
 CARDS = {"e1000": "e1000", "rtl8139": "rtl8139", "virtio-net-pci": "virtio-net"}
 # What only the driver that always crashes should say
 CRASHER = r"PF @ 0x0 \{[^\n]*\n(?:(?!PF @|has crashed)[^\n]*\n){0,60}?[^\n]*'Crasher' has crashed"
@@ -58,6 +58,7 @@ def make_disks(work):
         subprocess.run(["mke2fs", "-q", "-F", "-t", "ext2", "-L", name.upper(), disks[name]], check=True)
     return disks, [
         "-drive", f"file={disks['virt']},format=raw,if=virtio",
+        "-drive", f"file={disks['nvme']},format=raw,if=none,id=n", "-device", "nvme,drive=n,serial=bfos",
         "-device", "ich9-ahci,id=sata", "-drive", f"file={disks['sata']},format=raw,if=none,id=s",
         "-device", "ide-hd,drive=s,bus=sata.0", "-drive", f"file={disks['ide']},format=raw,if=ide,index=0"]
 
@@ -109,7 +110,7 @@ def check(m, card, port):
             time.sleep(0.5)
     m.type("ping 10.0.2.2")
     m.wait_screen("4 answered", 20)
-    own_interrupts(m, 3 if card == "virtio-net" else 2)
+    own_interrupts(m, 4 if card == "virtio-net" else 3)
     m.type("sync")
     time.sleep(3)
     m.never(two.BAD)

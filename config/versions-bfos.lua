@@ -29,6 +29,7 @@ feature('loader:url', 'git@github.com:bonafide-osdev/loader.git#612839f7d04f019b
 feature('memfs:url', 'git@github.com:bonafide-osdev/memfs.git#8a28eeccda15d39430faa0754c84d7c2d2d10475')
 feature('mouse:url', 'git@github.com:bonafide-osdev/mouse.git#07d8b6f629eca5b82257fe92f4577a2ce3017149')
 feature('net:url', 'git@github.com:bonafide-osdev/net.git#8fd24fe450b90394a77213f044e3322345e6fd77')
+feature('nvme:url', 'git@github.com:bonafide-osdev/nvme.git#be67fe704066ccb6aa12a67d75de04110dc3f2bf')
 feature('pci:url', 'git@github.com:bonafide-osdev/pci.git#d7f2b375f76b3cfb1d13e3a727065d140e88235c')
 feature('ping:url', 'git@github.com:bonafide-osdev/ping.git#3111ca3d196b3a75393807673b478b96b643f571')
 feature('pong:url', 'git@github.com:bonafide-osdev/pong.git#fec2fd55c85bd01636c61a6a3dd5dfa11cd0f48f')
