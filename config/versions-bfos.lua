@@ -5,7 +5,7 @@ feature('auth:url', 'git@github.com:bonafide-osdev/auth.git#2fae40e74c32f1554601
 feature('cluster:url', 'git@github.com:bonafide-osdev/cluster.git#956943bc3594cf2ce96611d608ebd56f202f259e')
 feature('compliance:url', 'git@github.com:bonafide-osdev/compliance.git#ee493a212281c02e9f1af00d53901af99a38b2bc')
 feature('console:url', 'git@github.com:bonafide-osdev/console.git#eb74c08475013a7e1f274694b9ae7e16718f1557')
-feature('crash:url', 'git@github.com:bonafide-osdev/crash.git#dda447e7548770bdb4bc95a210647b53b5b965c3')
+feature('crash:url', 'git@github.com:bonafide-osdev/crash.git#1a2b2c561806129b928176d3d797ccc2aaa860dc')
 feature('devmgr:url', 'git@github.com:bonafide-osdev/devmgr.git#52a4c9656d6f4eaece3160ed6a16fe0177a13efd')
 feature('dtest:url', 'git@github.com:bonafide-osdev/dtest.git#0bb7911a583a68027fdb996eda9a284a4293c34a')
 feature('e1000:url', 'git@github.com:bonafide-osdev/e1000.git#756070748f7490f806985b7505c48b902684d631')

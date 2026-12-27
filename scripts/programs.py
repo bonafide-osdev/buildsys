@@ -34,6 +34,8 @@ def programs(m):
     m.wait_screen("It has 4: [showargs] [one] [two and three] [four]", 15)
     m.type("showargs")
     m.wait_screen("It has 1: [showargs]", 15)
+    m.type("showargs  1 2 3 4   5 6 7 8 9 10 '' 12 ")
+    m.wait_screen("It has 13: [showargs] [1] [2] [3] [4] [5] [6] [7] [8] [9] [10] [] [12]", 15)
     print("programs: does crash know what they returned ?")
     m.type("showargs return 42")
     m.wait_screen("(showargs returned 42)", 15)
