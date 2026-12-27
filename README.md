@@ -52,6 +52,17 @@ and connections stay open. In crash, `drivers` lists them, and `drivers restart 
 `allow drivers` in `package/users/users.txt`). `scripts/drivers.py` tries that with the disks, network cards, PCI, the
 screen and the keyboard.
 
+## USB
+
+Keyboards, sticks and other disks work, on controllers that have xHCI, and they can be plugged in at any time (after
+hubs too). With qemu:
+
+    qemu-system-i386 -m 512 -cdrom output/bfos-x86/install/boot.cd -device qemu-xhci -device usb-kbd \
+        -drive file=stick.img,format=raw,if=none,id=stick -device usb-storage,drive=stick
+
+A keyboard that isn't for a screen yet is once ctrl-1 is hit on it. (Do `sync` before a stick is taken out.) Mice have a
+driver, but nothing uses them yet. `scripts/usb.py` tries all of that.
+
 ## Programs from somewhere else
 
 BFOS itself is made with a bare metal compiler. Programs that weren't written for it
