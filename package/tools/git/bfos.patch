@@ -1,0 +1,124 @@
+--- a/run-command.c
++++ b/run-command.c
+@@ -1,6 +1,9 @@
+ #define DISABLE_SIGN_COMPARE_WARNINGS
+ 
+ #include "git-compat-util.h"
++#ifdef USE_POSIX_SPAWN
++#include <spawn.h>
++#endif
+ #include "run-command.h"
+ #include "environment.h"
+ #include "exec-cmd.h"
+@@ -674,6 +677,23 @@
+ 	strbuf_release(&buf);
+ }
+ 
++#ifdef USE_POSIX_SPAWN
++/* The child has fd as to, and not as itself */
++static void spawn_move(posix_spawn_file_actions_t *actions, int fd, int to)
++{
++	posix_spawn_file_actions_adddup2(actions, fd, to);
++	posix_spawn_file_actions_addclose(actions, fd);
++}
++
++/* The same for one end of a pipe. It doesn't have the other one */
++static void spawn_move_pair(posix_spawn_file_actions_t *actions, int fd[2], int end, int to)
++{
++	posix_spawn_file_actions_adddup2(actions, fd[end], to);
++	posix_spawn_file_actions_addclose(actions, fd[0]);
++	posix_spawn_file_actions_addclose(actions, fd[1]);
++}
++#endif
++
+ int start_command(struct child_process *cmd)
+ {
+ 	int need_in, need_out, need_err;
+@@ -745,7 +765,75 @@
+ 	if (cmd->odb_to_close)
+ 		odb_close(cmd->odb_to_close);
+ 
+-#ifndef GIT_WINDOWS_NATIVE
++#ifdef USE_POSIX_SPAWN
++{
++	char **childenv;
++	struct strvec argv = STRVEC_INIT;
++	posix_spawn_file_actions_t actions;
++	int fd;
++
++	if (prepare_cmd(&argv, cmd) < 0) {
++		failed_errno = errno;
++		cmd->pid = -1;
++		if (!cmd->silent_exec_failure)
++			error_errno("cannot run %s", cmd->args.v[0]);
++		goto end_of_spawn;
++	}
++	trace_argv_printf(&argv.v[1], "trace: start_command:");
++
++	childenv = prep_childenv(cmd->env.v);
++	posix_spawn_file_actions_init(&actions);
++
++	if (cmd->no_stdin)
++		posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDWR, 0);
++	else if (need_in)
++		spawn_move_pair(&actions, fdin, 0, 0);
++	else if (cmd->in)
++		spawn_move(&actions, cmd->in, 0);
++
++	if (cmd->no_stderr)
++		posix_spawn_file_actions_addopen(&actions, 2, "/dev/null", O_RDWR, 0);
++	else if (need_err)
++		spawn_move_pair(&actions, fderr, 1, 2);
++	else if (cmd->err > 1)
++		spawn_move(&actions, cmd->err, 2);
++
++	if (cmd->no_stdout)
++		posix_spawn_file_actions_addopen(&actions, 1, "/dev/null", O_RDWR, 0);
++	else if (cmd->stdout_to_stderr)
++		posix_spawn_file_actions_adddup2(&actions, 2, 1);
++	else if (need_out)
++		spawn_move_pair(&actions, fdout, 1, 1);
++	else if (cmd->out > 1)
++		spawn_move(&actions, cmd->out, 1);
++
++	if (cmd->close_fd_above_stderr)
++		for (fd = 3; fd < sysconf(_SC_OPEN_MAX); fd++)
++			posix_spawn_file_actions_addclose(&actions, fd);
++	if (cmd->dir)
++		posix_spawn_file_actions_addchdir_np(&actions, cmd->dir);
++
++	/* (argv.v[0] is the shell, for a script that doesn't say what runs it) */
++	failed_errno = posix_spawn(&cmd->pid, argv.v[1], &actions, NULL,
++				   (char *const *) argv.v + 1, childenv);
++	if (failed_errno == ENOEXEC)
++		failed_errno = posix_spawn(&cmd->pid, argv.v[0], &actions, NULL,
++					   (char *const *) argv.v, childenv);
++	if (failed_errno) {
++		cmd->pid = -1;
++		errno = failed_errno;
++		if (!cmd->silent_exec_failure || errno != ENOENT)
++			error_errno("cannot run %s", cmd->args.v[0]);
++	} else if (cmd->clean_on_exit)
++		mark_child_for_cleanup(cmd->pid, cmd);
++
++	posix_spawn_file_actions_destroy(&actions);
++	strvec_clear(&argv);
++	free(childenv);
++}
++end_of_spawn:
++
++#elif !defined(GIT_WINDOWS_NATIVE)
+ {
+ 	int notify_pipe[2];
+ 	int null_fd = -1;
+--- a/pack-revindex.c
++++ b/pack-revindex.c
+@@ -72,7 +72,7 @@
+ 	 * on (and any higher) will be zero for all entries, and our loop will
+ 	 * be a no-op, as everybody lands in the same zero-th bucket.
+ 	 */
+-	for (bits = 0; max >> bits; bits += DIGIT_SIZE) {
++	for (bits = 0; bits < 8 * sizeof(max) && max >> bits; bits += DIGIT_SIZE) {
+ 		unsigned i;
+ 
+ 		MEMZERO_ARRAY(pos, BUCKETS);

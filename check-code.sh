@@ -11,7 +11,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 
 echo "== lint"
 ./build.sh --run sh -ec '
-	shellcheck -x build.sh check-code.sh docker/entrypoint package/image/disk/create-grub-menu.sh package/tools/buildsyspp/example/try.sh
+	shellcheck -x build.sh check-code.sh docker/entrypoint package/image/disk/create-grub-menu.sh package/tools/buildsyspp/example/try.sh package/tools/git/example/try.sh
 	luacheck -q config helpers package targets
 	python3 -c "import ast, sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]" scripts/*.py
 '

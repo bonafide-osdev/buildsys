@@ -9,6 +9,7 @@ DIR/tools.
 import argparse
 import importlib.util
 import os
+import subprocess
 import sys
 import tempfile
 
@@ -88,6 +89,41 @@ def buildsyspp(m):
     m.wait_screen("buildsyspp: all right", 600)
 
 
+def git(m):
+    """What buildsyspp gets source with."""
+    print("tools: and git ?")
+    m.type("/tools/share/git/try.sh /mem/git")
+    m.wait_screen("git: all right", 300)
+    print("tools: can it get something from here ?")
+    repo = os.path.join(m.work, "repo")
+    env = dict(os.environ, HOME=m.work, GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="a", GIT_AUTHOR_EMAIL="a@example.com",
+               GIT_COMMITTER_NAME="a", GIT_COMMITTER_EMAIL="a@example.com")
+
+    def here(*args):
+        return subprocess.run(["git", "-C", repo, *args], check=True, env=env, stdout=subprocess.PIPE, text=True).stdout
+
+    os.makedirs(repo)
+    here("init", "-q", "-b", "main")
+    for name in ("one", "two"):
+        with open(os.path.join(repo, name), "wb") as f:
+            f.write(os.urandom(500000))
+        here("add", name)
+        here("commit", "-q", "-m", name)
+    server = subprocess.Popen(["git", "daemon", "--export-all", "--listen=127.0.0.1", "--base-path=" + m.work, repo], env=env)
+    try:
+        m.type("git clone -q git://10.0.2.2/repo /mem/got")
+        m.type("git -C /mem/got log --oneline")
+        m.wait_screen(" one\n", 60)
+        m.type("git -C /mem/got fsck --no-progress")
+        m.type("git -C /mem/got rev-parse HEAD")
+        m.wait_screen("rev-parse HEAD\n" + here("rev-parse", "HEAD"), 60)
+        m.type("git -C /mem/got status --short --branch")
+        m.wait_screen("## main...origin/main\n$", 15)
+    finally:
+        server.terminate()
+        server.wait()
+
+
 def main():
     """Run the checks."""
     ap = argparse.ArgumentParser()
@@ -105,7 +141,7 @@ def main():
     try:
         m.ready(60)
         m.crash()
-        for part in (hello, compilers, scripts, buildsyspp):
+        for part in (hello, compilers, scripts, buildsyspp, git):
             part(m)
     except two.Failed as e:
         print(f"tools: FAIL: {e}")
