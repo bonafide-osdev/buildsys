@@ -180,8 +180,9 @@ def git(m, machine):
     m.type("/tools/share/git/try.sh /mem/git")
     m.wait_screen("git: all right", 300)
     print("tools: can it get something from here ?")
-    repo = os.path.join(m.work, "repo")
-    env = dict(os.environ, HOME=m.work, GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="a", GIT_AUTHOR_EMAIL="a@example.com",
+    work = tempfile.mkdtemp(prefix="git.", dir=m.work)  # (--keep's directory can have the last time's)
+    repo = os.path.join(work, "repo")
+    env = dict(os.environ, HOME=work, GIT_CONFIG_NOSYSTEM="1", GIT_AUTHOR_NAME="a", GIT_AUTHOR_EMAIL="a@example.com",
                GIT_COMMITTER_NAME="a", GIT_COMMITTER_EMAIL="a@example.com")
 
     def here(*args):
@@ -195,15 +196,15 @@ def git(m, machine):
         here("add", name)
         here("commit", "-q", "-m", name)
     here("config", "http.receivepack", "true")
-    certificates(m.work, os.path.join(repo, "ca.pem"))
-    server = subprocess.Popen(["git", "daemon", "--export-all", "--listen=127.0.0.1", "--base-path=" + m.work, repo], env=env)
+    certificates(work, os.path.join(repo, "ca.pem"))
+    server = subprocess.Popen(["git", "daemon", "--export-all", "--listen=127.0.0.1", "--base-path=" + work, repo], env=env)
     webs = []
     for port, certificate in ((WEB, None), (TLS, "good"), (TLS_WRONG, "wrong")):
-        web = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Web, dict(env, GIT_PROJECT_ROOT=m.work,
+        web = http.server.ThreadingHTTPServer(("127.0.0.1", port), functools.partial(Web, dict(env, GIT_PROJECT_ROOT=work,
                                                                                               GIT_HTTP_EXPORT_ALL="1")))
         if certificate:
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-            context.load_cert_chain(*(os.path.join(m.work, certificate + end) for end in (".pem", ".key")))
+            context.load_cert_chain(*(os.path.join(work, certificate + end) for end in (".pem", ".key")))
             web.socket = context.wrap_socket(web.socket, server_side=True)
         threading.Thread(target=web.serve_forever, daemon=True).start()
         webs.append(web)
