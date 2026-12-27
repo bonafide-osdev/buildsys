@@ -4,6 +4,7 @@
 #define _GNU_SOURCE /* (pipe2) */
 #include <errno.h>
 #include <fcntl.h>
+#include <pthread.h>
 #include <signal.h>
 #include <spawn.h>
 #include <stdio.h>
@@ -44,6 +45,13 @@ static void on_usr1(int sig)
 	got_usr1 = sig; /* (last: this is another thread, and then the main one ends the program) */
 }
 
+static void *echo(void *unused)
+{
+	char text[20];
+	const ssize_t got = read(0, text, sizeof(text));
+	return (got > 0 && write(1, text, got) == got) ? unused : NULL;
+}
+
 static int be(int argc, char **argv)
 {
 	const char *what = argv[1];
@@ -66,6 +74,16 @@ static int be(int argc, char **argv)
 		fflush(stdout);
 		fprintf(stderr, "err\n");
 		return 0;
+	}
+	if (strcmp(what, "both") == 0) { /* one thread waits for something to read, and the other writes */
+		pthread_t thread;
+		void *got;
+		if (pthread_create(&thread, NULL, echo, argv) != 0)
+			return 1;
+		usleep(100000);
+		if (write(1, "ready\n", 6) != 6 || pthread_join(thread, &got) != 0)
+			return 2;
+		return got == argv ? 13 : 3;
 	}
 	if (strcmp(what, "count") == 0) {
 		for (int i = 0; i < LINES; i++)
@@ -368,6 +386,44 @@ static void try_vfork(void)
 	check("there are no more", waitpid(-1, NULL, 0) == -1 && errno == ECHILD);
 }
 
+/* What waits for one pipe doesn't stop anything else */
+static void try_waiting(void)
+{
+	int in[2], out[2];
+	char text[10];
+	posix_spawn_file_actions_t actions;
+	check("pipes", pipe2(in, O_CLOEXEC) == 0 && pipe2(out, O_CLOEXEC | O_NONBLOCK) == 0);
+	check("there's nothing in it", read(out[0], text, sizeof(text)) == -1 && errno == EAGAIN);
+	posix_spawn_file_actions_init(&actions);
+	posix_spawn_file_actions_adddup2(&actions, in[0], 0);
+	posix_spawn_file_actions_adddup2(&actions, out[1], 1);
+	const pid_t pid = start("both", "", &actions);
+	posix_spawn_file_actions_destroy(&actions);
+	close(in[0]);
+	ssize_t got = -1;
+	for (int i = 0; i < 200 && got == -1; i++) { /* (it can't be waited for, in case it never comes) */
+		usleep(10000);
+		got = read(out[0], text, sizeof(text));
+	}
+	check("one thread writes while another waits", got == 6 && memcmp(text, "ready\n", 6) == 0);
+	check("waiting now", fcntl(out[0], F_SETFL, 0) == 0 && fcntl(out[1], F_SETFL, 0) == 0 && close(out[1]) == 0);
+	check("then that one reads", write(in[1], "four\n", 5) == 5 && next_line(out[0], "four\n"));
+	check("both did", WEXITSTATUS(status_of(pid)) == 13);
+	close(in[1]);
+	close(out[0]);
+
+	/* one that's full */
+	static char lots[1000];
+	size_t all = 0;
+	check("another", pipe2(in, O_NONBLOCK) == 0);
+	while ((got = write(in[1], lots, sizeof(lots))) > 0 && all < 1000000)
+		all += got;
+	check("it's full", got == -1 && errno == EAGAIN && all > 4096);
+	check("and then it isn't", read(in[0], lots, sizeof(lots)) == sizeof(lots) && write(in[1], lots, sizeof(lots)) == sizeof(lots));
+	close(in[0]);
+	close(in[1]);
+}
+
 /* A script that asks for a program that isn't there gets one with that name from PATH */
 static void try_script(void)
 {
@@ -452,6 +508,7 @@ int main(int argc, char **argv)
 	try_files();
 	try_vfork();
 	try_script();
+	try_waiting();
 	try_signals();
 	printf("%d things tried, %d wrong\n", tests, wrong);
 	printf("spawning: %s\n", wrong ? "some are WRONG" : "all right");

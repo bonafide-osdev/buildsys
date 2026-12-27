@@ -312,6 +312,19 @@ static void udp(void){
 	CHECK(close(s) == 0);
 }
 
+static void poll_pipe(void){
+	int ends[2];
+	char c;
+	CHECK(pipe(ends) == 0);
+	struct pollfd p = { .fd = ends[0], .events = POLLIN }, w = { .fd = ends[1], .events = POLLOUT };
+	CHECK(poll(&p, 1, 50) == 0 && p.revents == 0);
+	CHECK(poll(&w, 1, 0) == 1 && w.revents == POLLOUT);
+	CHECK(write(ends[1], "a", 1) == 1 && poll(&p, 1, 0) == 1 && p.revents == POLLIN);
+	CHECK(read(ends[0], &c, 1) == 1 && c == 'a' && poll(&p, 1, 0) == 0);
+	CHECK(close(ends[1]) == 0 && poll(&p, 1, 0) == 1 && p.revents == POLLHUP);
+	CHECK(close(ends[0]) == 0);
+}
+
 static void poll_udp(void){
 	const int s = socket(AF_INET, SOCK_DGRAM, 0), other = socket(AF_INET, SOCK_DGRAM, 0);
 	struct sockaddr_in ours = address(INADDR_LOOPBACK, POLL_PORT);
@@ -376,6 +389,7 @@ int main(void){
 		const char *name;
 		void (*test)(void);
 	} tests[] = {
+		{ "poll with a pipe", poll_pipe },
 		{ "names", names }, { "udp", udp }, { "poll with udp", poll_udp }, { "with ourselves", with_ourselves },
 		{ "many at once", many_at_once }, { "waiting", waiting }, { "what goes wrong", what_goes_wrong }, { "lots", lots_with_them },
 	};
