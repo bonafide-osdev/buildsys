@@ -45,6 +45,13 @@ The other tests use KVM if there's a `/dev/kvm` (`BFOS_KVM=0` says not to).
     ./build.sh --run python3 scripts/harddisk.py output/bfos.img
     qemu-system-i386 -m 512 -drive file=output/bfos.img,format=raw
 
+## Drivers
+
+A driver that crashes is started again, up to 5 times in a minute, and what was using it carries on: disks stay mounted,
+and connections stay open. In crash, `drivers` lists them, and `drivers restart NAME` restarts one (the user needs
+`allow drivers` in `package/users/users.txt`). `scripts/drivers.py` tries that with the disks, network cards, PCI, the
+screen and the keyboard.
+
 ## Programs from somewhere else
 
 BFOS itself is made with a bare metal compiler. Programs that weren't written for it

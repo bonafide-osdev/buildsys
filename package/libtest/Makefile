@@ -5,9 +5,9 @@ LIB_ARGS = C_CODE=$@.c LIB_NAME=$@ SHARED_LIB=$@
 USER_ARGS = C_CODE=$@.c MODULE_NAME=$@
 AUTH = $(STAGING)/lib/libauth.a $(STAGING)/lib/libthing.a
 
-PROGRAMS = uselibs usesgone nothing manyruns hungry nettest showargs manystops endings spawning filetest bigfile movetest
+PROGRAMS = uselibs usesgone nothing manyruns hungry nettest showargs manystops endings spawning filetest bigfile movetest restarts
 
-all: $(PROGRAMS)
+all: $(PROGRAMS) crasher
 
 libinlib libgone:
 	$(MAKE) -f one.mk $(LIB_ARGS) SHARED_DEPS=$(STAGING)/lib/libc.so all
@@ -30,12 +30,19 @@ showargs spawning filetest bigfile movetest:
 manyruns hungry manystops endings:
 	$(MAKE) -f one.mk $(USER_ARGS) LDOPTS="$(AUTH)" all
 
+restarts:
+	$(MAKE) -f one.mk $(USER_ARGS) LDOPTS="$(STAGING)/lib/libdevmgr.a $(STAGING)/lib/libvfs.a $(AUTH)" all
+
+crasher:
+	$(MAKE) -f one.mk $(USER_ARGS) LDOPTS=$(STAGING)/lib/libdevmgr.a all
+
 nettest:
 	$(MAKE) -f one.mk $(USER_ARGS) LDOPTS="$(STAGING)/lib/libudp.a $(AUTH)" all
 
 install: all
-	mkdir -p $(DESTDIR)/progs $(DESTDIR)/lib
+	mkdir -p $(DESTDIR)/progs $(DESTDIR)/lib $(DESTDIR)/boot
 	cp $(PROGRAMS:=.bin) boot/libbeside.so $(DESTDIR)/progs/
+	cp crasher.bin $(DESTDIR)/boot/
 	cp boot/libinlib.so $(DESTDIR)/lib/
 
-.PHONY: all install libinlib libgone libbeside $(PROGRAMS)
+.PHONY: all install libinlib libgone libbeside crasher $(PROGRAMS)

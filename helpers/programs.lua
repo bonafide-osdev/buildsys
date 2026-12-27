@@ -20,7 +20,8 @@ One with 'only' is just for that kernel ('npm' or 'mm'). (None are: they have th
 system calls.)
 
 What one can't work without is in 'needs': a set (see below) that has it gets those too.
-'test' says that it's only there to test the rest.
+'test' says that it's only there to test the rest, and 'broken' that it crashes: only a set that
+has its name gets it.
 
 Shared libraries (feature 'shared-libs') are modules too, of type 's': loader puts
 them in the programs that need them.
@@ -73,6 +74,7 @@ local list = {
     { name = 'compliance', test = true },
     { name = 'crash', type = 'o', needs = { 'auth', 'console', 'keyboard', 'video' } },
     { name = 'clustertest', type = 'o', package = 'cluster', needs = { 'cluster' } },
+    { name = 'crasher', type = 'd', package = 'libtest', needs = { 'devmgr' }, broken = true },
 }
 
 -- What can be started, each with an entry in GRUB's menu (the first one's the default). A
@@ -91,6 +93,10 @@ local sets = {
     } },
     { name = 'cluster', title = 'BFOS with other machines', programs = {
         'crash', 'iso9660', 'ext2', 'memfs', 'e1000', 'clustertest',
+    } },
+    { name = 'drivers', title = 'BFOS with a driver that crashes', programs = {
+        'crash', 'iso9660', 'ext2', 'memfs', 'virtio-blk', 'e1000', 'rtl8139', 'virtio-net',
+        'crasher',
     } },
 }
 
@@ -113,7 +119,8 @@ local function find_programs(set)
         end
     end
     for _, p in ipairs(list) do
-        if set.programs == 'all' or (set.programs == 'usual' and not p.test) then
+        local wanted = set.programs == 'all' or (set.programs == 'usual' and not p.test)
+        if wanted and not p.broken then
             add(p.name)
         end
     end
