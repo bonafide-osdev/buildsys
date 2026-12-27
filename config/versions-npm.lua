@@ -1,3 +1,3 @@
 -- Component sources: feature('<package>:url', '<repository>#<commit>')
 
-feature('npm:url', 'git@github.com:bonafide-osdev/networkprocessmigration.git#da06ea6b68f3b293b94c7519a1bb62677009dd67')
+feature('npm:url', 'git@github.com:bonafide-osdev/networkprocessmigration.git#83a1148ddcad6d16ee4c49ca9ab7d66960d98664')

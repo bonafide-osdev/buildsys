@@ -129,6 +129,8 @@ def check(m):
     sata.run(m, f"./bigfile.bin check {BIG} /fast/xhci", "right: /fast/xhci")
     m.type("sync")
     time.sleep(3)
+    if len(set(re.findall(r"PCI: \S+ has an interrupt of its own \(\d+\)", m.said()))) != 1:
+        raise two.Failed("the controller doesn't have an interrupt of its own")
     m.never(two.BAD)
 
 

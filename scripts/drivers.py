@@ -62,6 +62,14 @@ def make_disks(work):
         "-device", "ide-hd,drive=s,bus=sata.0", "-drive", f"file={disks['ide']},format=raw,if=ide,index=0"]
 
 
+def own_interrupts(m, count):
+    """That many devices have interrupts that aren't shared, and always had the same ones."""
+    print("drivers: do the devices that can have interrupts of their own ?")
+    has = set(re.findall(r"PCI: (\S+) has an interrupt of its own \((\d+)\)", m.said()))
+    if len(has) != count or len({where for where, _ in has}) != count or len({n for _, n in has}) != count:
+        raise two.Failed(f"{count} devices should have their own interrupts, but it's {sorted(has)}")
+
+
 def check(m, card, port):
     """Do all of it."""
     m.ready(90)
@@ -101,6 +109,7 @@ def check(m, card, port):
             time.sleep(0.5)
     m.type("ping 10.0.2.2")
     m.wait_screen("4 answered", 20)
+    own_interrupts(m, 3 if card == "virtio-net" else 2)
     m.type("sync")
     time.sleep(3)
     m.never(two.BAD)
