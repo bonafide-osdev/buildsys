@@ -6,8 +6,8 @@ Fetch the source of a BFOS component.
 The location comes from the package's scoped 'url' feature, set in
 config/versions-<os>.lua as feature('<package>:url', '<git url>#<commit>').
 
-When the 'local-repos' feature is set (build.sh does this when local clones
-are available), the repository is fetched from <local-repos>/<repo name>
+When the 'local-repos' feature is set (build.sh does this when BFOS_REPOS
+is set), the repository is fetched from <local-repos>/<repo name>
 instead of the server; the commit is the same either way. (It can be a git daemon's URL too:
 scripts/self.py does that.)
 
