@@ -9,7 +9,8 @@
 #        [read-only]                label, or "mem" for the files that are only in memory
 #  mount *                          they have every disk, by its label or number
 #  allow network                    they can say what the network cards' addresses are
-#  allow drivers                    they can restart drivers
+#  allow drivers                    they can list the drivers, and restart them. (Nobody else can
+#                                   use devmgr)
 #
 # Someone with no mount points can't use any files. A program's shared libraries can be on :lib:
 # (or beside it, or on the CD).

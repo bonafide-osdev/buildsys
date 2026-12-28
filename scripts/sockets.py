@@ -115,6 +115,8 @@ def not_everyone(args, work):
         m.wait_screen("You're not allowed to", 10)
         m.type("network")
         m.wait_screen("1: 52:54:00:12:34:57 10.0.2.15, through 10.0.2.2", 10)
+        m.type("drivers")
+        m.wait_screen("You're not allowed to use devmgr", 10)
         m.never(two.BAD)
     finally:
         m.qemu.kill()

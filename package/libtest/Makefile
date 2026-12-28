@@ -24,7 +24,7 @@ usesgone: libgone
 nothing:
 	$(MAKE) -f one.mk $(USER_ARGS) all
 
-showargs filetest bigfile movetest rights:
+showargs filetest bigfile movetest:
 	$(MAKE) -f one.mk $(USER_ARGS) LDOPTS="$(STAGING)/lib/libvfs.a $(AUTH)" all
 
 spawning:
@@ -33,7 +33,7 @@ spawning:
 manyruns hungry manystops endings:
 	$(MAKE) -f one.mk $(USER_ARGS) LDOPTS="$(AUTH)" all
 
-restarts:
+restarts rights:
 	$(MAKE) -f one.mk $(USER_ARGS) LDOPTS="$(STAGING)/lib/libdevmgr.a $(STAGING)/lib/libvfs.a $(AUTH)" all
 
 crasher:
