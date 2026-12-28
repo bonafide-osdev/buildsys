@@ -11,7 +11,10 @@
 #include <unistd.h>
 
 #include "auth/auth.h"
+#include "console/console.h"
+#include "devmgr/devmgr.h"
 #include "extra/io.h"
+#include "net/net.h"
 #include "sys/os.h"
 
 #define PAGE 4096
@@ -97,6 +100,61 @@ static void check_allow(void)
 	cap_destroy(process);
 }
 
+/* Ask to wait for a driver. devmgr says no straight away, instead of when there's one */
+static bool cant_wait_for(const char *classname)
+{
+	devmgr_find_class answer;
+	cap_id driver = { 0 };
+	size_t got = 0;
+	if (!devmgr_want_class(classname))
+		return false;
+	for (int i = 0; got == 0 && i < 40; i++) {
+		cap_id from = devmgr_get_cap();
+		thread_sleep(50);
+		got = ipc_recv(&from, &answer, sizeof(answer), &driver, 1, false);
+	}
+	return got == sizeof(answer) && answer.header.type == DEVMGR_ENGINE_FIND_CLASS && driver.id == 0;
+}
+
+/* Someone who can restart drivers can have devmgr, but not the drivers */
+static void check_devmgr(void)
+{
+	static const char *const classes[] = { "STORAGE", "FS", "VIDEO", "TEXT", "Networking" };
+	const bool there = devmgr_init(auth_get_service("devmgr"));
+	check("devmgr", there);
+	for (size_t i = 0; there && i < sizeof(classes) / sizeof(*classes); i++)
+		check(classes[i], cant_wait_for(classes[i]));
+}
+
+/* Does this service believe that we're a driver ? (It would answer) */
+static bool believed(const char *service, void *packet, size_t size)
+{
+	char answer[128] __attribute__((aligned(4)));
+	const cap_id cap = auth_get_service(service);
+	if (cap.id == 0 || cap.id == CAP_ALL)
+		return false; /* (it wasn't started) */
+	if (!ipc_reply(cap, packet, size, NULL, 0))
+		return true; /* (it has to be asked) */
+	size_t got = 0;
+	for (int i = 0; got == 0 && i < 10; i++) {
+		cap_id from = cap;
+		thread_sleep(50);
+		got = ipc_recv(&from, answer, sizeof(answer), NULL, 0, false);
+	}
+	cap_destroy(cap);
+	return got != 0;
+}
+
+static void check_posing(void)
+{
+	net_ident card = { .header = { NET_IDENT_DEVICE, sizeof(card) - sizeof(net_packet) }, .mac = { 2, 0, 0, 0, 0, 1 } };
+	console_ident screen = { .header = { CONSOLE_IDENT_OUTPUT, sizeof(screen) - sizeof(console_packet) } };
+	check("posing as a network card", !believed("net", &card, sizeof(card)));
+	check("posing as a screen", !believed("console", &screen, sizeof(screen)));
+	screen.header.type = CONSOLE_IDENT_INPUT;
+	check("posing as a keyboard", !believed("console", &screen, sizeof(screen)));
+}
+
 int main(int argc, char *argv[])
 {
 	static const char *const ends[] = { "in", "out", "beside", "cli", "hlt" };
@@ -107,6 +165,8 @@ int main(int argc, char *argv[])
 		return 97;
 	check_calls();
 	check_allow();
+	check_devmgr();
+	check_posing();
 	check("changing flags", flags_stay());
 	for (size_t i = 0; i < sizeof(ends) / sizeof(*ends); i++)
 		check_ends(ends[i]);
