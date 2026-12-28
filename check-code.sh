@@ -145,6 +145,9 @@ npm-x86 npm-x86 sata
 bfos-x86-smp bfos-x86 nvme --processors 4
 bfos-AMD64 bfos-AMD64 nvme --processors 2
 npm-x86 npm-x86 nvme
+bfos-x86-high bfos-x86 nvme --high
+bfos-AMD64-high bfos-AMD64 nvme --high --processors 4
+npm-x86-high npm-x86 nvme --high
 bfos-x86 bfos-x86 packets
 npm-x86 npm-x86 packets
 bfos-x86 bfos-x86 discs

@@ -91,7 +91,7 @@ local sets = {
     { name = 'usual', title = 'BFOS without the tests', programs = 'usual' },
     { name = 'small', title = 'BFOS with only a console', programs = { 'crash' } },
     { name = 'files', title = 'BFOS with files', programs = {
-        'crash', 'iso9660', 'fat', 'ext2', 'memfs', 'nvme',
+        'crash', 'iso9660', 'fat', 'ext2', 'memfs', 'nvme', 'virtio-blk',
     } },
     { name = 'net', title = 'BFOS with files and a network', programs = {
         'crash', 'iso9660', 'memfs', 'e1000', 'rtl8139', 'virtio-net',
