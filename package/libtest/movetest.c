@@ -7,7 +7,7 @@
  * "movetest to PAGES MACHINE..." moves another one that has that much memory to each of those machines (0: this one), whether it's
  * here or on one of them. "wait" waits for a minute. "movetest lose" is the same, but one of the
  * machines can be lost. Then it has to end, and we have to hear about that. "movetest long" gives it a lot of arguments, and starts it on
- * the first of them. (scripts/two-machines.py does it) */
+ * the first of them. "movetest swap MACHINE" moves one that uses exec, before that and after it. (scripts/two-machines.py does it) */
 
 #include <pthread.h>
 #include <stdio.h>
@@ -558,6 +558,62 @@ static int move_to(char *pages, bool is_long, int count, char **where)
 	return wrong;
 }
 
+/* ---- One that uses exec ---- */
+
+#define SWAPS 2 /* (how many times it does) */
+
+/* (each has the same pid) */
+static int swap(char *count, char *pid)
+{
+	static char me[] = "/bfos/progs/movetest.bin", what[] = "swapping";
+	char number[20], own[20];
+	const u32 so_far = strtoul(count, NULL, 10);
+	sprintf(number, "%u", (unsigned)so_far + 1);
+	sprintf(own, "%d", (int)getpid());
+	thread_sleep(8000);
+	if (so_far > 0)
+		check("its pid", strcmp(pid, own) == 0);
+	char *const arguments[] = { me, what, number, own, NULL };
+	if (so_far < SWAPS && auth_init_connect()) {
+		vfs_files_for_libc();
+		execv(me, arguments);
+	}
+	check("exec", so_far == SWAPS);
+	return wrong;
+}
+
+static int move_swapping(const char *machine)
+{
+	static char name[] = "movetest", what[] = "swapping", none[] = "0";
+	char *arguments[] = { name, what, none, none };
+	program p;
+	pthread_t waiter;
+	cap_id last = { 0 };
+	if (!auth_init_connect() || !program_run_on(0, "/bfos/progs/movetest.bin", 4, arguments, 0, &p)) {
+		printf("movetest: couldn't start one\n");
+		return 1;
+	}
+	check("a thread", pthread_create(&waiter, NULL, wait_for, &p) == 0);
+	for (int i = 0; i <= SWAPS; i++) {
+		cap_id now = last;
+		for (int tries = 0; tries < 400 && now.id == last.id; tries++) { /* (it has another process when it's used exec) */
+			thread_sleep(50);
+			now.id = __atomic_load_n(&p.process.id, __ATOMIC_ACQUIRE);
+		}
+		check("another process", now.id != last.id);
+		last = now;
+		thread_sleep(1000);
+		const u32 got = process_move(now, strtoul(machine, NULL, 16));
+		printf("movetest: moving it said %u\n", (unsigned)got);
+		check("moving it", got == MOVE_DONE);
+	}
+	pthread_join(waiter, NULL);
+	check("how it ended", its_result == 0);
+	if (wrong == 0)
+		printf("movetest: all right there\n");
+	return wrong;
+}
+
 /* Files, while whatever writes them is moved: "movetest write FILE SECONDS" writes numbers for that long, and "movetest check FILE"
  * sees whether they're all there, once each */
 static bool use_files(void)
@@ -611,6 +667,10 @@ int main(int argc, char **argv)
 			execv(me, arguments);
 		return 1;
 	}
+	if (argc == 4 && strcmp(argv[1], "swapping") == 0)
+		return swap(argv[2], argv[3]);
+	if (argc == 3 && strcmp(argv[1], "swap") == 0)
+		return move_swapping(argv[2]);
 	const bool is_long = argc >= 4 && strcmp(argv[1], "long") == 0;
 	can_lose = argc >= 4 && strcmp(argv[1], "lose") == 0;
 	if (can_lose || is_long || (argc >= 4 && strcmp(argv[1], "to") == 0))

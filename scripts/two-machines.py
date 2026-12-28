@@ -544,8 +544,8 @@ def long_arguments(a, ids):
 
 
 def execs(a, b, ids):
-    """What about a program that uses exec ? That starts another one, and the first waits for it. (See libauth's vfork.c.) So after
-    that, only the one that waits is moved. Either way what it runs does all of its work, and then both end."""
+    """What about a program that uses exec ? One with a console of its own starts another one, and waits for it. (See libauth's
+    vfork.c.) So after that, only the one that waits is moved. Either way what it runs does all of its work, and then both end."""
     for when in ("before", "after"):
         a.type(f"run movetest exec /mem/exec-{when} 10")
         a.type("jobs")
@@ -566,6 +566,15 @@ def execs(a, b, ids):
         print(f"  moved {when} it used exec: {said}. After that {there} started there, and {here} here")
         if "all right" not in said or there != 1 or here != (when == "before"):
             raise Failed("that isn't what should happen")
+
+
+def swaps(a, ids):
+    """One that someone waits for has another process take its place. So then that's what is moved, and it can use exec there."""
+    a.type(f"movetest swap {ids[1]}")
+    this = r"movetest swap \w+\n[^$]*"
+    a.wait_shown(this + r"(moving it said 1\n[^$]*){3}", 120)
+    moved(a, this)
+    print("  one that used exec was moved each time")
 
 
 def passes_through(a, machines, ids, lost):
@@ -849,6 +858,7 @@ def main():
                 jobs(network, a, b, ids, ips[0])
                 long_arguments(a, ids)
                 execs(a, b, ids)
+                swaps(a, ids)
                 for m in machines:
                     m.never(BAD)
                 print("two-machines: PASS")
@@ -880,6 +890,7 @@ def main():
             print("two-machines: can a shell move programs, and itself ?")
             jobs(network, a, b, pair, ips[0])
             execs(a, b, pair)
+            swaps(a, pair)
             if not args.three:
                 print("two-machines: what if something goes wrong while one's moved ?")
                 failures(network, a, b, pair, False)

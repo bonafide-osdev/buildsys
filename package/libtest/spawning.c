@@ -52,6 +52,141 @@ static void *echo(void *unused)
 	return (got > 0 && write(1, text, got) == got) ? unused : NULL;
 }
 
+/* ---- What exec's program has ---- */
+
+static void again(const char *what, const char *first, const char *second)
+{
+	execl(ME, "spawning", what, first, second, (char *)NULL);
+}
+
+static bool is_signal_in(int (*get)(sigset_t *set), int sig)
+{
+	sigset_t set;
+	return get(&set) == 0 && sigismember(&set, sig);
+}
+
+static int get_blocked(sigset_t *set)
+{
+	return sigprocmask(SIG_BLOCK, NULL, set);
+}
+
+#define HANDED "/mem/handed.txt"
+
+/* Give the next program some of everything */
+static int hand_over(char *pid)
+{
+	sigset_t set;
+	const int file = open(HANDED, O_RDWR | O_CREAT | O_TRUNC, 0644), other = open("/bfos/progs/nothing.bin", O_RDONLY | O_CLOEXEC);
+	const int gone = open("/mem/gone.txt", O_RDWR | O_CREAT | O_TRUNC, 0644);
+	int ends[2];
+	sigemptyset(&set);
+	sigaddset(&set, SIGUSR2);
+	if (file != 3 || other != 4 || gone != 5 || dup2(file, 9) != 9 || pipe2(ends, O_CLOEXEC) != 0 || dup2(1, 20) != 20)
+		return 90;
+	if (write(file, "abc", 3) != 3 || write(gone, "still", 5) != 5 || unlink("/mem/gone.txt") != 0 || chdir("/mem") != 0)
+		return 91;
+	signal(SIGUSR1, SIG_IGN);
+	signal(SIGTERM, on_usr1);
+	sigprocmask(SIG_BLOCK, &set, NULL);
+	raise(SIGUSR2);
+	alarm(100);
+	setenv("COLOUR", "green", 1);
+	again("handed", pid, "");
+	return 92;
+}
+
+/* and does it have all of that ? Returns which of them it hasn't */
+static int handed(const char *pid)
+{
+	char text[10], where[200];
+	int bad = 0;
+	if (getpid() != atoi(pid))
+		bad = 1;
+	else if (write(9, "def", 3) != 3 || lseek(3, 0, SEEK_CUR) != 6 || fcntl(4, F_GETFD) != -1) /* (3 and 9 are the same one) */
+		bad = 2;
+	else if (lseek(5, 0, SEEK_SET) != 0 || read(5, text, sizeof(text)) != 5 || memcmp(text, "still", 5) != 0)
+		bad = 3;
+	else if (fcntl(6, F_GETFD) != -1 || fcntl(7, F_GETFD) != -1 || fcntl(0, F_GETFD) == -1)
+		bad = 4;
+	else if (signal(SIGUSR1, SIG_DFL) != SIG_IGN || signal(SIGTERM, SIG_DFL) != SIG_DFL)
+		bad = 5;
+	else if (!is_signal_in(get_blocked, SIGUSR2) || is_signal_in(get_blocked, SIGUSR1) || !is_signal_in(sigpending, SIGUSR2))
+		bad = 6;
+	else if (strcmp(getenv("COLOUR"), "green") != 0 || strcmp(getcwd(where, sizeof(where)), "/mem") != 0)
+		bad = 7;
+	else if (alarm(0) < 50)
+		bad = 8;
+	else if (write(20, "handed\n", 7) != 7)
+		bad = 9;
+	return bad;
+}
+
+static int be_replaced(int argc, char **argv)
+{
+	const char *what = argv[1];
+	char number[20];
+	sigset_t set;
+	if (argc < 4)
+		return 98;
+	const int count = atoi(argv[2]);
+	sprintf(number, "%d", count - 1);
+	if (strcmp(what, "hand") == 0) {
+		sprintf(number, "%d", (int)getpid());
+		return hand_over(number);
+	}
+	if (strcmp(what, "handed") == 0)
+		return handed(argv[2]);
+	if (strcmp(what, "relay") == 0) { /* a signal comes while one of them is starting the next. The last has to have it */
+		if (count == atoi(argv[3])) {
+			sigemptyset(&set);
+			sigaddset(&set, SIGUSR1);
+			sigprocmask(SIG_BLOCK, &set, NULL);
+			if (write(1, "ready\n", 6) != 6)
+				return 1;
+		}
+		if (count > 0) {
+			again("relay", number, argv[3]);
+			return 2;
+		}
+		for (int i = 0; i < 300 && !is_signal_in(sigpending, SIGUSR1); i++)
+			usleep(10000);
+		return is_signal_in(sigpending, SIGUSR1) ? 0 : 3;
+	}
+	if (strcmp(what, "waiting") == 0) { /* one that waits, in this one's place */
+		again("wait", "", "");
+		return 1;
+	}
+	if (strcmp(what, "read") == 0) { /* 2 characters each, from what they were given */
+		char two[2];
+		if (count == 0)
+			return 0;
+		if (read(0, two, 2) != 2 || write(1, two, 2) != 2)
+			return 1;
+		again("read", number, argv[3]);
+		return 2;
+	}
+	if (strcmp(what, "stay") == 0) { /* this one's pipe can't go with it, so it has to wait for the other. */
+		int ends[2];
+		if (pipe(ends) != 0 || write(ends[1], "x", 1) != 1)
+			return 1;
+		again("status", argv[2], "");
+		return 2;
+	}
+	if (strcmp(what, "fail") == 0) { /* it can't, so it's still here, and as it was */
+		signal(SIGUSR1, on_usr1);
+		if (execl("/none/none", "none", (char *)NULL) != -1 || errno != ENOENT)
+			return 1;
+		if (execl("/mem/7", "7", (char *)NULL) != -1) /* (it's there, but it isn't a program) */
+			return 2;
+		if (write(1, "ready\n", 6) != 6)
+			return 3;
+		while (!got_usr1)
+			pause();
+		return 14;
+	}
+	return 98;
+}
+
 static int be(int argc, char **argv)
 {
 	const char *what = argv[1];
@@ -129,7 +264,7 @@ static int be(int argc, char **argv)
 		execl(ME, "spawning", "status", argv[2], (char *)NULL);
 		return 97;
 	}
-	return 98;
+	return be_replaced(argc, argv);
 }
 
 /* ---- Trying them ---- */
@@ -147,6 +282,26 @@ static pid_t start(const char *what, const char *more, posix_spawn_file_actions_
 		check(what, false);
 		return -1;
 	}
+	return pid;
+}
+
+static int status_of(pid_t pid);
+
+/* The same with two */
+static pid_t start_two(const char *what, const char *first, const char *second, int in, int out)
+{
+	char me[] = ME, texts[3][20];
+	char *arguments[] = { me, texts[0], texts[1], texts[2], NULL };
+	posix_spawn_file_actions_t actions;
+	pid_t pid = -1;
+	strcpy(texts[0], what);
+	strcpy(texts[1], first);
+	strcpy(texts[2], second);
+	posix_spawn_file_actions_init(&actions);
+	posix_spawn_file_actions_adddup2(&actions, in, 0);
+	posix_spawn_file_actions_adddup2(&actions, out, 1);
+	check(what, posix_spawn(&pid, ME, &actions, NULL, arguments, NULL) == 0);
+	posix_spawn_file_actions_destroy(&actions);
 	return pid;
 }
 
@@ -386,6 +541,56 @@ static void try_vfork(void)
 	check("there are no more", waitpid(-1, NULL, 0) == -1 && errno == ECHILD);
 }
 
+static void try_exec(void)
+{
+	int ends[2], status;
+	char text[20];
+	check("pipe", pipe2(ends, O_CLOEXEC) == 0);
+	check("what exec's program has", (status = status_of(start_two("hand", "0", "", 0, ends[1]))) == 0);
+	if (status != 0)
+		printf("(it said %d)\n", WEXITSTATUS(status));
+	check("it could write", next_line(ends[0], "handed\n"));
+	int fd = open(HANDED, O_RDONLY);
+	check("the file", read_all(fd, text, sizeof(text)) == 6 && strcmp(text, "abcdef") == 0);
+	lseek(fd, 0, SEEK_SET);
+	check("a file of ours", status_of(start_two("read", "3", "", fd, ends[1])) == 0 && lseek(fd, 0, SEEK_CUR) == 6);
+	check("what they read", read(ends[0], text, 6) == 6 && memcmp(text, "abcdef", 6) == 0);
+	close(fd);
+	unlink(HANDED);
+
+	/* (at different times, as each takes a while) */
+	for (int i = 0; i < 6; i++) {
+		const pid_t pid = start_two("relay", "4", "4", 0, ends[1]);
+		check("the first", next_line(ends[0], "ready\n"));
+		usleep(i * 13000);
+		check("a signal on the way", kill(pid, SIGUSR1) == 0 && status_of(pid) == 0);
+	}
+	static const int kinds[] = { SIGTERM, SIGKILL };
+	for (int i = 0; i < 8; i++) {
+		const pid_t pid = start_two("waiting", "", "", 0, ends[1]);
+		if (i < 2)
+			check("it's waiting", next_line(ends[0], "ready\n"));
+		else
+			usleep(i * 7000);
+		check("ending it", kill(pid, kinds[i % 2]) == 0);
+		status = status_of(pid);
+		check("what ended it", WIFSIGNALED(status) && WTERMSIG(status) == kinds[i % 2]);
+		fcntl(ends[0], F_SETFL, O_NONBLOCK);
+		while (read(ends[0], text, sizeof(text)) > 0) ;
+		fcntl(ends[0], F_SETFL, 0);
+	}
+	check("one that has a pipe", WEXITSTATUS(status_of(start_two("stay", "44", "", 0, ends[1]))) == 44);
+
+	fd = open("/mem/7", O_WRONLY | O_CREAT | O_TRUNC, 0755);
+	check("not a program", write(fd, "nothing", 7) == 7 && close(fd) == 0);
+	const pid_t pid = start_two("fail", "", "", 0, ends[1]);
+	check("it can't", next_line(ends[0], "ready\n") && kill(pid, SIGUSR1) == 0 && next_line(ends[0], "caught\n"));
+	check("it's still there", WEXITSTATUS(status_of(pid)) == 14);
+	unlink("/mem/7");
+	close(ends[0]);
+	close(ends[1]);
+}
+
 /* What waits for one pipe doesn't stop anything else */
 static void try_waiting(void)
 {
@@ -507,6 +712,7 @@ int main(int argc, char **argv)
 	try_long();
 	try_files();
 	try_vfork();
+	try_exec();
 	try_script();
 	try_waiting();
 	try_signals();
