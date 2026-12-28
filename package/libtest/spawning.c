@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -121,6 +122,148 @@ static int handed(const char *pid)
 	return bad;
 }
 
+/* ---- What it had started, and its own pipes ---- */
+
+#define KEPT 50000 /* (how much is in a pipe that only it has) */
+
+/* Where the next program finds each of them */
+enum { KEPT_IN = 20, KEPT_OUT, OVER_IN, COUNT_IN, ADD_OUT, ADD_IN, CATCH_IN, STAY_IN };
+/* and what it's told of what was started */
+enum { SELF, ENDED, COUNT, ADD, CATCH, CHANGES, PRETEND, STAY, FAMILY };
+
+static char kept[KEPT];
+
+static char kept_at(int i)
+{
+	return i * 7 + i / 256;
+}
+
+static pid_t start_two(const char *what, const char *first, const char *second, int in, int out);
+
+/* One whose stdout is a pipe, that's here as this */
+static pid_t start_from(const char *what, const char *first, int in, int here)
+{
+	int ends[2];
+	if (pipe2(ends, O_CLOEXEC) != 0)
+		return -1;
+	const pid_t pid = start_two(what, first, "", in, ends[1]);
+	return (dup3(ends[0], here, O_CLOEXEC) == here && close(ends[0]) == 0 && close(ends[1]) == 0) ? pid : -1;
+}
+
+/* Start some, and have the next program get to know them */
+static int leave_family(int delay)
+{
+	pid_t pids[FAMILY];
+	char text[200];
+	int ends[2], status;
+	pids[SELF] = getpid();
+	/* (it goes around the end of the pipe) */
+	if (pipe2(ends, O_CLOEXEC) != 0 || write(ends[1], kept, KEPT) != KEPT || read(ends[0], kept, KEPT) != KEPT)
+		return 90;
+	for (int i = 0; i < KEPT; i++)
+		kept[i] = kept_at(i);
+	if (write(ends[1], kept, KEPT) != KEPT || dup3(ends[0], KEPT_IN, O_CLOEXEC) != KEPT_IN || dup3(ends[1], KEPT_OUT, O_CLOEXEC) != KEPT_OUT)
+		return 91;
+	close(ends[0]);
+	close(ends[1]);
+	if (pipe2(ends, O_CLOEXEC) != 0 || write(ends[1], "over", 4) != 4 || close(ends[1]) != 0 || dup3(ends[0], OVER_IN, O_CLOEXEC) != OVER_IN)
+		return 92;
+	close(ends[0]);
+
+	pids[CATCH] = start_from("catch", "", 0, CATCH_IN);
+	pids[STAY] = start_from("wait", "", 0, STAY_IN);
+	pids[ENDED] = start_two("status", "21", "", 0, 1);
+	if (read(CATCH_IN, text, 6) != 6 || read(STAY_IN, text, 6) != 6)
+		return 93;
+	waitpid(pids[ENDED], &status, 0);
+	pids[ENDED] = start_two("status", "21", "", 0, 1); /* (that one was only for how long it takes) */
+	if ((pids[PRETEND] = vfork()) == 0)
+		_exit(22);
+	pids[COUNT] = start_from("count", "", 0, COUNT_IN);
+	if (pipe2(ends, O_CLOEXEC) != 0)
+		return 94;
+	pids[ADD] = start_from("add", "", ends[0], ADD_IN);
+	if (dup3(ends[1], ADD_OUT, O_CLOEXEC) != ADD_OUT || close(ends[0]) != 0 || close(ends[1]) != 0)
+		return 95;
+	pids[CHANGES] = start_two("changes", "23", "", 0, 1); /* (it's likely to be in the middle of that) */
+	usleep(delay * 1000);
+
+	for (int i = KEPT_IN; i <= STAY_IN; i++)
+		fcntl(i, F_SETFD, 0);
+	text[0] = '\0';
+	for (int i = 0; i < FAMILY; i++)
+		sprintf(text + strlen(text), "%d ", (int)pids[i]);
+	again("family", text, "");
+	return 96;
+}
+
+static int code_of(pid_t pid)
+{
+	int status = -1;
+	if (waitpid(pid, &status, 0) != pid)
+		return -1;
+	return WIFEXITED(status) ? WEXITSTATUS(status) : 1000 + WTERMSIG(status);
+}
+
+static bool has_line(int fd, const char *line)
+{
+	char text[50] = "";
+	size_t length = 0;
+	ssize_t got;
+	while (length < sizeof(text) - 1 && (got = read(fd, text + length, sizeof(text) - 1 - length)) > 0)
+		length += got;
+	return strcmp(text, line) == 0;
+}
+
+static int look_at_pipes(void)
+{
+	size_t done = 0;
+	ssize_t got;
+	while (done < KEPT && (got = read(KEPT_IN, kept + done, KEPT - done)) > 0)
+		done += got;
+	for (int i = 0; i < KEPT; i++)
+		if (done != KEPT || kept[i] != kept_at(i))
+			return 2;
+	/* (both ends are here, and only here) */
+	if (write(KEPT_OUT, "more", 4) != 4 || close(KEPT_OUT) != 0 || !has_line(KEPT_IN, "more"))
+		return 3;
+	return has_line(OVER_IN, "over") ? 0 : 4;
+}
+
+static int get_family(char *text)
+{
+	int pids[FAMILY], lines = 0, number;
+	for (int i = 0; i < FAMILY; i++)
+		pids[i] = strtol(text, &text, 10);
+	if (getpid() != pids[SELF])
+		return 1;
+	const int bad = look_at_pipes();
+	if (bad != 0)
+		return bad;
+	if (code_of(pids[ENDED]) != 21 || code_of(pids[PRETEND]) != 22 || code_of(pids[CHANGES]) != 23)
+		return 5;
+	FILE *from = fdopen(COUNT_IN, "r"), *to = fdopen(ADD_OUT, "w");
+	while (from != NULL && fscanf(from, "line %d\n", &number) == 1 && number == lines)
+		lines++;
+	if (lines != LINES || code_of(pids[COUNT]) != 0)
+		return 6;
+	for (int i = 0; to != NULL && i < LINES; i++)
+		fprintf(to, "line %d\n", i);
+	if (to == NULL || fclose(to) != 0 || !has_line(ADD_IN, "5000 12497500\n") || code_of(pids[ADD]) != 0)
+		return 7;
+	if (kill(pids[CATCH], SIGUSR1) != 0 || !has_line(CATCH_IN, "caught\n") || code_of(pids[CATCH]) != 12)
+		return 8;
+	if (kill(pids[STAY], SIGKILL) != 0 || !has_line(STAY_IN, "") || code_of(pids[STAY]) != 1000 + SIGKILL)
+		return 9;
+	if (waitpid(-1, NULL, 0) != -1 || errno != ECHILD)
+		return 10;
+	/* and it can have more */
+	const pid_t pid = vfork();
+	if (pid == 0)
+		_exit(24);
+	return (pid != pids[PRETEND] && code_of(pid) == 24 && code_of(start_two("status", "25", "", 0, 1)) == 25) ? 0 : 11;
+}
+
 static int be_replaced(int argc, char **argv)
 {
 	const char *what = argv[1];
@@ -165,9 +308,16 @@ static int be_replaced(int argc, char **argv)
 		again("read", number, argv[3]);
 		return 2;
 	}
-	if (strcmp(what, "stay") == 0) { /* this one's pipe can't go with it, so it has to wait for the other. */
-		int ends[2];
-		if (pipe(ends) != 0 || write(ends[1], "x", 1) != 1)
+	if (strcmp(what, "leave") == 0)
+		return leave_family(count);
+	if (strcmp(what, "family") == 0)
+		return get_family(argv[2]);
+	if (strcmp(what, "changes") == 0) { /* a few times */
+		again((atoi(argv[3]) < 3) ? "changes" : "status", argv[2], (atoi(argv[3]) == 0) ? "1" : (atoi(argv[3]) == 1) ? "2" : "3");
+		return 2;
+	}
+	if (strcmp(what, "stay") == 0) { /* this one's socket can't go with it, so it has to wait for the other */
+		if (socket(AF_INET, SOCK_STREAM, 0) == -1)
 			return 1;
 		again("status", argv[2], "");
 		return 2;
@@ -579,7 +729,14 @@ static void try_exec(void)
 		while (read(ends[0], text, sizeof(text)) > 0) ;
 		fcntl(ends[0], F_SETFL, 0);
 	}
-	check("one that has a pipe", WEXITSTATUS(status_of(start_two("stay", "44", "", 0, ends[1]))) == 44);
+	for (int i = 0; i < 8; i++) {
+		sprintf(text, "%d", i * 15);
+		status = status_of(start_two("leave", text, "", 0, ends[1]));
+		check("what it had started, and pipes", status == 0);
+		if (status != 0)
+			printf("(it said %d, signal %d)\n", WEXITSTATUS(status), WTERMSIG(status));
+	}
+	check("one that has a socket", WEXITSTATUS(status_of(start_two("stay", "44", "", 0, ends[1]))) == 44);
 
 	fd = open("/mem/7", O_WRONLY | O_CREAT | O_TRUNC, 0755);
 	check("not a program", write(fd, "nothing", 7) == 7 && close(fd) == 0);
