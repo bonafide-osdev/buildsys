@@ -45,6 +45,10 @@ mkdir -p d1/d2 && touch d1/d2/x && same find "$(find d1 -type f)" d1/d2/x
 same awk "$(awk '{ n += NF } END { print n }' f1)" 4
 same glob "$(echo f*)" "f1 f2 f4"
 echo 'read a b; echo "$b"' > s1 && same read "$(echo 1 2 3 | sh s1)" "2 3"
+# another program takes the shell's place, and then another takes that one's
+echo 'exec 4< f1 > e1; exec env WAS=$$ sh s3' > s2; echo '[ "$WAS" = $$ ] && head -n 1 <&4 && exec tail -n 1 f1' > s3
+sh s2 && same exec "$(cat e1 | tr '\n' ,)" "line one,two 2," || fail "exec's status"
+sh -c 'exec none' 2> f2; same "exec of nothing" $? 127
 sleep 1 & wait $! || fail wait
 trap 'echo bye > f5' EXIT
 seq 1 20000 > big; same big "$(cat big | md5sum | cut -c1-8)" "$(md5sum < big | cut -c1-8)"
