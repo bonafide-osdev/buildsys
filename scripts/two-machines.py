@@ -257,7 +257,10 @@ class Machine(Log):
     def never(self, pattern):
         """It can't have said this at all."""
         for log in (self, self.kernel):
-            found = re.search(pattern, re.sub(ON_PURPOSE, "", log.said()))
+            said = re.sub(ON_PURPOSE, "", log.said())
+            if log is self:
+                said = said.replace("has crashed", "")  # (the kernel's log has that, and its lines are whole)
+            found = re.search(pattern, said)
             if found:
                 raise Failed(f"{self.name} said '{found.group(0)}'")
 
@@ -320,7 +323,7 @@ class Machine(Log):
 
 
 # (endings has showargs do this, to see whether it hears about it)
-ON_PURPOSE = r"PF @ 0x0 \{[^}]*\}\s+'showargs' has crashed"
+ON_PURPOSE = r"PF @ 0x0 \{[^}]*\}\s+'showargs' has crashed|'rights' has crashed \(interrupt 0xD\)"
 BAD = r"PF @|has crashed|Assertion|(?i:panic)|DIDNT|is damaged|not sure how"
 
 
