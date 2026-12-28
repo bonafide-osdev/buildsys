@@ -24,8 +24,11 @@ usesgone: libgone
 nothing:
 	$(MAKE) -f one.mk $(USER_ARGS) all
 
-showargs spawning filetest bigfile movetest:
+showargs filetest bigfile movetest:
 	$(MAKE) -f one.mk $(USER_ARGS) LDOPTS="$(STAGING)/lib/libvfs.a $(AUTH)" all
+
+spawning:
+	$(MAKE) -f one.mk $(USER_ARGS) LDOPTS="$(STAGING)/lib/libvfs.a $(STAGING)/lib/libudp.a $(AUTH)" all
 
 manyruns hungry manystops endings:
 	$(MAKE) -f one.mk $(USER_ARGS) LDOPTS="$(AUTH)" all

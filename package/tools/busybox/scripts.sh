@@ -48,6 +48,9 @@ echo 'read a b; echo "$b"' > s1 && same read "$(echo 1 2 3 | sh s1)" "2 3"
 # another program takes the shell's place, and then another takes that one's
 echo 'exec 4< f1 > e1; exec env WAS=$$ sh s3' > s2; echo '[ "$WAS" = $$ ] && head -n 1 <&4 && exec tail -n 1 f1' > s3
 sh s2 && same exec "$(cat e1 | tr '\n' ,)" "line one,two 2," || fail "exec's status"
+# (what it had started is still going then)
+echo '(sleep 1; echo late > e2) & exec env WAS=$$ sh s4' > s2; echo '[ "$WAS" = $$ ] && [ ! -e e2 ] && sleep 3 && cat e2' > s4
+same "exec with a job" "$(sh s2)" late
 sh -c 'exec none' 2> f2; same "exec of nothing" $? 127
 sleep 1 & wait $! || fail wait
 trap 'echo bye > f5' EXIT

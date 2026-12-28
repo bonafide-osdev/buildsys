@@ -7,12 +7,15 @@
  * "movetest to PAGES MACHINE..." moves another one that has that much memory to each of those machines (0: this one), whether it's
  * here or on one of them. "wait" waits for a minute. "movetest lose" is the same, but one of the
  * machines can be lost. Then it has to end, and we have to hear about that. "movetest long" gives it a lot of arguments, and starts it on
- * the first of them. "movetest swap MACHINE" moves one that uses exec, before that and after it. (scripts/two-machines.py does it) */
+ * the first of them. "movetest swap MACHINE" moves one that uses exec, before that and after it, and that has started another.
+ * (scripts/two-machines.py does it) */
 
 #include <pthread.h>
+#include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include "auth/auth.h"
@@ -562,22 +565,78 @@ static int move_to(char *pages, bool is_long, int count, char **where)
 
 #define SWAPS 2 /* (how many times it does) */
 
+static char itself[] = "/bfos/progs/movetest.bin";
+
+/* What it started stays where it was, and every one of them can use it */
+#define TO_CHILD 10
+#define FROM_CHILD 11
+#define ITS_STATUS 5
+
+static int repeat(void)
+{
+	char text[20];
+	ssize_t got;
+	while ((got = read(0, text, sizeof(text))) > 0 && write(1, text, got) == got) ;
+	return ITS_STATUS;
+}
+
+static bool start_child(void)
+{
+	static char what[] = "repeat";
+	char *arguments[] = { itself, what, NULL };
+	int to[2], from[2];
+	if (pipe(to) != 0 || pipe(from) != 0)
+		return false;
+	posix_spawn_file_actions_t actions;
+	posix_spawn_file_actions_init(&actions);
+	posix_spawn_file_actions_adddup2(&actions, to[0], 0);
+	posix_spawn_file_actions_adddup2(&actions, from[1], 1);
+	for (int i = 0; i < 2; i++) {
+		posix_spawn_file_actions_addclose(&actions, to[i]);
+		posix_spawn_file_actions_addclose(&actions, from[i]);
+	}
+	const bool ok = posix_spawn(NULL, itself, &actions, NULL, arguments, NULL) == 0;
+	posix_spawn_file_actions_destroy(&actions);
+	return dup2(to[1], TO_CHILD) == TO_CHILD && dup2(from[0], FROM_CHILD) == FROM_CHILD
+		&& close(to[0]) == 0 && close(to[1]) == 0 && close(from[0]) == 0 && close(from[1]) == 0 && ok;
+}
+
+static bool ask_child(char number)
+{
+	char got = 0;
+	return write(TO_CHILD, &number, 1) == 1 && read(FROM_CHILD, &got, 1) == 1 && got == number;
+}
+
+static bool end_child(void)
+{
+	char got;
+	int status;
+	return close(TO_CHILD) == 0 && read(FROM_CHILD, &got, 1) == 0 && wait(&status) > 0
+		&& WIFEXITED(status) && WEXITSTATUS(status) == ITS_STATUS;
+}
+
 /* (each has the same pid) */
 static int swap(char *count, char *pid)
 {
-	static char me[] = "/bfos/progs/movetest.bin", what[] = "swapping";
+	static char what[] = "swapping";
 	char number[20], own[20];
 	const u32 so_far = strtoul(count, NULL, 10);
 	sprintf(number, "%u", (unsigned)so_far + 1);
 	sprintf(own, "%d", (int)getpid());
+	const bool ready = auth_init_connect();
+	vfs_files_for_libc();
+	if (so_far == 0)
+		check("a child", ready && start_child());
+	check("the child, before it's moved", ask_child('a' + so_far));
 	thread_sleep(8000);
+	check("the child, after that", ask_child('A' + so_far));
 	if (so_far > 0)
 		check("its pid", strcmp(pid, own) == 0);
-	char *const arguments[] = { me, what, number, own, NULL };
-	if (so_far < SWAPS && auth_init_connect()) {
-		vfs_files_for_libc();
-		execv(me, arguments);
-	}
+	char *const arguments[] = { itself, what, number, own, NULL };
+	if (so_far < SWAPS && ready)
+		execv(itself, arguments);
+	else
+		check("how the child ended", end_child());
 	check("exec", so_far == SWAPS);
 	return wrong;
 }
@@ -660,13 +719,15 @@ int main(int argc, char **argv)
 	if (argc == 3 && strcmp(argv[1], "check") == 0)
 		return check_numbers(argv[2]);
 	if (argc == 4 && strcmp(argv[1], "exec") == 0) { /* (the same as "write", 12 seconds later) */
-		char me[] = "/bfos/progs/movetest.bin", what[] = "write";
+		char what[] = "write";
 		char *const arguments[] = { argv[0], what, argv[2], argv[3], NULL };
 		thread_sleep(12000);
 		if (use_files())
-			execv(me, arguments);
+			execv(itself, arguments);
 		return 1;
 	}
+	if (argc == 2 && strcmp(argv[1], "repeat") == 0)
+		return repeat();
 	if (argc == 4 && strcmp(argv[1], "swapping") == 0)
 		return swap(argv[2], argv[3]);
 	if (argc == 3 && strcmp(argv[1], "swap") == 0)
