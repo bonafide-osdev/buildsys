@@ -176,6 +176,9 @@ def fault(m):
     print("programs: do posix_spawn, pipes and signals work ?")
     m.type("spawning")
     m.wait_screen("spawning: all right", 60)
+    print("programs: can one use the hardware ?")
+    m.type("rights")
+    m.wait_screen("rights: all right", 30)
 
 
 def move(m):

@@ -14,6 +14,10 @@ rewritten to use them (the old ones are on the claude-oldtrunk branch).
 A program of type 'o' is optional: loader keeps it until someone asks for it (F2 on the
 console, or crash's run).
 
+What a program's allowed to do is in 'rights': 'h' is using the hardware (I/O ports, physical
+memory and interrupts), 'm' is reading the modules (auth's users are in one), and 'n' is
+connecting this machine to others. loader gives it those. Nothing that a user starts has any.
+
 One that isn't in the package of the same name has 'package'.
 
 One with 'only' is just for that kernel ('npm' or 'mm'). (None are: they have the same
@@ -41,30 +45,30 @@ local libraries = {
 
 local list = {
     { name = 'loader' },
-    { name = 'auth' },
+    { name = 'auth', rights = 'm' },
     { name = 'devmgr', type = 'a', needs = { 'auth' } },
     { name = 'vfs', type = 'a', needs = { 'devmgr' } },
     { name = 'console', type = 'a', needs = { 'devmgr' } },
     { name = 'net', type = 'a', needs = { 'devmgr' } },
-    { name = 'cluster', type = 'a', needs = { 'net' } },
-    { name = 'pci', type = 'd', needs = { 'devmgr' } },
-    { name = 'ide', type = 'd', needs = { 'vfs', 'pci' } },
-    { name = 'ahci', type = 'd', needs = { 'vfs', 'pci' } },
-    { name = 'nvme', type = 'd', needs = { 'vfs', 'pci' } },
-    { name = 'xhci', type = 'd', needs = { 'pci' } },
+    { name = 'cluster', type = 'a', rights = 'n', needs = { 'net' } },
+    { name = 'pci', type = 'd', rights = 'h', needs = { 'devmgr' } },
+    { name = 'ide', type = 'd', rights = 'h', needs = { 'vfs', 'pci' } },
+    { name = 'ahci', type = 'd', rights = 'h', needs = { 'vfs', 'pci' } },
+    { name = 'nvme', type = 'd', rights = 'h', needs = { 'vfs', 'pci' } },
+    { name = 'xhci', type = 'd', rights = 'h', needs = { 'pci' } },
     { name = 'usb-storage', type = 'd', needs = { 'vfs', 'xhci' } },
-    { name = 'keyboard', type = 'd', needs = { 'console' } },
+    { name = 'keyboard', type = 'd', rights = 'h', needs = { 'console' } },
     { name = 'usb-keyboard', type = 'd', needs = { 'console', 'xhci' } },
     { name = 'usb-mouse', type = 'd', needs = { 'xhci' } },
     { name = 'mouse', type = 'd', needs = { 'console' } },
-    { name = 'rtl8139', type = 'd', needs = { 'net', 'pci' } },
-    { name = 'e1000', type = 'd', needs = { 'net', 'pci' } },
-    { name = 'virtio-net', type = 'd', needs = { 'net', 'pci' } },
-    { name = 'video', type = 'd', needs = { 'console' } },
-    { name = 'serial', type = 'd', needs = { 'devmgr' } },
+    { name = 'rtl8139', type = 'd', rights = 'h', needs = { 'net', 'pci' } },
+    { name = 'e1000', type = 'd', rights = 'h', needs = { 'net', 'pci' } },
+    { name = 'virtio-net', type = 'd', rights = 'h', needs = { 'net', 'pci' } },
+    { name = 'video', type = 'd', rights = 'h', needs = { 'console' } },
+    { name = 'serial', type = 'd', rights = 'h', needs = { 'devmgr' } },
     { name = 'ramdisk', type = 'd', needs = { 'vfs' } },
-    { name = 'floppy', type = 'd', needs = { 'vfs' } },
-    { name = 'virtio-blk', type = 'd', needs = { 'vfs', 'pci' } },
+    { name = 'floppy', type = 'd', rights = 'h', needs = { 'vfs' } },
+    { name = 'virtio-blk', type = 'd', rights = 'h', needs = { 'vfs', 'pci' } },
     { name = 'fat', type = 'd', needs = { 'vfs' } },
     { name = 'ext2', type = 'd', needs = { 'vfs' } },
     { name = 'iso9660', type = 'd', needs = { 'vfs', 'ide', 'ahci' } },
@@ -76,7 +80,7 @@ local list = {
     { name = 'sleep', test = true },
     { name = 'testconsole', type = 'a', needs = { 'console' }, test = true },
     { name = 'testthing', type = 'a', needs = { 'console' }, test = true },
-    { name = 'compliance', test = true },
+    { name = 'compliance', rights = 'h', test = true },
     { name = 'crash', type = 'o', needs = { 'auth', 'console', 'keyboard', 'video' } },
     { name = 'clustertest', type = 'o', package = 'cluster', needs = { 'cluster' } },
     { name = 'crasher', type = 'd', package = 'libtest', needs = { 'devmgr' }, broken = true },
@@ -177,7 +181,8 @@ function programs.install(kernel, first)
         end
         for _, p in ipairs(list) do
             if found[p.name] and (p.only == nil or p.only == kernel) then
-                table.insert(lines, p.name .. '.bin' .. (p.type and (' ' .. p.type) or ''))
+                local after = (p.type or (p.rights and '-') or '') .. (p.rights or '')
+                table.insert(lines, p.name .. '.bin' .. (after ~= '' and (' ' .. after) or ''))
             end
             if p.name == 'loader' and shared then
                 for _, l in ipairs(libraries) do
