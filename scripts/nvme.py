@@ -24,6 +24,7 @@ spec.loader.exec_module(sata)
 two = sata.two
 
 BIG, BIGFILE = sata.BIG, sata.BIGFILE
+MANY = 8
 
 
 def make_disks(work, big):
@@ -55,6 +56,35 @@ def options(disks, args):
             f"file.image.driver=file,file.image.filename={disks['bad.img']},"
             f"file.inject-error.0.event=read_aio,file.inject-error.0.sector={sata.bad_sector(disks['bad.img'])}",
             "-device", "nvme,drive=bad,serial=second"]
+
+
+def many(args, work):
+    """Are all of a controller's disks found ? Their blocks are big, so the VFS hasn't room for all of the answers at once."""
+    print(f"nvme: are {MANY} disks on one controller all found ?")
+    extra = ["-device", "nvme,id=first,serial=first"]
+    for i in range(MANY):
+        disk = os.path.join(work, f"many{i}.img")
+        with open(disk, "wb") as f:
+            f.truncate(8 << 20)
+        subprocess.run(["mke2fs", "-q", "-F", "-t", "ext2", "-b", "4096", "-L", f"MANY{i}", disk], check=True)
+        extra += ["-drive", f"file={disk},format=raw,if=none,id=d{i}", "-device",
+                  f"nvme-ns,drive=d{i},bus=first,nsid={i + 1},logical_block_size=4096,physical_block_size=4096"]
+    m = two.Machine(args, work, "many", "52:54:00:12:34:57", "user", extra + ["-smp", str(args.processors)], "files")
+    try:
+        m.ready(90)
+        m.crash()
+        end = time.time() + 30
+        found = set()
+        while len(found) < MANY:
+            if time.time() > end:
+                raise two.Failed(f"only {sorted(found)} were found")
+            m.type("mounts")
+            time.sleep(1)
+            found |= set(re.findall(r"many\d", m.screen()))
+        m.never(two.BAD)
+    finally:
+        m.qemu.kill()
+        m.qemu.wait()
 
 
 def check(m, high):
@@ -119,6 +149,11 @@ def main():
         m.qemu.kill()
         m.qemu.wait()
     wrong = wrong or sata.check_disks(disks, big)
+    if not wrong and not args.high:
+        try:
+            many(args, work)
+        except two.Failed as e:
+            wrong.append(str(e))
     for what in wrong:
         print(f"nvme: FAIL: {what}")
     print("nvme: " + ("FAIL" if wrong else "PASS"))
