@@ -38,6 +38,10 @@ echo "== ahci with a pretend controller"
 ./build.sh --run output/bfos-x86/ahci/work/ahci/test/go.sh output/bfos-x86/lib/work/lib/include /tmp/ahci-test 1 30 \
 	> output/check-ahci.log 2>&1 || { tail -n 40 output/check-ahci.log; echo "check-code: ahci: FAIL" >&2; exit 1; }
 
+echo "== vfs with damaged partition tables"
+./build.sh --run output/bfos-x86/vfs/work/vfs/test/go.sh output/bfos-x86/lib/work/lib/include /tmp/vfs-test 1 20 \
+	> output/check-vfs.log 2>&1 || { tail -n 40 output/check-vfs.log; echo "check-code: vfs: FAIL" >&2; exit 1; }
+
 echo "== pages"
 ./build.sh --run python3 scripts/pages.py bfos-x86 bfos-AMD64 npm-x86
 
@@ -148,6 +152,9 @@ npm-x86 npm-x86 nvme
 bfos-x86-high bfos-x86 nvme --high
 bfos-AMD64-high bfos-AMD64 nvme --high --processors 4
 npm-x86-high npm-x86 nvme --high
+bfos-x86-smp bfos-x86 partitions --processors 4
+bfos-AMD64 bfos-AMD64 partitions --processors 2
+npm-x86 npm-x86 partitions
 bfos-x86 bfos-x86 packets
 npm-x86 npm-x86 packets
 bfos-x86 bfos-x86 discs
