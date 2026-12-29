@@ -10,6 +10,7 @@ local feature_map = {
     { feature = 'verbose',      make_opt = 'V' },
     { feature = 'debug',        make_opt = 'DEBUG' },
     { feature = 'debug-screen', make_opt = 'DEBUG_SCREEN' },
+    { feature = 'debug-serial', make_opt = 'DEBUG_SERIAL' },
     { feature = 'bochs-e9',     make_opt = 'DEBUG_BOCHS' },
     { feature = 'shared-libs',  make_opt = 'SHARED_LIBS' },
 }

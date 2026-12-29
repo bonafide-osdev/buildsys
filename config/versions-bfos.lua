@@ -15,7 +15,7 @@ feature('floppy:url', 'https://github.com/bonafide-osdev/floppy.git#74e6bde4184a
 feature('ide:url', 'https://github.com/bonafide-osdev/ide.git#fbba8dc7b9b4311a96841755a6421d8033fb5a8c')
 feature('iso9660:url', 'https://github.com/bonafide-osdev/iso9660.git#8f11d2169f07a03ed389e2567f133d4172d4b5f1')
 feature('keyboard:url', 'https://github.com/bonafide-osdev/keyboard.git#7dbf78925064a58878846d1feb79ab914b0b993c')
-feature('lib:url', 'https://github.com/bonafide-osdev/lib.git#182c511a9858d1a371767b8328e62cb7688f474f')
+feature('lib:url', 'https://github.com/bonafide-osdev/lib.git#0b0da0dc337b288c0957753acb59162cd4678736')
 feature('libauth:url', 'https://github.com/bonafide-osdev/libauth.git#8462c3b70b58d3083275366e5ae25313bb619302')
 feature('libconsole:url', 'https://github.com/bonafide-osdev/libconsole.git#2302cbb6a2f62781c915081fcec1bcdbb2df70bc')
 feature('libd:url', 'https://github.com/bonafide-osdev/libd.git#efa9478d3719acea0617a985e11f558ca5c7768e')

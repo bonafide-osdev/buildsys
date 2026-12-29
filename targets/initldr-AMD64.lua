@@ -2,6 +2,7 @@
 feature('debug', 'yes')
 feature('serial', 'yes')
 feature('debug-screen', 'yes')
+feature('debug-serial', 'no')
 feature('bochs-e9', 'yes')
 feature('initldr:arch', 'AMD64')
 feature('os', 'initldr')
