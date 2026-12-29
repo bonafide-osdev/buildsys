@@ -68,6 +68,10 @@ ifeq ($(DEBUG_SCREEN),1)
 SOME_DEFS += -DOUT_SCREEN
 endif
 
+ifeq ($(DEBUG_SERIAL),1)
+SOME_DEFS += -DOUT_SERIAL
+endif
+
 ifeq ($(DEBUG_BOCHS),1)
 SOME_DEFS += -DOUT_BOCHS
 endif
