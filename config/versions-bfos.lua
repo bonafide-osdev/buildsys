@@ -8,7 +8,7 @@ feature('console:url', 'https://github.com/bonafide-osdev/console.git#2fda81fb10
 feature('crash:url', 'https://github.com/bonafide-osdev/crash.git#541bb950573295932a9543defcf447b933f7e89d')
 feature('devmgr:url', 'https://github.com/bonafide-osdev/devmgr.git#41022a4948f43fa1c886353664d01beccd833728')
 feature('dtest:url', 'https://github.com/bonafide-osdev/dtest.git#0bb7911a583a68027fdb996eda9a284a4293c34a')
-feature('e1000:url', 'https://github.com/bonafide-osdev/e1000.git#756070748f7490f806985b7505c48b902684d631')
+feature('e1000:url', 'https://github.com/bonafide-osdev/e1000.git#02b88f909362f49ea80f5e78f4b43c0d5e10acd7')
 feature('ext2:url', 'https://github.com/bonafide-osdev/ext2.git#12db9b7f814dcfc40bf88637a27626ce3c6f62b4')
 feature('fat:url', 'https://github.com/bonafide-osdev/fat.git#6092d43b8a009f79d0943deec63efb7515d38289')
 feature('floppy:url', 'https://github.com/bonafide-osdev/floppy.git#74e6bde4184aeec5ce79075341dad027a2b66e19')

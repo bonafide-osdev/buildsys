@@ -142,6 +142,7 @@ npm-x86 npm-x86 usb
 bfos-x86-smp bfos-x86 drivers --processors 4 --card rtl8139
 bfos-AMD64 bfos-AMD64 drivers --processors 2
 npm-x86 npm-x86 drivers --card virtio-net-pci
+bfos-AMD64-e1000e bfos-AMD64 drivers --processors 2 --card e1000e
 bfos-x86-smp bfos-x86 sata --processors 4
 bfos-x86-q35 bfos-x86 sata --q35
 bfos-AMD64 bfos-AMD64 sata --processors 4
@@ -168,6 +169,8 @@ bfos-AMD64 bfos-AMD64 sockets
 bfos-x86-rtl8139 bfos-x86 sockets --card rtl8139
 npm-x86-rtl8139 npm-x86 sockets --card rtl8139
 bfos-AMD64-virtio bfos-AMD64 sockets --card virtio-net-pci
+bfos-x86-e1000e bfos-x86 sockets --card e1000e
+npm-x86-e1000e npm-x86 sockets --card e1000e
 npm-x86-virtio npm-x86 sockets --card virtio-net-pci
 bfos-x86 bfos-x86 sets
 npm-x86 npm-x86 sets

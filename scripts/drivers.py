@@ -27,7 +27,7 @@ two = sata.two
 PAGE = 12  # MiB: what comes from the network
 # Which disk each driver has, how many MiB are written to it (IDE's is slow), and how often the driver's restarted
 DISKS = {"virtio-blk": ("virt", 24, 100), "ahci": ("sata", 24, 100), "nvme": ("nvme", 24, 100), "ide": ("ide", 3, 500)}
-CARDS = {"e1000": "e1000", "rtl8139": "rtl8139", "virtio-net-pci": "virtio-net"}
+CARDS = {"e1000": "e1000", "e1000e": "e1000", "rtl8139": "rtl8139", "virtio-net-pci": "virtio-net"}
 # What only the driver that always crashes should say
 CRASHER = r"PF @ 0x0 \{[^\n]*\n(?:(?!PF @|has crashed)[^\n]*\n){0,60}?[^\n]*'Crasher' has crashed"
 
@@ -71,7 +71,7 @@ def own_interrupts(m, count):
         raise two.Failed(f"{count} devices should have their own interrupts, but it's {sorted(has)}")
 
 
-def check(m, card, port):
+def check(m, card, port, own):
     """Do all of it."""
     m.ready(90)
     end = time.time() + 30
@@ -110,7 +110,7 @@ def check(m, card, port):
             time.sleep(0.5)
     m.type("ping 10.0.2.2")
     m.wait_screen("4 answered", 20)
-    own_interrupts(m, 4 if card == "virtio-net" else 3)
+    own_interrupts(m, 4 if own else 3)
     m.type("sync")
     time.sleep(3)
     m.never(two.BAD)
@@ -155,7 +155,7 @@ def main():
                     args.card)
     wrong = []
     try:
-        check(m, CARDS[args.card], server.server_address[1])
+        check(m, CARDS[args.card], server.server_address[1], args.card in ("virtio-net-pci", "e1000e"))
     except two.Failed as e:
         wrong.append(str(e))
         print(m.screen())
