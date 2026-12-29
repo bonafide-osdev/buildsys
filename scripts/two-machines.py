@@ -218,11 +218,11 @@ class Log:
 class Machine(Log):
     """One of them. mac is its network card's address. extra: more options for
     qemu. programs: which it starts (a set from helpers/programs.lua).
-    card: which sort of network card. write: see starts_from. kvm: False if the test
+    card: which sort of network card. write: see starts_from. cd: False if extra has what it starts from. kvm: False if the test
     looks for whole lines of the log, as programs' lines get mixed with KVM. The kernels say what they do on the
     serial port too, so kernel has only their lines, which are whole."""
 
-    def __init__(self, args, work, name, mac, network, extra=(), programs="net", card="e1000", write=False, kvm=True):
+    def __init__(self, args, work, name, mac, network, extra=(), programs="net", card="e1000", write=False, kvm=True, cd=True):
         super().__init__(self, os.path.join(work, name, "debugcon.log"))
         self.name = name
         self.machine = args.machine
@@ -236,7 +236,7 @@ class Machine(Log):
                 os.unlink(log)
         self.qemu = subprocess.Popen([
             "qemu-system-" + args.machine, *(accelerator() if kvm else ("-accel", "tcg")),
-            "-m", str(args.memory), *starts_from(args.image, write),
+            "-m", str(args.memory), *(starts_from(args.image, write) if cd else ()),
             "-display", "none", "-serial", "file:" + self.kernel.file, "-debugcon", "file:" + self.log,
             "-global", "isa-debugcon.iobase=0xe9", "-monitor", "unix:" + self.monitor + ",server,nowait",
             "-no-reboot", "-smbios", "type=1,version=bfos-" + programs,
