@@ -25,8 +25,9 @@ spec.loader.exec_module(sata)
 two = sata.two
 
 PAGE = 12  # MiB: what comes from the network
-# Which disk each driver has, how many MiB are written to it (IDE's is slow), and how often the driver's restarted
-DISKS = {"virtio-blk": ("virt", 24, 100), "ahci": ("sata", 24, 100), "nvme": ("nvme", 24, 100), "ide": ("ide", 3, 500)}
+# Which disk each driver has, how many MiB are written to it (IDE's is slow, and NVMe's is made to be), and how
+# often the driver's restarted
+DISKS = {"virtio-blk": ("virt", 24, 100), "ahci": ("sata", 24, 100), "nvme": ("nvme", 12, 100), "ide": ("ide", 3, 500)}
 CARDS = {"e1000": "e1000", "e1000e": "e1000", "rtl8139": "rtl8139", "virtio-net-pci": "virtio-net"}
 # What only the driver that always crashes should say
 CRASHER = r"PF @ 0x0 \{[^\n]*\n(?:(?!PF @|has crashed)[^\n]*\n){0,60}?[^\n]*'Crasher' has crashed"
@@ -56,9 +57,12 @@ def make_disks(work):
         with open(disks[name], "wb") as f:
             f.truncate(80 << 20)
         subprocess.run(["mke2fs", "-q", "-F", "-t", "ext2", "-L", name.upper(), disks[name]], check=True)
+    # (With a slow disk there are requests that haven't finished when its driver ends. They can still finish until
+    # the next one resets it, so nothing else can have the memory that they're for)
+    slow = "throttling.iops-total=300"
     return disks, [
         "-drive", f"file={disks['virt']},format=raw,if=virtio",
-        "-drive", f"file={disks['nvme']},format=raw,if=none,id=n", "-device", "nvme,drive=n,serial=bfos",
+        "-drive", f"file={disks['nvme']},format=raw,if=none,id=n,{slow}", "-device", "nvme,drive=n,serial=bfos",
         "-device", "ich9-ahci,id=sata", "-drive", f"file={disks['sata']},format=raw,if=none,id=s",
         "-device", "ide-hd,drive=s,bus=sata.0", "-drive", f"file={disks['ide']},format=raw,if=ide,index=0"]
 
@@ -85,7 +89,7 @@ def check(m, card, port, own):
 
     m.type("cd /bfos/progs")
     for driver, (disk, big, wait) in DISKS.items():
-        for what, says, times in (("write", "wrote", 6), ("check", "right:", 4)):
+        for what, says, times in (("write", "wrote", 6), ("check", "right:", 20 if driver == "nvme" else 4)):
             print(f"drivers: can a program {what} a file while {driver} is restarted ?")
             m.type(f"./restarts.bin {driver} {times} {wait} ./bigfile.bin {what} {big} /{disk}/new")
             m.wait_screen(f"{says} /{disk}/new", 120)
