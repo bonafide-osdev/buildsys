@@ -84,7 +84,8 @@ and then, in crash:
     run /bfos/progs/xwjoin.bin 10.0.2.2 5900
 
 (That isn't encrypted and doesn't ask who anyone is, so it's only for this computer.) Windows are moved by their title,
-or anywhere in them with alt, and alt-tab brings the last one to the front. `scripts/windows.py` tries it all, in
+or anywhere in them with alt, and alt-tab brings the last one to the front. The cross in a title asks its program to
+close it. `scripts/windows.py` tries it all, in
 a container that has `xw-server` (`./build.sh --xwm`).
 
 ## Programs from somewhere else

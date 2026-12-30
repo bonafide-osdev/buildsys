@@ -4,7 +4,7 @@
 // window.c NAME RED,GREEN,BLUE WIDTH HEIGHT [own]: a program with a window, for scripts/windows.py. (It's for Linux.) It
 // says what happens to it, and its pixels say where they are: see colour_at. own: it draws its own edges, so it asks to be
 // moved when its top 16 rows are pressed, and for another size when its bottom right corner is.
-// Its keys are m (a menu), c (change some of it) and q
+// Its keys are m (a menu), c (change some of it), k (keep it: it won't close the next time that it's asked to) and q
 
 #define _GNU_SOURCE
 #include <stdbool.h>
@@ -21,6 +21,7 @@
 
 #define UNUSED __attribute__((unused))
 #define KEY_Q 16
+#define KEY_K 37
 #define KEY_C 46
 #define KEY_M 50
 #define BUTTON_LEFT 0x110
@@ -36,7 +37,7 @@ static struct zxdg_decoration_manager_v1 *decorations;
 static const char *name;
 static uint32_t colour;
 static int width, height, new_width, new_height;
-static bool own, changed, running = true;
+static bool own, changed, keep, running = true;
 static struct wl_surface *surface, *menu, *in;
 static struct xdg_surface *shell, *menu_shell;
 static struct xdg_toplevel *window;
@@ -151,8 +152,9 @@ static void window_configure(void *data UNUSED, struct xdg_toplevel *t UNUSED, i
 }
 static void window_close(void *data UNUSED, struct xdg_toplevel *t UNUSED)
 {
-	printf("%s: asked to close\n", name);
-	running = false;
+	printf("%s: asked to close%s.\n", name, keep ? ", but it's staying" : "");
+	running = keep;
+	keep = false;
 }
 static void window_bounds(void *data UNUSED, struct xdg_toplevel *t UNUSED, int32_t w UNUSED, int32_t h UNUSED)
 {
@@ -188,6 +190,8 @@ static void key(void *data UNUSED, struct wl_keyboard *k UNUSED, uint32_t serial
 		return;
 	if (which == KEY_Q)
 		running = false;
+	if (which == KEY_K)
+		keep = true;
 	if (which == KEY_M && menu == NULL)
 		open_menu(serial);
 	else if (which == KEY_M)
