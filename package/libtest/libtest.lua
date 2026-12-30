@@ -15,6 +15,7 @@ depend('libge')
 depend('libthing')
 depend('libudp')
 depend('libvfs')
+depend('libwidget')
 
 bd = builddir()
 
@@ -22,7 +23,7 @@ for _, file in ipairs({ 'Makefile', 'one.mk', 'libtest.h', 'libinlib.c', 'libbes
         'uselibs.c', 'usesgone.c', 'nothing.c', 'manyruns.c', 'hungry.c', 'nettest.c',
         'showargs.c', 'manystops.c', 'endings.c', 'spawning.c',
         'filetest.c', 'bigfile.c', 'movetest.c', 'restarts.c', 'crasher.c', 'rights.c',
-        'xwjoin.c', 'gewindow.c', 'scribble.c' }) do
+        'xwjoin.c', 'gewindow.c', 'scribble.c', 'widgets.c' }) do
     bd:fetch {
         method = 'copyfile',
         uri = file,

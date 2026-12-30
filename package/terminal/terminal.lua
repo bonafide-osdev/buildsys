@@ -8,5 +8,7 @@ depend('libauth')
 depend('libconsole')
 depend('libdraw')
 depend('libge')
+depend('libvfs')
+depend('libwidget')
 
 bfos.component()

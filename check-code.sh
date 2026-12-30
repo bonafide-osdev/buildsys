@@ -66,6 +66,11 @@ echo "== libdraw"
 ./build.sh --run output/bfos-x86/libdraw/work/libdraw/test/go.sh output/bfos-x86/lib/work/lib/include /tmp/draw-test \
 	> output/check-libdraw.log 2>&1 || { tail -n 40 output/check-libdraw.log; echo "check-code: libdraw: FAIL" >&2; exit 1; }
 
+echo "== libwidget"
+./build.sh --run output/bfos-x86/libwidget/work/libwidget/test/go.sh output/bfos-x86/lib/work/lib/include \
+	output/bfos-x86/libdraw/work/libdraw /tmp/widget-test 1 40000 \
+	> output/check-libwidget.log 2>&1 || { tail -n 40 output/check-libwidget.log; echo "check-code: libwidget: FAIL" >&2; exit 1; }
+
 echo "== pages"
 ./build.sh --run python3 scripts/pages.py bfos-x86 bfos-AMD64 npm-x86
 
@@ -213,6 +218,9 @@ npm-x86 npm-x86 terminal output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.b
 bfos-x86-smp bfos-x86 seats output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 4
 bfos-AMD64 bfos-AMD64 seats output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
 npm-x86 npm-x86 seats output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
+bfos-x86-smp bfos-x86 widgets output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 4
+bfos-AMD64 bfos-AMD64 widgets output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
+npm-x86 npm-x86 widgets output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
 bfos-x86 bfos-x86 input
 bfos-AMD64 bfos-AMD64 input
 npm-x86 npm-x86 input
