@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 	libxkbcommon-dev xkb-data libpixman-1-dev zlib1g-dev libzstd-dev \
 	&& rm -rf /var/lib/apt/lists/*
 
-# (the graphics engine's xwm.h is from the same commit)
+# (lib's graphics/xwm.h is from the same commit)
 RUN git clone -q https://github.com/sparlane/xw-multiplexer.git /xwm \
 	&& git -C /xwm checkout -q b9607646a0119b9bb022c937b21dfacd8d27525b \
 	&& make -C /xwm xw-server && ln -s /xwm/xw-server /usr/local/bin/

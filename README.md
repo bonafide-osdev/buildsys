@@ -71,8 +71,15 @@ for windows. `scripts/usb.py` tries all of that.
 ## Windows
 
 "BFOS in a graphics mode", in the boot loader's menu, starts the graphics engine too: F4 is your windows, once you've
-logged in, and F1 to F3 are still the console's. There are no programs with windows on BFOS yet, but it can show those of
-a session of [xw-multiplexer](https://github.com/sparlane/xw-multiplexer) on the computer that qemu's on:
+logged in, and F1 to F3 are still the console's. `scribble`, to draw with the mouse, is one that has a window. In crash:
+
+    run /bfos/progs/scribble.bin
+
+Each user's windows belong to their session (`session`), which the first program with a window starts. Programs use
+`libge` for theirs.
+
+BFOS can also show the windows of a session of [xw-multiplexer](https://github.com/sparlane/xw-multiplexer) on the
+computer that qemu's on:
 
     XWM_FRAME_COMPRESS=0 xw-server --socket try &
     WAYLAND_DISPLAY=try foot &
@@ -83,10 +90,17 @@ and then, in crash:
 
     run /bfos/progs/xwjoin.bin 10.0.2.2 5900
 
-(That isn't encrypted and doesn't ask who anyone is, so it's only for this computer.) Windows are moved by their title,
-or anywhere in them with alt, and alt-tab brings the last one to the front. The cross in a title asks its program to
-close it. `scripts/windows.py` tries it all, in
-a container that has `xw-server` (`./build.sh --xwm`).
+And the other way round, that computer can show BFOS's windows, with this instead of `xw-server` and `foot`:
+
+    socat TCP-LISTEN:5900,bind=127.0.0.1 UNIX-LISTEN:$XDG_RUNTIME_DIR/xwm-bfos.viewer.sock &
+    xw-view --session bfos
+
+and then `session` at the end of the same line in crash. (None of that is encrypted or asks who anyone is, so it's only
+for this computer.)
+
+Windows are moved by their title, or anywhere in them with alt, and alt-tab brings the last one to the front. The cross
+in a title asks its program to close it. `scripts/session.py` tries BFOS's own windows, and `scripts/windows.py` tries
+xw-multiplexer's, in a container that has `xw-server` (`./build.sh --xwm`).
 
 ## Programs from somewhere else
 

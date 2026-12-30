@@ -86,6 +86,7 @@ local list = {
     { name = 'testthing', type = 'a', needs = { 'console' }, test = true },
     { name = 'compliance', rights = 'h', test = true },
     { name = 'crash', type = 'o', needs = { 'auth', 'console', 'keyboard', 'video' } },
+    { name = 'session', type = 'o', needs = { 'graphics-engine' }, graphics = true },
     { name = 'clustertest', type = 'o', package = 'cluster', needs = { 'cluster' } },
     { name = 'crasher', type = 'd', package = 'libtest', needs = { 'devmgr' }, broken = true },
 }

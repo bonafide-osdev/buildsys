@@ -10,6 +10,8 @@ depend('bfos/build-helpers', 'host')
 depend('lib')
 depend('libauth')
 depend('libdevmgr')
+depend('libdraw')
+depend('libge')
 depend('libthing')
 depend('libudp')
 depend('libvfs')
@@ -20,7 +22,7 @@ for _, file in ipairs({ 'Makefile', 'one.mk', 'libtest.h', 'libinlib.c', 'libbes
         'uselibs.c', 'usesgone.c', 'nothing.c', 'manyruns.c', 'hungry.c', 'nettest.c',
         'showargs.c', 'manystops.c', 'endings.c', 'spawning.c',
         'filetest.c', 'bigfile.c', 'movetest.c', 'restarts.c', 'crasher.c', 'rights.c',
-        'xwjoin.c' }) do
+        'xwjoin.c', 'gewindow.c', 'scribble.c' }) do
     bd:fetch {
         method = 'copyfile',
         uri = file,
