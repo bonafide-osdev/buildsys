@@ -127,6 +127,8 @@ class Window(Program):
 class Screen:
     """The machine's, with its mouse and the windows that should be on it (the front one is the last)."""
 
+    test = "windows"  # (what's using it)
+
     def __init__(self, m):
         self.m = m
         self.windows = []
@@ -203,7 +205,7 @@ class Screen:
 
     def check(self, what):
         """Wait until it's all as it should be."""
-        print(f"windows: {what}")
+        print(f"{self.test}: {what}")
         self.away()
         end = time.time() + 10
         while (wrong := self.wrong()) is not None:

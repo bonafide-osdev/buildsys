@@ -54,8 +54,13 @@ echo "== graphics-engine"
 	> output/check-graphics-engine.log 2>&1 || { tail -n 40 output/check-graphics-engine.log; echo "check-code: graphics-engine: FAIL" >&2; exit 1; }
 # (this makes the container that has xw-server too)
 ./build.sh --xwm python3 output/bfos-x86/graphics-engine/work/graphics-engine/test/xwm.py \
-	output/bfos-x86/graphics-engine/work/graphics-engine/xwm.h /xwm/common/wire.hpp /tmp/xwm-test \
+	output/bfos-x86/lib/work/lib/include/graphics/xwm.h /xwm/common/wire.hpp /tmp/xwm-test \
 	> output/check-xwm.log 2>&1 || { tail -n 40 output/check-xwm.log; echo "check-code: xwm.h: FAIL" >&2; exit 1; }
+
+echo "== session"
+./build.sh --run output/bfos-x86/session/work/session/test/go.sh output/bfos-x86/lib/work/lib/include \
+	output/bfos-x86/libdraw/work/libdraw /tmp/session-test 1 100000 \
+	> output/check-session.log 2>&1 || { tail -n 40 output/check-session.log; echo "check-code: session: FAIL" >&2; exit 1; }
 
 echo "== libdraw"
 ./build.sh --run output/bfos-x86/libdraw/work/libdraw/test/go.sh output/bfos-x86/lib/work/lib/include /tmp/draw-test \
@@ -199,6 +204,9 @@ npm-x86 npm-x86 graphics output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.b
 bfos-x86 bfos-x86 windows output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
 bfos-AMD64 bfos-AMD64 windows output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 4
 npm-x86 npm-x86 windows output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
+bfos-x86-smp bfos-x86 session output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 4
+bfos-AMD64 bfos-AMD64 session output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 2
+npm-x86 npm-x86 session output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
 bfos-x86 bfos-x86 input
 bfos-AMD64 bfos-AMD64 input
 npm-x86 npm-x86 input
