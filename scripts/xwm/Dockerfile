@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # (the graphics engine's xwm.h is from the same commit)
 RUN git clone -q https://github.com/sparlane/xw-multiplexer.git /xwm \
-	&& git -C /xwm checkout -q 2409b378a5a7f01f664e3efe819c3784e1ca2f82 \
+	&& git -C /xwm checkout -q b9607646a0119b9bb022c937b21dfacd8d27525b \
 	&& make -C /xwm xw-server && ln -s /xwm/xw-server /usr/local/bin/
 
 COPY window.c /window/

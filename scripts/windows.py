@@ -28,6 +28,8 @@ two = graphics.two
 # (the graphics engine's)
 TITLE, EDGE = 24, 4
 ACTIVE, OTHER = b"\x1e\x82\x6e", b"\x70\x70\x70"
+TITLE_TEXT = b"\xf0\xf0\xf0"
+CROSS = 8  # (how large a close box's cross is. It's as far from the box's edges)
 MENU = (30, 50, 80, 60)  # (window.c's: where it is in its window, and its size)
 
 
@@ -173,7 +175,11 @@ class Screen:
             if not w.own:
                 colour = ACTIVE if w is self.windows[-1] else OTHER
                 fill(w.x - EDGE, w.y - TITLE - EDGE, w.width + 2 * EDGE, w.height + TITLE + 2 * EDGE, colour)
-                titles.append((w.x, w.y - TITLE, w.width))
+                titles.append((w.x, w.y - TITLE, w.width - TITLE))
+                left, top = w.x + w.width - TITLE + CROSS, w.y - TITLE + CROSS
+                for i in range(CROSS):
+                    fill(left + i, top + i, 2, 1, TITLE_TEXT)
+                    fill(left + CROSS - 1 - i, top + i, 2, 1, TITLE_TEXT)
             for j in range(w.height):
                 row = b"".join(w.pixel(i, j) for i in range(w.width))
                 if 0 <= w.y + j < height:
@@ -311,6 +317,25 @@ def check_console(s, red):
     s.check("are they there after the console was ?")
 
 
+def check_closing(s, red):
+    """The close box asks its program, which decides."""
+    x, y = red.x + red.width - TITLE // 2, red.y - TITLE // 2
+    s.drag((x, y), (-80, 0))
+    s.check("does moving away from the close box before letting go do nothing ?")
+    s.m.press("k")
+    red.says("key 37 released")
+    s.go(x, y)
+    s.buttons(1, 0)
+    if ", but" not in red.says(r"asked to close(.*)\.")[1]:
+        raise two.Failed("it was asked before the box was used")
+    s.check("does a window stay if its program wants it to ?")
+    s.go(x, y)
+    s.buttons(1, 0)
+    red.says(r"asked to close\.")
+    red.says("ends")
+    s.windows.remove(red)
+
+
 def join(m, relay):
     """Start what shows its windows, in crash."""
     m.type(f"run /bfos/progs/xwjoin.bin 10.0.2.2 {relay.port}")
@@ -352,9 +377,7 @@ def check(m, work, programs):
     check_moving(s, red, blue)
     check_menu(s, red)
     check_console(s, red)
-    m.press("q")
-    red.says("ends")
-    s.windows.remove(red)
+    check_closing(s, red)
     s.check("is what was behind a window that's gone drawn ?")
     m.press("c")
     blue.changed = False
