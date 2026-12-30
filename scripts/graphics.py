@@ -22,6 +22,7 @@ two = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(two)
 
 WIDTH, HEIGHT = 8, 16  # (the font's)
+BACKGROUND = b"\x2b\x4c\x6f"  # (the graphics engine's)
 CURSOR = 2  # (how many of a character's lines it covers, at the bottom)
 
 
@@ -76,18 +77,24 @@ class Graphics(two.Machine):
                     return self.font[end]
         return None
 
-    def screen(self):
-        """What's on its screen. (~ is for what isn't a character)"""
+    def picture(self):
+        """What's on its screen: (width, height, pixels)."""
         path = os.path.join(self.work, "screen.ppm")
         if os.path.exists(path):
             os.unlink(path)
         two.boot_test.monitor(self.monitor, f'screendump "{path}"')
         end = time.time() + 5
-        width = 0
-        while width == 0 and time.time() < end:
+        while time.time() < end:
             time.sleep(0.1)
             if os.path.exists(path):
-                width, height, pixels = read_picture(path)
+                picture = read_picture(path)
+                if picture[0] != 0:
+                    return picture
+        return 0, 0, b""
+
+    def screen(self):
+        """What's on its screen. (~ is for what isn't a character)"""
+        width, height, pixels = self.picture()
         if width == 0:
             return ""
         self.size = (width, height)
@@ -101,6 +108,99 @@ class Graphics(two.Machine):
                 row += self.known[cell]
             rows.append(row.rstrip())
         return "\n".join(rows).rstrip() + "\n"
+
+
+def pointer_at(picture, x, y):
+    """Is the mouse's pointer here, and nowhere else ? Returns what's wrong."""
+    width, height, pixels = picture
+    white, black = [b"\xff\xff\xff", b"\0\0\0"]
+    found = [(at // 3 % width, at // 3 // width) for colour in (black, white) for at in range(0, len(pixels), 3)
+             if pixels[at:at + 3] == colour] if width else []
+    if not found:
+        return "there isn't a pointer"
+    left, top = min(i for i, _ in found), min(j for _, j in found)
+    right, bottom = max(i for i, _ in found), max(j for _, j in found)
+    # (some of it can be past the edge of the screen)
+    if (left, top) != (x, y) or right > x + 10 or bottom > y + 16:
+        return f"the pointer is from {left}, {top} to {right}, {bottom}, not at {x}, {y}"
+    if len(found) != 97 and right < width - 1 and bottom < height - 1:
+        return f"only {len(found)} of the pointer's pixels are there"
+    return None
+
+
+def wait_pointer(m, x, y):
+    """Wait until the pointer's here, with the background behind it."""
+    end = time.time() + 10
+    while (wrong := pointer_at(picture := m.picture(), x, y)) is not None:
+        if time.time() > end:
+            raise two.Failed(wrong)
+    width, height, pixels = picture
+    rows = [pixels[at:at + width * 3] for at in range(0, (height - 24) * width * 3, width * 3)]
+    other = [i for i, row in enumerate(rows) if row != BACKGROUND * width and not y <= i <= y + 16]
+    if other:
+        raise two.Failed(f"there's something else in rows {other[0]} to {other[-1]}")
+
+
+def move(m, x, y):
+    """Move the mouse, a little at a time. (PS/2 mice can't say that they've moved more than 255)"""
+    steps = max(abs(x), abs(y)) // 200 + 1
+    parts = [(x * (i + 1) // steps - x * i // steps, y * (i + 1) // steps - y * i // steps) for i in range(steps)]
+    two.boot_test.monitor(m.monitor, *(f"mouse_move {i} {j}" for i, j in parts))
+
+
+def check_windows(m):
+    """The graphics engine has the screen. (It's the menu to begin with)"""
+    print("graphics: can the graphics engine have the screen ?")
+    width, height = m.size
+    x, y = width // 2, height // 2
+    m.wait_screen("F4 to see your windows", 15)
+    m.press("f4")
+    wait_pointer(m, x, y)
+    print("graphics: does the pointer follow the mouse ?")
+    for by_x, by_y in ((100, 50), (-300, -200), (-width, -height), (width + 300, 40), (-20, height)):
+        move(m, by_x, by_y)
+        x, y = min(max(x + by_x, 0), width - 1), min(max(y + by_y, 0), height - 1)
+        wait_pointer(m, x, y)
+    move(m, -200, -300)
+    x, y = x - 200, y - 300
+    for tries in range(5):  # (the same)
+        two.boot_test.monitor(m.monitor, "mouse_button 1", "mouse_button 0")
+        try:
+            m.wait(rf"GE: button 1 at {x}, {y} on screen 1", 3)
+            break
+        except two.Failed:
+            if tries == 4:
+                raise
+    print("graphics: do F1 and F4 go between them ?")
+    for _ in range(3):
+        m.press("a", "f1")  # (nothing's typed anywhere)
+        m.wait_screen("Hit ctrl + [num]", 15)
+        if "~" in (screen := m.screen()):
+            raise two.Failed("some of the windows are still there:\n" + screen)
+        m.press("f4")
+        wait_pointer(m, x, y)
+    m.press("f1")
+    m.wait_screen("Hit ctrl + [num]", 15)
+
+
+def check_restart(m):
+    """Its driver is started again, while the graphics engine has the screen."""
+    print("graphics: is it all drawn again if the screen's driver is restarted ?")
+    m.press("ctrl-1")
+    m.wait_screen("$", 15)
+    m.type("run /bfos/progs/restarts.bin video 2 5000")
+    m.press("f1", "f4")
+    time.sleep(15)  # (that's both. What's in the log can be mixed up, with several processors)
+    x, y = m.size[0] // 2, m.size[1] // 2
+    move(m, -2 * m.size[0], -2 * m.size[1])
+    move(m, x, y)
+    wait_pointer(m, x, y)
+    m.press("f1", "ctrl-1")
+    m.wait_screen("$", 15)
+    m.type("drivers")
+    m.wait_shown(r"(video)\.bin .*restarted 2 times", 15)
+    m.press("f1")
+    m.wait_screen("Hit ctrl + [num]", 15)
 
 
 def check(m):
@@ -120,6 +220,8 @@ def check(m):
     m.wait_screen("Hit ctrl + [num]", 15)
     if "[showargs]" in m.screen():
         raise two.Failed("crash's console is still there")
+    check_windows(m)
+    check_restart(m)
     m.press("f3")
     m.wait_screen("Goodbye tester", 15)
     if "~" in m.screen():

@@ -28,7 +28,7 @@ system calls.)
 
 What one can't work without is in 'needs': a set (see below) that has it gets those too.
 'test' says that it's only there to test the rest, and 'broken' that it crashes: only a set that
-has its name gets it.
+has its name gets it. 'graphics' is for one that's only in the sets that have a graphics mode.
 
 Shared libraries (feature 'shared-libs') are modules too, of type 's': loader puts
 them in the programs that need them.
@@ -52,6 +52,7 @@ local list = {
     { name = 'devmgr', type = 'a', needs = { 'auth' } },
     { name = 'vfs', type = 'a', needs = { 'devmgr' } },
     { name = 'console', type = 'a', needs = { 'devmgr' } },
+    { name = 'graphics-engine', type = 'a', needs = { 'console', 'video' }, graphics = true },
     { name = 'net', type = 'a', needs = { 'devmgr' } },
     { name = 'cluster', type = 'a', rights = 'n', needs = { 'net' } },
     { name = 'pci', type = 'd', rights = 'h', needs = { 'devmgr' } },
@@ -136,7 +137,7 @@ local function find_programs(set)
     end
     for _, p in ipairs(list) do
         local wanted = set.programs == 'all' or (set.programs == 'usual' and not p.test)
-        if wanted and not p.broken then
+        if wanted and not p.broken and (set.graphics or not p.graphics) then
             add(p.name)
         end
     end
