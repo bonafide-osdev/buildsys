@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 -- The compiler for BFOS on x86, and what's made with it: programs from somewhere else. It takes a
 -- while, so it isn't part of the other targets
 feature('os', 'bfos')

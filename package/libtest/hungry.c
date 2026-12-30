@@ -1,7 +1,7 @@
 //              ---- hungry.c ----
 // this source code (making up part of the shared library test)
-// is copyright 2008 ScottNZ LTD, ALL RIGHTS RESERVED
-// this code is covered by the BGL (BFOS Global License)
+// is copyright 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
 
 // Take all of the memory, and then start programs as it's given back a bit at a time. Each one has to
 // start, or be refused: nothing should stop because there's none left

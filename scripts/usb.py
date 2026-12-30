@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-License-Identifier: GPL-3.0-only
 """Use USB devices, and plug them in and unplug them. Then look at the disks from Linux.
 
 usb.py IMAGE [--keep DIR] [--machine i386] [--memory MB] [--processors N]

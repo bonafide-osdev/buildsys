@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 /*
  * libd's crt/dso.c for a program that i686-pc-bfos-gcc links: ld's own script has other names for where things
  * are. gcc's crt0.o has already told libgcc about the exceptions, so there's none here

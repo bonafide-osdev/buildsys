@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 BusyBox that runs on BFOS, for /tools (see tools/image): sh, and the small programs that building
 something else needs. Its shell (hush) is used as it is on machines that have vfork but not fork

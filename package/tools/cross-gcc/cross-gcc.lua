@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 The compiler that makes programs for BFOS, i686-pc-bfos-gcc and g++, for programs that come from
 somewhere else. (BFOS itself is made with a bare metal one.) It finds what it needs from where it is

@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 Do programs made by the compiler for BFOS work ? In C, and in C++ (with exceptions, streams, threads
 and file systems)

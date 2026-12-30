@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-License-Identifier: GPL-3.0-only
 """Boot a CD in a graphics mode, and use it: what's on the screen is read by looking for the font's characters.
 
 graphics.py IMAGE FONT [--keep DIR] [--machine i386] [--memory MB] [--processors N]

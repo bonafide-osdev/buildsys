@@ -1,7 +1,7 @@
 //              ---- libtest.h ----
 // this source code (making up part of the shared library test)
-// is copyright 2008 ScottNZ LTD, ALL RIGHTS RESERVED
-// this code is covered by the BGL (BFOS Global License)
+// is copyright 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
 
 // uselibs (a program) uses libbeside, which is in the same directory. That uses libinlib, which is on
 // the user's :lib: mount point. Neither is one of those that loader gets from the boot loader

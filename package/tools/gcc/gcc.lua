@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 The compiler that runs on BFOS, for /tools (see tools/image). It's built by tools/cross-gcc, from
 the same source, and has the libraries that made. It compiles D as well, which is partly written in

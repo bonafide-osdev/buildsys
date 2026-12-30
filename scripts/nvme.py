@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-License-Identifier: GPL-3.0-only
 """Boot with NVMe disks, and use them. Then look at them from Linux.
 
 nvme.py IMAGE [--keep DIR] [--machine i386] [--memory MB] [--processors N] [--high]

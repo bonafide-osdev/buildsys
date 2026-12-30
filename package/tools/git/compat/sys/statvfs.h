@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 /* Nothing says how much room there is on a disk. (It's for git diagnose) */
 #ifndef _SYS_STATVFS_H
 #define _SYS_STATVFS_H

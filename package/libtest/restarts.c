@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 /* Restart a driver again and again, while something else uses it: restarts NAME TIMES MILLISECONDS
  * [PROGRAM ARGUMENTS]. That's how long to wait before each. If it has a program, that's run at the same time, and it's
  * wrong if that ends before all of them */

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-License-Identifier: GPL-3.0-only
 """See if any program or library has code and data in the same page: all of its code could be written to then.
 
 ./build.sh --run python3 scripts/pages.py TARGET...

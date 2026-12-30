@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 What programs from somewhere else are linked with: crt0.o starts them, connected to the file
 systems, and libbfos.a has what newlib needs from BFOS (lib, and the libraries that posix_spawn,

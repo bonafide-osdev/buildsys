@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 The programs that an image has. GRUB loads them as modules, in this order. Each
 is installed as /boot/<name>.bin by the package of the same name. The kernel

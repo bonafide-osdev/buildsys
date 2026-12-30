@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 Lua, as a library for programs on BFOS (tools/buildsyspp). It's the version that buildsyspp uses
 here too.

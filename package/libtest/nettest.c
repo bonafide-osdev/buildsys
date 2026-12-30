@@ -1,7 +1,7 @@
 //              ---- nettest.c ----
 // this source code (making up part of the network test)
-// is copyright 2008 ScottNZ LTD, ALL RIGHTS RESERVED
-// this code is covered by the BGL (BFOS Global License)
+// is copyright 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
 
 // Try the standard socket calls, with ourselves and with the servers that scripts/sockets.py has on the
 // computer that qemu's on

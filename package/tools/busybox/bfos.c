@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 /* What BusyBox needs that BFOS's C library doesn't have. (compat/ has the headers) */
 //kbuild:lib-y += bfos.o
 

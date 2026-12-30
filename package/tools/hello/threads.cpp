@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 // The C++ library's threads, and what waits for them. Then its file systems
 #include <atomic>
 #include <chrono>

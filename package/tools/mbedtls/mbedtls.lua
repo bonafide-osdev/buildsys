@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 mbedTLS, as libraries for programs on BFOS (tools/curl, for https). Its random numbers are only ever
 the processor's own, so without those (rdrand) there's no TLS: see bfos.patch

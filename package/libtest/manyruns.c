@@ -1,7 +1,7 @@
 //              ---- manyruns.c ----
 // this source code (making up part of the shared library test)
-// is copyright 2008 ScottNZ LTD, ALL RIGHTS RESERVED
-// this code is covered by the BGL (BFOS Global License)
+// is copyright 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
 
 // Start programs lots of times: ones that work, and ones that can't. It has to be right each time. (And
 // the memory has to come back: the kernel says how much is free whenever a program ends)

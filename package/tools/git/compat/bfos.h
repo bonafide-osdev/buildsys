@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 /* This is before everything else in each of git's files */
 #ifndef BFOS_H
 #define BFOS_H

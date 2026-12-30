@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 Who's trusted to say that a web server is what it says it is, for tools/curl and tools/git: it's
 Mozilla's list, which curl's authors make a file of. (There's a new one every few months:

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 /* A driver that always crashes, soon after it has said that it has a device: devmgr has to give up on it. (Only the
  * drivers set of programs has it: see helpers/programs.lua) */
 

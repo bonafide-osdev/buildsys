@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-License-Identifier: GPL-3.0-only
 """Boot a BFOS CD image in qemu and check that it booted.
 
 Runs qemu headless for a while, collecting the serial port, the Bochs/qemu

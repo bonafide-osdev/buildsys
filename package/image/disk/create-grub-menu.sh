@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-License-Identifier: GPL-3.0-only
 # Write boot/grub/grub.cfg: load initldr if there is one, else the kernel, then
 # each module that's listed (with what's after its name), in that order.
 # The lists are boot/sets/NAME, which start with a title, for each name in

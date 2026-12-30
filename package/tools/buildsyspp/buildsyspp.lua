@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 buildsyspp that runs on BFOS, for /tools (see tools/image). It's the same source as the one that
 builds this (which build.sh gets, and puts our patches on), with bfos.patch on top.

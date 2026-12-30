@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 /* Say what our arguments are, and then do what the first one says:
  *   read       print the lines that are typed, until there aren't any more
  *   return N   return N from main

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 /* Made by the compiler for BFOS, with nothing in it about BFOS */
 #include <stdio.h>
 #include <stdlib.h>

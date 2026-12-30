@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 -- BFOS for AMD64. initldr is a 32-bit program there too
 feature('debug', 'yes')
 feature('serial', 'yes')

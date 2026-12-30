@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 require 'helpers/buildsys'
 
 -- The list of users, which auth gets from the boot loader (so it's in modules.list)
