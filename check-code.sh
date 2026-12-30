@@ -44,6 +44,10 @@ echo "== vfs with damaged partition tables"
 ./build.sh --run output/bfos-x86/vfs/work/vfs/test/go.sh output/bfos-x86/lib/work/lib/include /tmp/vfs-test 1 20 \
 	> output/check-vfs.log 2>&1 || { tail -n 40 output/check-vfs.log; echo "check-code: vfs: FAIL" >&2; exit 1; }
 
+echo "== what USB mice say about themselves"
+./build.sh --run output/bfos-x86/usb-mouse/work/usb-mouse/test/go.sh /tmp/mouse-test \
+	> output/check-usb-mouse.log 2>&1 || { tail -n 40 output/check-usb-mouse.log; echo "check-code: usb-mouse: FAIL" >&2; exit 1; }
+
 echo "== libdraw"
 ./build.sh --run output/bfos-x86/libdraw/work/libdraw/test/go.sh output/bfos-x86/lib/work/lib/include /tmp/draw-test \
 	> output/check-libdraw.log 2>&1 || { tail -n 40 output/check-libdraw.log; echo "check-code: libdraw: FAIL" >&2; exit 1; }
@@ -181,6 +185,9 @@ npm-x86-virtio npm-x86 sockets --card virtio-net-pci
 bfos-x86 bfos-x86 graphics output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
 bfos-AMD64 bfos-AMD64 graphics output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 4
 npm-x86 npm-x86 graphics output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
+bfos-x86 bfos-x86 input
+bfos-AMD64 bfos-AMD64 input
+npm-x86 npm-x86 input
 bfos-x86 bfos-x86 sets
 npm-x86 npm-x86 sets
 EOF

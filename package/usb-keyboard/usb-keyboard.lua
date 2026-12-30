@@ -5,6 +5,7 @@ require 'helpers/bfos'
 
 depend('lib')
 depend('libdevmgr')
+depend('libconsole')
 depend('libusb')
 
 bfos.component()

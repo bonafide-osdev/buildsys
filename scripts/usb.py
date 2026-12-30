@@ -98,7 +98,7 @@ def check(m):
     print("usb: does the mouse move ?")
     monitor(m, "mouse_move 20 30")
     monitor(m, "mouse_button 1")
-    m.wait(r"USB-MOUSE: button 1 at -?\d+, -?\d+", 20)
+    m.wait(r"CONSOLE: mouse \d+, button 1 at 20, 30", 20)
     monitor(m, "mouse_button 0")
 
     print("usb: can the keyboard be unplugged, and plugged in again ?")
