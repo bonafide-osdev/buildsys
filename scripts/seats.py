@@ -58,6 +58,13 @@ class Qmp:
         for name in reversed(names):
             self.key(name, False)
 
+    def type(self, text):
+        """And Enter."""
+        names = {" ": "spc", ",": "comma"}
+        for char in text:
+            self.press(names.get(char, char))
+        self.press("ret")
+
 
 class Screen(session.Screen):
     """The machine's, with a mouse for each seat, and each window's frame in the colour of whoever uses it."""
@@ -91,6 +98,23 @@ class Screen(session.Screen):
                 return
             if time.time() > end:
                 raise two.Failed(f"{what} {have}")
+
+    def has(self, some):
+        """Is this anywhere on the screen, on one row ?"""
+        return some in self.m.picture()[2]
+
+    def corner(self, colour):
+        """Wait until there's a window that's this colour, and say where its top left is."""
+        end = time.time() + 20
+        while True:
+            width, height, pixels = self.m.picture()
+            for y in range(height):
+                x = pixels.find(colour * 100, y * width * 3, (y + 1) * width * 3)
+                if x >= 0:
+                    return x // 3 % width, y
+            if time.time() > end:
+                raise two.Failed(f"there's no window that's {colour.hex()}")
+            time.sleep(0.5)
 
     def bar(self, text):
         """Wait until the end of the bar at the bottom says this."""
@@ -144,6 +168,73 @@ def find_mice(m):
     if len(found) != 2:
         raise two.Failed(f"qemu doesn't have two mice:\n{said.decode()}")
     return found
+
+
+def log_in(qmp, s, font):
+    """Someone else, at the second keyboard. Returns their window."""
+    left = s.windows[0]
+    qmp.press("alt", "f6")
+    left.keys, left.mouse = False, ""
+    s.colours("does logging in take the keys from what's there ?", {"left": windows.OTHER, "right": windows.ACTIVE})
+    qmp.type("scott")
+    qmp.type("wrong")
+    s.corner(SECOND)
+    s.colours("and with the wrong password ?", {"left": windows.OTHER, "right": windows.ACTIVE})
+    qmp.type("scottspass")
+    end = time.time() + 10
+    while s.has(SECOND * 100):
+        if time.time() > end:
+            raise two.Failed("they didn't log in")
+    qmp.press("alt", "f2")
+    s.corner(SECOND)
+    qmp.type("gewindow theirs 32,112,32 200 150")
+    theirs = session.Window(font, "theirs", (32, 112, 32), (0, 0), (200, 150))
+    theirs.x, theirs.y = s.corner(theirs.colour)
+    s.use(2)
+    s.drag((theirs.x + 20, theirs.y - 12), (0, 350))
+    theirs.y += 350
+    theirs.keys = True
+    s.windows.append(theirs)
+    s.go(theirs.x + 20, theirs.y + 100)
+    theirs.mouse = "20,100 0"
+    return theirs
+
+
+def another_user(m, qmp, s, font):
+    """Someone else can log in at the second keyboard, and each only uses their own windows."""
+    left, right = s.windows
+    theirs = log_in(qmp, s, font)
+    s.inside("does someone else have a window here too ?")
+    s.colours("in their colour ?", {"left": windows.OTHER, "right": windows.ACTIVE, "theirs": SECOND})
+    qmp.press("k")
+    m.press("l")
+    theirs.typed, right.typed = "k", right.typed + "l"
+    s.inside("does each type in their own ?")
+    s.go(left.x + 30, left.y + 100)
+    s.buttons(1, 0)
+    qmp.press("m")
+    theirs.typed += "m"
+    theirs.mouse = ""
+    s.use(1)
+    s.go(theirs.x + 40, theirs.y + 100)
+    s.buttons(1, 0)
+    m.press("n")
+    right.typed += "n"
+    right.mouse = ""
+    s.inside("and can't use the other's ?")
+    s.drag((theirs.x + 60, theirs.y - 12), (100, 0))
+    s.go(right.x + 30, right.y + 120)
+    right.mouse = "30,120 0"
+    qmp.press("f1")  # (which would take all of the screen)
+    time.sleep(1)
+    s.inside("or move them, or take the screen ?")
+    qmp.press("alt", "f6")
+    s.windows.remove(theirs)
+    left.keys = True
+    left.mouse = "30,100 0"
+    s.inside("are the others the same once they've logged out ?")
+    if s.has(theirs.colour * 40):
+        raise two.Failed("someone's logged out, and their window's still there")
 
 
 def check(m, font):
@@ -218,6 +309,7 @@ def check(m, font):
     s.inside("and let go ?")
     m.press("f1", "f4")
     s.colours("are they still apart after seeing the console ?", {"left": SECOND, "right": windows.ACTIVE})
+    another_user(m, qmp, s, font)
     qmp.press("alt", "f5")
     s.colours("and can they be one again ?", {"left": windows.OTHER, "right": windows.ACTIVE})
     qmp.press("i")

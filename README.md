@@ -78,8 +78,9 @@ has a window of its own only gets that (try `scribble`, to draw with the mouse),
 terminal. A terminal is another way to see one of the console's, so it's also in the list on F1.
 
 Several people can use one screen, each with a keyboard and a mouse. Hit alt-F5 on a keyboard, and then click the mouse
-that goes with it: those have their own pointer and window now. Alt-F5 again puts them back with the others. (They're all
-the same user for now.)
+that goes with it: those have their own pointer and window now. Alt-F5 again puts them back with the others. Alt-F6 there is
+for someone else to log in: they get their own windows, and nobody can use the other's. Alt-F6 again logs them out. (F1 to
+F3 only work from the first keyboard, as they're for the whole screen.)
 
 Each user's windows belong to their session (`session`), which the first program with a window starts. Programs use
 `libge` for theirs, and `libwidget` for what's usually in one: buttons, lists, menus, and so on (`widgets` has one of each).
