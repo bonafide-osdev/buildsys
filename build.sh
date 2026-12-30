@@ -7,6 +7,7 @@
 #   ./build.sh [target] [buildsyspp options...] [-- feature=value...]
 #   ./build.sh --shell        open a shell in the build container
 #   ./build.sh --run CMD...   run a command in the build container
+#   ./build.sh --xwm CMD...   run a command in one that also has xw-server (see scripts/xwm)
 #   ./build.sh --image        build the container if needed and print its name
 #
 # target defaults to bfos-x86 (targets/bfos-x86.lua).
@@ -108,6 +109,17 @@ case "${1:-}" in
 	;;
 --run)
 	shift
+	in_container "$@"
+	exit
+	;;
+--xwm)
+	shift
+	XWM="bfos-xwm:$(cat scripts/xwm/* <(echo "${IMAGE}") | sha256sum | cut -c1-16)"
+	if ! docker image inspect "${XWM}" > /dev/null 2>&1; then
+		echo "build.sh: building container ${XWM}"
+		docker build -t "${XWM}" --build-arg "BASE=${IMAGE}" scripts/xwm
+	fi
+	IMAGE=${XWM}
 	in_container "$@"
 	exit
 	;;

@@ -65,8 +65,27 @@ hubs too). With qemu:
     qemu-system-i386 -m 512 -cdrom output/bfos-x86/install/boot.cd -device qemu-xhci -device usb-kbd \
         -drive file=stick.img,format=raw,if=none,id=stick -device usb-storage,drive=stick
 
-A keyboard that isn't for a screen yet is once ctrl-1 is hit on it. (Do `sync` before a stick is taken out.) Mice have a
-driver, but nothing uses them yet. `scripts/usb.py` tries all of that.
+A keyboard that isn't for a screen yet is once ctrl-1 is hit on it. (Do `sync` before a stick is taken out.) Mice are
+for windows. `scripts/usb.py` tries all of that.
+
+## Windows
+
+"BFOS in a graphics mode", in the boot loader's menu, starts the graphics engine too: F4 is your windows, once you've
+logged in, and F1 to F3 are still the console's. There are no programs with windows on BFOS yet, but it can show those of
+a session of [xw-multiplexer](https://github.com/sparlane/xw-multiplexer) on the computer that qemu's on:
+
+    XWM_FRAME_COMPRESS=0 xw-server --socket try &
+    WAYLAND_DISPLAY=try foot &
+    socat TCP-LISTEN:5900,bind=127.0.0.1 UNIX:$XDG_RUNTIME_DIR/xwm-try.viewer.sock &
+    qemu-system-i386 -m 512 -cdrom output/bfos-x86/install/boot.cd
+
+and then, in crash:
+
+    run /bfos/progs/xwjoin.bin 10.0.2.2 5900
+
+(That isn't encrypted and doesn't ask who anyone is, so it's only for this computer.) Windows are moved by their title,
+or anywhere in them with alt, and alt-tab brings the last one to the front. `scripts/windows.py` tries it all, in
+a container that has `xw-server` (`./build.sh --xwm`).
 
 ## Programs from somewhere else
 
