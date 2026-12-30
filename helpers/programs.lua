@@ -65,7 +65,7 @@ local list = {
     { name = 'rtl8125', type = 'd', rights = 'h', needs = { 'net', 'pci' } },
     { name = 'e1000', type = 'd', rights = 'h', needs = { 'net', 'pci' } },
     { name = 'virtio-net', type = 'd', rights = 'h', needs = { 'net', 'pci' } },
-    { name = 'video', type = 'd', rights = 'h', needs = { 'console' } },
+    { name = 'video', type = 'd', rights = 'hm', needs = { 'console' } },
     { name = 'serial', type = 'd', rights = 'h', needs = { 'devmgr' } },
     { name = 'ramdisk', type = 'd', needs = { 'vfs' } },
     { name = 'floppy', type = 'd', rights = 'h', needs = { 'vfs' } },
@@ -90,10 +90,11 @@ local list = {
 -- What can be started, each with an entry in GRUB's menu (the first one's the default). A
 -- machine whose version (see qemu's -smbios type=1) is 'bfos-' and one's name starts that. They
 -- have the programs in 'programs', and what those need. (Or all of them, or all but the tests.)
--- The files on the CD are the same whichever it is.
+-- The files on the CD are the same whichever it is. (graphics: GRUB sets a graphics mode for it)
 local sets = {
     { name = 'all', title = 'BFOS', programs = 'all' },
     { name = 'usual', title = 'BFOS without the tests', programs = 'usual' },
+    { name = 'graphics', title = 'BFOS in a graphics mode', programs = 'usual', graphics = true },
     { name = 'small', title = 'BFOS with only a console', programs = { 'crash' } },
     { name = 'files', title = 'BFOS with files', programs = {
         'crash', 'iso9660', 'fat', 'ext2', 'memfs', 'nvme', 'virtio-blk',
@@ -146,7 +147,8 @@ local function find_programs(set)
 end
 
 -- Depend on the programs for a kernel, and write /boot/sets/NAME for each set: its title, and
--- then its modules (after the ones in first, if there are any). /boot/sets/list has their names.
+-- then its modules (after the ones in first, if there are any). /boot/sets/list has their names,
+-- and what's special about them.
 function programs.install(kernel, first)
     local shared = (feature('shared-libs') == 'yes')
     for _, p in ipairs(list) do
@@ -193,7 +195,7 @@ function programs.install(kernel, first)
         end
         table.insert(lines, 'users.txt')
         write(set.name, lines)
-        table.insert(names, set.name)
+        table.insert(names, set.name .. (set.graphics and ' graphics' or ''))
     end
     write('list', names)
 end
