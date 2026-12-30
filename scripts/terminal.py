@@ -155,6 +155,33 @@ def check_crash(d):
     d.wait_text("^C\n$")
 
 
+def choose(d, text):
+    """With the mouse, from the start to the end of the last row that's only this."""
+    row = [i for i, line in enumerate(d.terminal().split("\n")) if line == text][-1]
+    (x, y, _, _), _ = d.front()
+    y += INSIDE + row * HEIGHT + HEIGHT // 2
+    d.mouse.go(x + INSIDE, y)
+    d.mouse.buttons(1)
+    d.mouse.go(x + INSIDE + len(text) * WIDTH, y)
+    d.mouse.buttons(0)
+    d.mouse.away()
+
+
+def check_copy(d):
+    """Copying, and typing what was."""
+    m = d.m
+    print("terminal: can text be copied, and typed again ?")
+    text = "0123456789" * 7  # (more than the keys that a console keeps)
+    m.type("echo " + text)
+    d.wait_text(f"\n{text}\n$")
+    choose(d, text)
+    m.press("ctrl-shift-c")
+    m.type("list ", enter=False)
+    m.press("ctrl-shift-v", "spc")
+    m.type("end")
+    d.wait_text(f"$list {text} end\n{text}\nend\n$")
+
+
 def check_others(d):
     """Other programs."""
     m = d.m
@@ -200,6 +227,7 @@ def check(m):
     d.wait_title(None)
     d.mouse.go(d.mouse.width - 1, d.mouse.height - 1)
     check_crash(d)
+    check_copy(d)
     check_others(d)
     print("terminal: is it the same crash on the text console ?")
     m.press("f1")
