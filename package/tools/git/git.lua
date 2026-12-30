@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 git that runs on BFOS, for /tools (see tools/image). It works with what's on the disk
 here, and with git daemons and web servers: there's no SSH yet. What it's built without is

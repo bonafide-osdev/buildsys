@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-License-Identifier: GPL-3.0-only
 """Boot a copy of the CD on a USB stick, with disks that have GUID partition tables.
 
 partitions.py IMAGE [--keep DIR] [--machine i386] [--memory MB] [--processors N]

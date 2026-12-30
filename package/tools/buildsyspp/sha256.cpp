@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 // SHA-256, as FIPS 180-4 has it, for compat/openssl/evp.h
 #include <algorithm>
 #include <cstring>

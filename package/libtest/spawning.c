@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 /* Do posix_spawn, waitpid, pipes and signals work ? With no arguments it tries them all, and what it
  * starts is itself, with one that says what to be. (scripts/programs.py looks at what's on the screen) */
 

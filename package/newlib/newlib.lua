@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 newlib, the C library, from its own release. bfos.patch says what's changed for
 BFOS. The system calls that it needs, and malloc, are in lib.

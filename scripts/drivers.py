@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-License-Identifier: GPL-3.0-only
 """Restart drivers while they're being used. What uses them shouldn't notice.
 
 drivers.py IMAGE [--keep DIR] [--machine i386] [--memory MB] [--processors N] [--card e1000]

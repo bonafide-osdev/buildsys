@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-License-Identifier: GPL-3.0-only
 """Boot a CD, and start programs from crash: with arguments, here and in a new terminal. Then ping.
 
 programs.py IMAGE [--keep DIR] [--machine i386] [--memory MB] [--processors N] [--harddisk TARGET]

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 /* Start showargs a lot of times, and stop it at any moment */
 
 #include <stdio.h>

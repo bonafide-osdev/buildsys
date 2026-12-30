@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 #ifndef _UTIME_H
 #define _UTIME_H
 #include <stddef.h>

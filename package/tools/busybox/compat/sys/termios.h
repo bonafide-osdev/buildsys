@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 #ifndef _SYS_TERMIOS_H
 #define _SYS_TERMIOS_H
 /* There's nothing to set: tcgetattr says that nothing is a terminal like that */

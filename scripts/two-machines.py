@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-License-Identifier: GPL-3.0-only
 """Boot the same CD on two or three machines that have a network to themselves, and check what they do.
 
 two-machines.py IMAGE [--keep DIR] [--machine i386] [--memory MB] [--kernel npm] [--three] [--loss PERCENT]

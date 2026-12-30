@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 /* Write a big file, or check one: bigfile write|check MIB PATH. scripts/sata.py makes the same ones, and checks
  * what this wrote. Each has numbers that say where they are, so anything in the wrong place is noticed */
 

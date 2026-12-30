@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 nasm that runs on BFOS, for /tools (see tools/image). It's the version that BFOS is built with
 ]]

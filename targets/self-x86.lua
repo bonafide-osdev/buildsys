@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 -- BFOS for x86, built on BFOS itself (see scripts/self.py). What GRUB would start is all in
 -- image/rootfs: there's no GRUB to make a CD with
 feature('debug', 'yes')

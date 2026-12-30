@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 /* A program that a user starts can't use the hardware, or read what the boot loader loaded: only what loader allows
  * can (see its split_name). This tries all of it, and starts itself for what a program's ended for.
  * (scripts/programs.py looks at the last line) */

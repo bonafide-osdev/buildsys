@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-License-Identifier: GPL-3.0-only
 #
 # Checks to run before every commit: lint the build scripts, build each
 # system (bfos-x86 and bfos-AMD64, whose kernel is MM; npm-x86, with the other one) and boot

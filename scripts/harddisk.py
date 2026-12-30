@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-License-Identifier: GPL-3.0-only
 """Make a hard disk that starts BFOS: GRUB, and an ext2 partition with what's on the CD.
 
 ./build.sh --run python3 scripts/harddisk.py IMAGE [--target bfos-x86] [--size MB]

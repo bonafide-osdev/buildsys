@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 What the D compiler on BFOS needs to make programs: libd, where gdc looks for its own runtime
 (there's no Phobos), and what that has to import

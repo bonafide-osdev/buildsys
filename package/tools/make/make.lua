@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 GNU make that runs on BFOS, for /tools (see tools/image). Its shell is in tools/busybox
 ]]

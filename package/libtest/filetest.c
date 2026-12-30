@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 /* Do readdir, rename and stat work ? (scripts/programs.py looks at what's on the screen) It uses :mem:, and
  * looks at :bfos:. With a directory, it only tries links there: filetest /disk */
 

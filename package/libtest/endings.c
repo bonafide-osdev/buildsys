@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 /* Does a process's cap say when it ends ? It starts showargs in a few ways, and waits for each.
  * (Run on another machine, those are still on the first one) */
 

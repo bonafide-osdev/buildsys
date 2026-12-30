@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 // The C++ library: containers, streams, exceptions, and constructors before main
 #include <algorithm>
 #include <fstream>

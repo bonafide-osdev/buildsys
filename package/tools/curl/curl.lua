@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 curl that runs on BFOS, for /tools (see tools/image), and its library for tools/git. It only has
 HTTP and HTTPS, which needs a processor with its own random numbers (see tools/mbedtls)

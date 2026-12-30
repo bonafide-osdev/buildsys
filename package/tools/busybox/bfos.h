@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 /* This is before everything else in each of BusyBox's files */
 #if !defined(BFOS_H) && !defined(__ASSEMBLER__) /* (a few are in assembly) */
 #define BFOS_H

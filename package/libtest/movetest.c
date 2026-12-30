@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 /* What process_move does. Only NPM has it: MM says so. (scripts/programs.py looks at the last line)
  *
  * On one machine, a program that's moved is taken apart and put together again, which is most of it. So here

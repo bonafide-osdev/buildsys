@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 // The parts of OpenSSL that buildsyspp uses, with only SHA-256 (see sha256.cpp)
 #ifndef bfos_evp_h
 #define bfos_evp_h

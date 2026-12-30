@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-License-Identifier: GPL-3.0-only
 """Have BFOS build BFOS and put that where it starts from, and then see if it works.
 
 ./build.sh --run python3 scripts/self.py [--keep DIR] [--memory MB] [--processors N]

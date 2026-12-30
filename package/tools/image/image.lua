@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 tools.img, a disk (ext2, so it can be written) with the compiler for BFOS and what's made with it.
 BFOS has it at /tools:

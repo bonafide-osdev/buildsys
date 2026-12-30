@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Scott Parlane
+// SPDX-License-Identifier: GPL-3.0-only
+
 #ifndef _SYS_UTSNAME_H
 #define _SYS_UTSNAME_H
 #include <string.h>

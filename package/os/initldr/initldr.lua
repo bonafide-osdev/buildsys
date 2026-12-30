@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 require 'helpers/buildsys'
 
 -- initldr by itself, to test it (AMD64, svn r1149): it starts its test kernel

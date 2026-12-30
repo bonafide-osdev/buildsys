@@ -1,3 +1,6 @@
+-- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-License-Identifier: GPL-3.0-only
+
 --[[
 binutils for the compiler that makes programs for BFOS (see tools/cross-gcc)
 ]]

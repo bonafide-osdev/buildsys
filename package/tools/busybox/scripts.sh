@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-License-Identifier: GPL-3.0-only
 # Things that scripts do on another system, tried on BFOS (see scripts/tools.py)
 fail() { echo "WRONG: $*"; wrong=yes; }
 same() { [ "$2" = "$3" ] || fail "$1: '$2' isn't '$3'"; }

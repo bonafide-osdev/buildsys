@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-License-Identifier: GPL-3.0-only
 """Boot with disks and a CD drive on a SATA controller, and use them. Then look at the disks from Linux.
 
 sata.py IMAGE [--keep DIR] [--machine i386] [--memory MB] [--processors N] [--q35]
