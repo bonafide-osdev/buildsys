@@ -24,7 +24,7 @@ spec.loader.exec_module(sata)
 two = sata.two
 
 BIG, BIGFILE = sata.BIG, sata.BIGFILE
-MANY = 8
+MANY = 16
 
 
 def make_disks(work, big):
@@ -80,7 +80,7 @@ def many(args, work):
                 raise two.Failed(f"only {sorted(found)} were found")
             m.type("mounts")
             time.sleep(1)
-            found |= set(re.findall(r"many\d", m.screen()))
+            found |= set(re.findall(r"many\d+", m.screen()))
         m.never(two.BAD)
     finally:
         m.qemu.kill()
