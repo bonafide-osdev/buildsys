@@ -100,6 +100,11 @@ class Desktop:
         self.mouse.buttons(1, 0)
 
 
+def left_half(d):
+    """The first half of the terminal's rows. (The mouse is over the others)"""
+    return [row[:COLUMNS // 2].rstrip() for row in d.terminal().split("\n")[:ROWS]]
+
+
 def check_crash(d):
     """A terminal with crash in it."""
     m = d.m
@@ -126,6 +131,23 @@ def check_crash(d):
     d.wait_text("\nthe end\n$")
     if "Crashes" not in d.terminal():
         raise two.Failed("what was before that has gone:\n" + d.terminal())
+    print("terminal: can what's gone off the top be seen ?")
+    before = d.terminal()
+    m.press("shift-pgup")
+    d.wait("it doesn't go back", lambda: "Available Commands:" in d.terminal())
+    was = left_half(d)
+    (x, y, width, _), _ = d.front()
+    d.mouse.go(x + width - 60, y + 200)
+    two.boot_test.monitor(m.monitor, "mouse_move 0 0 1")
+    d.wait("the wheel doesn't go back three more", lambda: left_half(d)[3:] == was[:-3])
+    d.mouse.away()
+    m.press("shift-pgdn", "shift-pgdn")  # (the wheel went further than one of them)
+    d.wait("it doesn't come back", lambda: d.terminal() == before)
+    for _ in range(6):  # (it's not that many)
+        m.press("shift-pgup")
+    d.wait("it doesn't go back to the start", lambda: "Hello, this is in a window" in d.terminal())
+    m.type("echo typed")
+    d.wait_text("\ntyped\n$")
     print("terminal: does ctrl-c stop what's running ?")
     m.type("showargs busy")
     d.wait_text("It's busy")
