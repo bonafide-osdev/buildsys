@@ -62,6 +62,7 @@ local list = {
     { name = 'usb-mouse', type = 'd', needs = { 'xhci' } },
     { name = 'mouse', type = 'd', needs = { 'console' } },
     { name = 'rtl8139', type = 'd', rights = 'h', needs = { 'net', 'pci' } },
+    { name = 'rtl8125', type = 'd', rights = 'h', needs = { 'net', 'pci' } },
     { name = 'e1000', type = 'd', rights = 'h', needs = { 'net', 'pci' } },
     { name = 'virtio-net', type = 'd', rights = 'h', needs = { 'net', 'pci' } },
     { name = 'video', type = 'd', rights = 'h', needs = { 'console' } },
@@ -98,7 +99,7 @@ local sets = {
         'crash', 'iso9660', 'fat', 'ext2', 'memfs', 'nvme', 'virtio-blk',
     } },
     { name = 'net', title = 'BFOS with files and a network', programs = {
-        'crash', 'iso9660', 'memfs', 'e1000', 'rtl8139', 'virtio-net',
+        'crash', 'iso9660', 'memfs', 'e1000', 'rtl8139', 'rtl8125', 'virtio-net',
     } },
     { name = 'cluster', title = 'BFOS with other machines', programs = {
         'crash', 'iso9660', 'ext2', 'memfs', 'e1000', 'clustertest',
