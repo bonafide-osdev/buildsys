@@ -73,7 +73,7 @@ for windows. `scripts/usb.py` tries all of that.
 "BFOS in a graphics mode", in the boot loader's menu, starts the graphics engine too: F4 is your windows, once you've
 logged in, and F1 to F3 are still the console's.
 
-Alt-F2 there is for starting a program: `crash`, or anything else that's in `/bfos/progs`, with its arguments. One that
+Alt-F2 there is for starting a program: choose one, or type its name and arguments (`crash`, for example). One that
 has a window of its own only gets that (try `scribble`, to draw with the mouse), and one that prints something gets a
 terminal. A terminal is another way to see one of the console's, so it's also in the list on F1.
 
@@ -82,7 +82,8 @@ that goes with it: those have their own pointer and window now. Alt-F5 again put
 the same user for now.)
 
 Each user's windows belong to their session (`session`), which the first program with a window starts. Programs use
-`libge` for theirs.
+`libge` for theirs, and `libwidget` for what's usually in one: buttons, lists, menus, and so on (`widgets` has one of each).
+`scripts/widgets.py` tries those.
 
 BFOS can also show the windows of a session of [xw-multiplexer](https://github.com/sparlane/xw-multiplexer) on the
 computer that qemu's on:
