@@ -48,6 +48,15 @@ echo "== what USB mice say about themselves"
 ./build.sh --run output/bfos-x86/usb-mouse/work/usb-mouse/test/go.sh /tmp/mouse-test \
 	> output/check-usb-mouse.log 2>&1 || { tail -n 40 output/check-usb-mouse.log; echo "check-code: usb-mouse: FAIL" >&2; exit 1; }
 
+echo "== graphics-engine"
+./build.sh --run output/bfos-x86/graphics-engine/work/graphics-engine/test/go.sh output/bfos-x86/lib/work/lib/include \
+	output/bfos-x86/libdraw/work/libdraw /tmp/ge-test 1 100000 \
+	> output/check-graphics-engine.log 2>&1 || { tail -n 40 output/check-graphics-engine.log; echo "check-code: graphics-engine: FAIL" >&2; exit 1; }
+# (this makes the container that has xw-server too)
+./build.sh --xwm python3 output/bfos-x86/graphics-engine/work/graphics-engine/test/xwm.py \
+	output/bfos-x86/graphics-engine/work/graphics-engine/xwm.h /xwm/common/wire.hpp /tmp/xwm-test \
+	> output/check-xwm.log 2>&1 || { tail -n 40 output/check-xwm.log; echo "check-code: xwm.h: FAIL" >&2; exit 1; }
+
 echo "== libdraw"
 ./build.sh --run output/bfos-x86/libdraw/work/libdraw/test/go.sh output/bfos-x86/lib/work/lib/include /tmp/draw-test \
 	> output/check-libdraw.log 2>&1 || { tail -n 40 output/check-libdraw.log; echo "check-code: libdraw: FAIL" >&2; exit 1; }
@@ -123,8 +132,10 @@ done
 # shellcheck disable=SC2317 # (xargs runs it)
 script() { # NAME TARGET SCRIPT ARGS...
 	local machine=()
+	local run=--run
 	[ "$2" = bfos-AMD64 ] && machine=(--machine x86_64)
-	if ./build.sh --run python3 "scripts/$3.py" "output/$2/install/boot.cd" "${machine[@]}" \
+	[ "$3" = windows ] && run=--xwm
+	if ./build.sh "${run}" python3 "scripts/$3.py" "output/$2/install/boot.cd" "${machine[@]}" \
 		--keep "output/$3-$1" "${@:4}" > "output/check-$1-$3.log" 2>&1; then
 		echo "== $1-$3: PASS"
 	else
@@ -185,6 +196,9 @@ npm-x86-virtio npm-x86 sockets --card virtio-net-pci
 bfos-x86 bfos-x86 graphics output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
 bfos-AMD64 bfos-AMD64 graphics output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 4
 npm-x86 npm-x86 graphics output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
+bfos-x86 bfos-x86 windows output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
+bfos-AMD64 bfos-AMD64 windows output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 4
+npm-x86 npm-x86 windows output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
 bfos-x86 bfos-x86 input
 bfos-AMD64 bfos-AMD64 input
 npm-x86 npm-x86 input
