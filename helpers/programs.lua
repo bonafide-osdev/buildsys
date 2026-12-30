@@ -87,6 +87,9 @@ local list = {
     { name = 'compliance', rights = 'h', test = true },
     { name = 'crash', type = 'o', needs = { 'auth', 'console', 'keyboard', 'video' } },
     { name = 'session', type = 'o', needs = { 'graphics-engine' }, graphics = true },
+    { name = 'terminal', type = 'o', needs = { 'session', 'crash' }, graphics = true },
+    { name = 'launcher', type = 'o', package = 'terminal', needs = { 'terminal' },
+        graphics = true },
     { name = 'clustertest', type = 'o', package = 'cluster', needs = { 'cluster' } },
     { name = 'crasher', type = 'd', package = 'libtest', needs = { 'devmgr' }, broken = true },
 }
