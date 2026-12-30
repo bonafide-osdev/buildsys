@@ -112,6 +112,10 @@ def check_mouse(d):
     d.click(ENTRY)
     m.type("b", enter=False)
     d.says("Typed 'ab'")
+    m.press("ctrl-c", "ctrl-v")
+    d.says("Typed 'abab'")
+    m.press("backspace", "backspace")
+    d.says("Typed 'ab'")
 
 
 def check_size(d):

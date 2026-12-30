@@ -76,7 +76,8 @@ logged in, and F1 to F3 are still the console's.
 Alt-F2 there is for starting a program: choose one, or type its name and arguments (`crash`, for example). One that
 has a window of its own only gets that (try `scribble`, to draw with the mouse), and one that prints something gets a
 terminal. A terminal is another way to see one of the console's, so it's also in the list on F1. Shift with Page Up, or
-the mouse's wheel, shows what has gone off the top.
+the mouse's wheel, shows what has gone off the top. The mouse chooses text there, Ctrl-Shift-C copies it, and Ctrl-Shift-V types what was
+copied. (Ctrl-C and Ctrl-V, in other windows.)
 
 Several people can use one screen, each with a keyboard and a mouse. Hit alt-F5 on a keyboard, and then click the mouse
 that goes with it: those have their own pointer and window now. Alt-F5 again puts them back with the others. Alt-F6 there is
