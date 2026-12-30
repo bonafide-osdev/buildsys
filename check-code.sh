@@ -207,6 +207,12 @@ npm-x86 npm-x86 windows output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bd
 bfos-x86-smp bfos-x86 session output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 4
 bfos-AMD64 bfos-AMD64 session output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 2
 npm-x86 npm-x86 session output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
+bfos-x86 bfos-x86 terminal output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
+bfos-AMD64 bfos-AMD64 terminal output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 4
+npm-x86 npm-x86 terminal output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
+bfos-x86-smp bfos-x86 seats output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 4
+bfos-AMD64 bfos-AMD64 seats output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
+npm-x86 npm-x86 seats output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
 bfos-x86 bfos-x86 input
 bfos-AMD64 bfos-AMD64 input
 npm-x86 npm-x86 input

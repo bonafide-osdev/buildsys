@@ -81,6 +81,8 @@ int main(int argc, char **argv){
 			case GE_KEYBOARD:
 				keyboard = e.pressed;
 				break;
+			case GE_OTHER:
+				break;
 			case GE_CLOSE:
 				if(++asked == 2){
 					ge_window_free(w);

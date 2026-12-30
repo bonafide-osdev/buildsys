@@ -71,9 +71,15 @@ for windows. `scripts/usb.py` tries all of that.
 ## Windows
 
 "BFOS in a graphics mode", in the boot loader's menu, starts the graphics engine too: F4 is your windows, once you've
-logged in, and F1 to F3 are still the console's. `scribble`, to draw with the mouse, is one that has a window. In crash:
+logged in, and F1 to F3 are still the console's.
 
-    run /bfos/progs/scribble.bin
+Alt-F2 there is for starting a program: `crash`, or anything else that's in `/bfos/progs`, with its arguments. One that
+has a window of its own only gets that (try `scribble`, to draw with the mouse), and one that prints something gets a
+terminal. A terminal is another way to see one of the console's, so it's also in the list on F1.
+
+Several people can use one screen, each with a keyboard and a mouse. Hit alt-F5 on a keyboard, and then click the mouse
+that goes with it: those have their own pointer and window now. Alt-F5 again puts them back with the others. (They're all
+the same user for now.)
 
 Each user's windows belong to their session (`session`), which the first program with a window starts. Programs use
 `libge` for theirs.
@@ -99,7 +105,8 @@ and then `session` at the end of the same line in crash. (None of that is encryp
 for this computer.)
 
 Windows are moved by their title, or anywhere in them with alt, and alt-tab brings the last one to the front. The cross
-in a title asks its program to close it. `scripts/session.py` tries BFOS's own windows, and `scripts/windows.py` tries
+in a title asks its program to close it. `scripts/session.py`, `scripts/terminal.py` and `scripts/seats.py` try BFOS's own
+windows, and `scripts/windows.py` tries
 xw-multiplexer's, in a container that has `xw-server` (`./build.sh --xwm`).
 
 ## Programs from somewhere else

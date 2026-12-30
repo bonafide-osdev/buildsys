@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-License-Identifier: GPL-3.0-only
+"""Boot a CD in a graphics mode, and use text programs in windows, started with alt and F2.
+
+terminal.py IMAGE FONT [--keep DIR] [--machine i386] [--memory MB] [--processors N]
+
+FONT is libdraw's font/spleen-8x16.bdf. DIR/terminal has what the machine said, and a picture of its screen.
+"""
+import argparse
+import importlib.util
+import os
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location("windows", os.path.join(HERE, "windows.py"))
+windows = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(windows)
+graphics, two = windows.graphics, windows.two
+
+TITLE, EDGE = windows.TITLE, windows.EDGE
+WIDTH, HEIGHT = graphics.WIDTH, graphics.HEIGHT
+COLUMNS, ROWS = 80, 24
+INSIDE = 4  # (the terminal's space around its text)
+
+
+class Desktop:
+    """What's on the screen: the window in front, as text."""
+
+    def __init__(self, m):
+        self.m = m
+        self.mouse = windows.Screen(m)
+
+    def front(self):
+        """(x, y, width, height) of what's in the window with the keyboard, and the picture. None: there isn't one."""
+        width, height, pixels = picture = self.m.picture()
+        rows = [y for y in range(height - TITLE) if windows.ACTIVE * 40 in pixels[y * width * 3:(y + 1) * width * 3]]
+        if not rows:
+            return None, picture
+        top = pixels[rows[0] * width * 3:(rows[0] + 1) * width * 3]
+        left = next(x for x in range(width) if top[x * 3:x * 3 + 3] == windows.ACTIVE)
+        right = next(x for x in range(width - 1, 0, -1) if top[x * 3:x * 3 + 3] == windows.ACTIVE)
+        y = rows[0] + EDGE + TITLE
+        return (left + EDGE, y, right - left + 1 - 2 * EDGE, rows[-1] + 1 - EDGE - y), picture
+
+    def text(self, picture, x, y, columns, rows):
+        """The characters from here."""
+        width, _, pixels = picture
+        said = ""
+        for row in range(rows):
+            for column in range(columns):
+                at, top = x + column * WIDTH, y + row * HEIGHT
+                said += self.m.which(b"".join(pixels[((top + j) * width + at) * 3:((top + j) * width + at + WIDTH) * 3]
+                                              for j in range(HEIGHT))) or "~"
+            said = said.rstrip(" ") + "\n"
+        return said
+
+    def title(self):
+        """The front window's."""
+        where, picture = self.front()
+        if where is None:
+            return None
+        return self.text(picture, where[0] + WIDTH // 2, where[1] - TITLE + 4, (where[2] - TITLE) // WIDTH - 1, 1).strip()
+
+    def terminal(self):
+        """What the front window has, if it's as large as a terminal."""
+        where, picture = self.front()
+        if where is None or where[2:] != (COLUMNS * WIDTH + 2 * INSIDE, ROWS * HEIGHT + 2 * INSIDE):
+            return ""
+        return self.text(picture, where[0] + INSIDE, where[1] + INSIDE, COLUMNS, ROWS)
+
+    def wait(self, what, look, seconds=15):
+        """Until this is true."""
+        end = time.time() + seconds
+        while not look():
+            if time.time() > end:
+                raise two.Failed(f"{what} (the front window is '{self.title()}'):\n{self.terminal()}")
+            time.sleep(0.2)
+
+    def wait_title(self, title):
+        """Until the front window has this one. (None: there aren't any)"""
+        self.wait(f"there's no window called '{title}'", lambda: self.title() == title)
+
+    def wait_text(self, text):
+        """Until the terminal in front has this."""
+        self.wait(f"the terminal doesn't have '{text}'", lambda: text in self.terminal())
+
+    def start(self, line):
+        """Alt and F2, and then this."""
+        self.m.press("alt-f2")
+        self.wait_title("Start a program")
+        self.m.type(line)
+
+    def close(self):
+        """Click the front window's cross."""
+        (x, y, width, _), _ = self.front()
+        self.mouse.go(x + width - TITLE // 2, y - TITLE // 2)
+        self.mouse.buttons(1, 0)
+
+
+def check_crash(d):
+    """A terminal with crash in it."""
+    m = d.m
+    print("terminal: does alt and F2 start crash in a window ?")
+    d.start("crash")
+    d.wait_title("crash")
+    d.wait_text("$")
+    m.type("echo Hello, this is in a window")
+    d.wait_text("\nHello, this is in a window\n")
+    print("terminal: is a key that's held typed again ?")
+    m.type("echo ", enter=False)
+    two.boot_test.monitor(m.monitor, "sendkey z 1200")
+    time.sleep(1.2)
+    m.press("ret")
+    d.wait_text("\n" + "z" * 5)
+    count = d.terminal().split("\n")[4].count("z")
+    if not 5 <= count <= 40:
+        raise two.Failed(f"it was typed {count} times")
+    print("terminal: does it move up ?")
+    m.type("help")
+    d.wait_text("\ncrash           Crashes\n$")
+    m.type("help")
+    m.type("echo the end")
+    d.wait_text("\nthe end\n$")
+    if "Crashes" not in d.terminal():
+        raise two.Failed("what was before that has gone:\n" + d.terminal())
+    print("terminal: does ctrl-c stop what's running ?")
+    m.type("showargs busy")
+    d.wait_text("It's busy")
+    m.press("ctrl-c")
+    d.wait_text("^C\n$")
+
+
+def check_others(d):
+    """Other programs."""
+    m = d.m
+    print("terminal: does a program that only prints get a window ?")
+    d.start("showargs \"one two\" three")
+    d.wait_title("showargs")
+    d.wait_text("one two")
+    d.wait_text("(Press Enter to close this)")
+    m.press("ret")
+    d.wait_title("crash")
+    print("terminal: and one that there isn't ?")
+    d.start("nothere")
+    d.wait_text("Couldn't start nothere")
+    m.press("ret")
+    d.wait_title("crash")
+    print("terminal: but not one that has its own window ?")
+    d.start("gewindow mine 144,32,32 200 150")
+    d.wait_title("mine")
+    time.sleep(2)
+    d.wait_title("mine")
+    for _ in range(2):
+        d.close()
+        time.sleep(1)
+    d.wait_title("crash")
+    print("terminal: does crash's 'new' make another window ?")
+    m.type("new showargs four")
+    d.wait_title("showargs")
+    d.wait_text("four")
+    d.close()
+    d.wait_title("crash")
+
+
+def check(m):
+    """All of it."""
+    m.ready(60)
+    m.type("tester")
+    m.type("imatester")
+    m.wait_screen("F4 to see your windows", 20)
+    m.press("f4")
+    d = Desktop(m)
+    d.wait("the windows aren't shown", lambda: m.picture()[2][:3] == graphics.BACKGROUND)
+    d.mouse.x, d.mouse.y = d.mouse.width // 2, d.mouse.height // 2
+    d.wait_title(None)
+    d.mouse.go(d.mouse.width - 1, d.mouse.height - 1)
+    check_crash(d)
+    check_others(d)
+    print("terminal: is it the same crash on the text console ?")
+    m.press("f1")
+    m.wait_screen("Hello tester you have 1 running process\n1: crash", 10)
+    m.press("ctrl-1")
+    m.wait_screen("the end\n$", 10)
+    m.type("echo from the console")
+    m.wait_screen("\nfrom the console", 10)
+    m.press("f1", "f4")
+    d.wait_text("\nfrom the console\n$")
+    print("terminal: does closing its window end it ?")
+    d.close()
+    d.wait_title(None)
+    m.press("f1")
+    m.wait_screen("Hello tester you have 0 running processes", 10)
+    m.never(two.BAD)
+
+
+def main():
+    """Run the checks."""
+    ap = argparse.ArgumentParser()
+    ap.add_argument("image", help="the CD image")
+    ap.add_argument("font", help="the font that it draws with")
+    ap.add_argument("--keep", help="directory to keep the logs in")
+    ap.add_argument("--machine", default="i386", help="which qemu to use")
+    ap.add_argument("--memory", type=int, default=128, help="the machine's memory, in MB")
+    ap.add_argument("--processors", type=int, default=1, help="how many it has")
+    args = ap.parse_args()
+    work = os.path.abspath(args.keep or tempfile.mkdtemp(prefix="terminal."))
+    font = graphics.read_font(args.font)
+    m = graphics.Graphics(font, args, work, "terminal", "52:54:00:12:34:56", "user", ("-smp", str(args.processors)), programs="graphics")
+    try:
+        check(m)
+    except two.Failed as e:
+        print(f"terminal: FAIL: {e}")
+        return 1
+    finally:
+        m.qemu.kill()
+        m.qemu.wait()
+    print("terminal: PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
