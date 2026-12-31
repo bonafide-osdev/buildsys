@@ -98,6 +98,10 @@ kept in your home. (package/users/users.txt has what it is until then.) If sever
 one who's gone away. Their windows aren't there for the others then, but for those that they've shared. Someone else can still use a
 locked screen: `Alt-F5`, a click, and `Alt-F6` to log in.
 
+If the graphics engine crashes, it's started again, and your windows are back a few seconds later. (Not where you'd moved them to. If
+someone else had a seat there, the screen's locked first.) It isn't if that's happened more than five times in a minute: the text
+console is still there, and `drivers restart graphics-engine` tries again. `scripts/engine.py` tries that, and `Alt-F11`.
+
 Each user's windows belong to their session (`session`), which the first program with a window starts. Programs use
 `libge` for theirs, and `libwidget` for what's usually in one: buttons, lists, menus, and so on (`widgets` has one of each).
 `scripts/widgets.py` tries those.
