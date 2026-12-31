@@ -10,6 +10,7 @@ in front of the partition, but for the menu, which is boot/grub/grub.cfg.
 """
 import argparse
 import glob
+import importlib.util
 import os
 import struct
 import subprocess
@@ -22,6 +23,10 @@ SECTOR = 512
 START = 2048  # where the partition is, in sectors
 CODE = 440  # how much of the first sector is GRUB's (the partitions are after it)
 
+spec = importlib.util.spec_from_file_location("boot_test", os.path.join(TOP, "scripts", "boot-test.py"))
+boot_test = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(boot_test)
+
 
 def run(*args, **more):
     subprocess.run(args, check=True, **more)
@@ -32,8 +37,7 @@ def make(image, root, size=64):
     with tempfile.TemporaryDirectory() as work:
         core, files = os.path.join(work, "core"), os.path.join(work, "files")
         run("grub-mkimage", "-O", "i386-pc", "-o", core, "-p", "(hd0,msdos1)/boot/grub", *MODULES)
-        run("mke2fs", "-q", "-F", "-t", "ext2", "-b", "1024", "-I", "128", "-L", "bfos", "-d", root, files,
-            f"{(size * 2048 - START) // 2}k", stderr=subprocess.DEVNULL)
+        boot_test.mke2fs(files, root, "-b", "1024", "-I", "128", "-L", "bfos", size=[f"{(size * 2048 - START) // 2}k"])
         with open(core, "rb") as f:
             core = f.read()
         if len(core) > (START - 1) * SECTOR:

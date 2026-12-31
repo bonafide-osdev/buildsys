@@ -45,7 +45,7 @@ def make_disks(work, big):
     with tempfile.TemporaryDirectory() as root:
         shutil.copy(big, os.path.join(root, "file"))
         for disk, label in (("ext.img", "EXT"), ("bad.img", "BAD")):
-            subprocess.run(["mke2fs", "-q", "-F", "-t", "ext2", "-L", label, "-d", root, disks[disk]], check=True)
+            two.boot_test.mke2fs(disks[disk], root, "-L", label)
         subprocess.run(["xorriso", "-as", "mkisofs", "-quiet", "-V", "SATACD", "-R", "-o", disks["sata.iso"], root],
                        check=True)
     two.boot_test.format_fat32(disks["fat.img"], "FAT")
