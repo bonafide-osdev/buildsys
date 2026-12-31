@@ -93,6 +93,17 @@ Each user's windows belong to their session (`session`), which the first program
 `libge` for theirs, and `libwidget` for what's usually in one: buttons, lists, menus, and so on (`widgets` has one of each).
 `scripts/widgets.py` tries those.
 
+You can use one machine's windows on another, encrypted. First they have to get to know each other: in crash, on one (say, the
+desk) and then on the other (the laptop), where ADDRESS is the desk's:
+
+    remote pair laptop
+    remote pair desk ADDRESS
+
+Both show a number, and want a `yes` if it's the same on both. Then `remote on` lets the machines that the desk knows use its
+windows, until `remote off`, and `remote show desk` on the laptop shows them there. (`remote forget laptop`, on the desk, is
+for when the laptop's lost.) Your home has to be on an ext2 disk, so that nobody else can read the key, and the processor has to
+have rdrand: with qemu, that's `-enable-kvm -cpu host`, or `-cpu max`. `scripts/remote.py` tries it with two machines.
+
 BFOS can also show the windows of a session of [xw-multiplexer](https://github.com/sparlane/xw-multiplexer) on the
 computer that qemu's on:
 
