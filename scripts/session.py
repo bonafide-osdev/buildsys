@@ -289,6 +289,31 @@ def check_closing(s, v, red, blue):
     s.look("and close ?")
 
 
+def check_picture(m, place):
+    """A window that's a picture, drawn again and again. All of what's left has to be from the last time."""
+    print("session: is a picture right, after it's changed a lot ?")
+    x, y = place
+    wide, high = 640, 400
+    m.type(f"run /bfos/progs/gespeed.bin {wide} {high} 1")
+    m.press("f1", "f4")
+    end = time.time() + 30
+    title = ""
+    while "a second" not in title:
+        if time.time() > end:
+            raise two.Failed(f"it didn't finish: its title is '{title}'")
+        time.sleep(1)
+        width, _, pixels = m.picture()
+        cells = [b"".join(pixels[((y - TITLE + 4 + j) * width + x + 4 + i * graphics.WIDTH) * 3:][:graphics.WIDTH * 3] for j in range(graphics.HEIGHT))
+                 for i in range(20)]
+        title = "".join(m.which(cell) or "~" for cell in cells)
+    print(f"session: ({title.strip()})")
+    start = pixels[(y * width + x) * 3]
+    for j in range(high):
+        want = b"".join(bytes(((i + start) & 0xFF, (j + start) & 0xFF, (i ^ j) & 0xFF)) for i in range(wide))
+        if pixels[((y + j) * width + x) * 3:][:wide * 3] != want:
+            raise two.Failed(f"row {j} of the picture is wrong")
+
+
 def check(m, font):
     """All of it."""
     red = Window(font, "red", (144, 32, 32), (48, 64), (200, 150))
@@ -313,6 +338,9 @@ def check(m, font):
     m.press("f1", "f4")
     s.windows.append(green)
     s.look("can there be another session after that one ?")
+    m.press("f1", "ctrl-1")
+    m.wait_screen("$", 15)
+    check_picture(m, (80, 96))
     m.press("f1", "f3")
     m.wait_screen("Goodbye tester", 15)
     m.never(two.BAD)

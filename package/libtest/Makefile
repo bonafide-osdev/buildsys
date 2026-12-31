@@ -5,7 +5,7 @@ LIB_ARGS = C_CODE=$@.c LIB_NAME=$@ SHARED_LIB=$@
 USER_ARGS = C_CODE=$@.c MODULE_NAME=$@
 AUTH = $(STAGING)/lib/libauth.a $(STAGING)/lib/libthing.a
 
-PROGRAMS = uselibs usesgone nothing manyruns hungry nettest showargs manystops endings spawning filetest bigfile movetest restarts rights xwjoin gewindow scribble widgets
+PROGRAMS = uselibs usesgone nothing manyruns hungry nettest showargs manystops endings spawning filetest bigfile movetest restarts rights xwjoin gewindow scribble gespeed widgets
 
 all: $(PROGRAMS) crasher
 
@@ -42,7 +42,7 @@ crasher:
 nettest:
 	$(MAKE) -f one.mk $(USER_ARGS) LDOPTS="$(STAGING)/lib/libudp.a $(AUTH)" all
 
-xwjoin gewindow scribble:
+xwjoin gewindow scribble gespeed:
 	$(MAKE) -f one.mk $(USER_ARGS) LDOPTS="$(STAGING)/lib/libge.a $(STAGING)/lib/libdraw.a $(STAGING)/lib/libudp.a $(AUTH)" all
 
 widgets:
