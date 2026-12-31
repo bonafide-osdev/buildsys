@@ -82,7 +82,7 @@ logged in, and F1 to F3 are still the console's.
 
 Alt-F2 there is for starting a program: choose one, or type its name and arguments (`crash`, for example). One that
 has a window of its own only gets that (try `scribble`, to draw with the mouse), and one that prints something gets a
-terminal. A terminal is another way to see one of the console's, so it's also in the list on F1. Shift with Page Up, or
+terminal. That can be any size: long lines are split again to fit. A terminal is another way to see one of the console's, so it's also in the list on F1. Shift with Page Up, or
 the mouse's wheel, shows what has gone off the top. The mouse chooses text there, Ctrl-Shift-C copies it, and Ctrl-Shift-V types what was
 copied. (Ctrl-C and Ctrl-V, in other windows.)
 
@@ -134,7 +134,7 @@ and then `session` at the end of the same line in crash. (None of that is encryp
 for this computer.)
 
 Windows are moved by their title, or anywhere in them with alt, and alt-tab brings the last one to the front. The cross
-in a title asks its program to close it. `scripts/session.py`, `scripts/terminal.py` and `scripts/seats.py` try BFOS's own
+in a title asks its program to close it. Its edges change its size, and `Alt-F11` gives it all of the screen, or puts it back. `scripts/session.py`, `scripts/terminal.py` and `scripts/seats.py` try BFOS's own
 windows, and `scripts/windows.py` tries
 xw-multiplexer's, in a container that has `xw-server` (`./build.sh --xwm`).
 

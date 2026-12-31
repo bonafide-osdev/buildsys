@@ -11,6 +11,7 @@
 #include "stdlib.h"
 #include "string.h"
 #include "auth/auth.h"
+#include "con/keys.h"
 #include "graphics/ge.h"
 
 #define TYPED 16
@@ -18,13 +19,14 @@
 
 static draw_colour colour;
 static char typed[TYPED + 1], mouse[40];
-static bool keyboard = false;
+static bool keyboard = false, full = false;
 
 static void draw(ge_window *w, bool all){
 	const draw_font *font = draw_font_for(640); // (always the smallest)
 	const int rows = 3 * font->height;
 	char size[40];
-	snprintf(size, sizeof(size), "%ux%u%s", (unsigned)w->picture.width, (unsigned)w->picture.height, keyboard ? " keys" : "");
+	snprintf(size, sizeof(size), "%ux%u%s%s", (unsigned)w->picture.width, (unsigned)w->picture.height, keyboard ? " keys" : "",
+		full ? " full" : "");
 	const char *const text[] = { typed, mouse, size };
 	draw_fill(&w->picture, 0, all ? 0 : TEXT_AT, w->picture.width, all ? (int)w->picture.height : rows, colour);
 	for(int i = 0; i < 3; i++){
@@ -59,7 +61,9 @@ int main(int argc, char **argv){
 		bool all = false;
 		switch(e.type){
 			case GE_KEY:
-				if(e.character == '\b' && length > 0){
+				if(e.key == KEY_F1 + 10 && e.pressed){ // (F11)
+					ge_full(w, !full);
+				}else if(e.character == '\b' && length > 0){
 					typed[length - 1] = '\0';
 				}else if(e.character >= ' ' && length < TYPED){
 					typed[length] = e.character;
@@ -77,6 +81,7 @@ int main(int argc, char **argv){
 				break;
 			case GE_SIZE:
 				all = ge_size(w, e.x, e.y);
+				full = e.pressed;
 				break;
 			case GE_KEYBOARD:
 				keyboard = e.pressed;

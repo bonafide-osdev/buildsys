@@ -32,6 +32,7 @@ class Desktop:
     def __init__(self, m):
         self.m = m
         self.mouse = windows.Screen(m)
+        self.columns, self.rows = COLUMNS, ROWS  # (what the terminal should have)
 
     def front(self):
         """(x, y, width, height) of what's in the window with the keyboard, and the picture. None: there isn't one."""
@@ -67,9 +68,15 @@ class Desktop:
     def terminal(self):
         """What the front window has, if it's as large as a terminal."""
         where, picture = self.front()
-        if where is None or where[2:] != (COLUMNS * WIDTH + 2 * INSIDE, ROWS * HEIGHT + 2 * INSIDE):
+        if where is None or ((where[2] - 2 * INSIDE) // WIDTH, (where[3] - 2 * INSIDE) // HEIGHT) != (self.columns, self.rows):
             return ""
-        return self.text(picture, where[0] + INSIDE, where[1] + INSIDE, COLUMNS, ROWS)
+        return self.text(picture, where[0] + INSIDE, where[1] + INSIDE, self.columns, self.rows)
+
+    def drag(self, x, y):
+        """Make the front window larger by this much, with the mouse."""
+        (left, top, width, height), _ = self.front()
+        self.mouse.drag((left + width + 1, top + height + 1), (x, y))
+        self.mouse.away()
 
     def wait(self, what, look, seconds=15):
         """Until this is true."""
@@ -182,6 +189,38 @@ def check_copy(d):
     d.wait_text(f"$list {text} end\n{text}\nend\n$")
 
 
+def check_size(d):
+    """Making it another size."""
+    m = d.m
+    print("terminal: can its size change ?")
+    text = "".join(chr(ord("a") + i % 26) for i in range(100))
+    end = f"\n{text}\n$"
+    m.type("echo " + text)
+    d.wait_text(f"\n{text[:80]}\n{text[80:]}\n$")
+    d.columns, d.rows = COLUMNS + 30, ROWS + 4
+    d.drag(30 * WIDTH + 3, 4 * HEIGHT + 5)  # (that isn't a whole number of characters)
+    d.wait_text(end)
+    d.columns, d.rows = 45, 12
+    d.drag((45 - COLUMNS - 30) * WIDTH, (12 - ROWS - 4) * HEIGHT)
+    d.wait_text(f"\n{text[:45]}\n{text[45:90]}\n{text[90:]}\n$")
+    m.type("echo smaller")
+    d.wait_text("\nsmaller\n$")
+    print("terminal: can what's gone off the top still be seen ?")
+    for _ in range(4):
+        m.press("shift-pgup")
+    d.wait("it isn't there", lambda: d.terminal().strip() != "" and "smaller" not in d.terminal())
+    print("terminal: can it have all of the screen ?")
+    m.press("alt-f11")
+    columns, rows = (d.mouse.width - 2 * INSIDE) // WIDTH, (d.mouse.height - 2 * INSIDE) // HEIGHT
+    m.type("echo all")
+    d.wait("it hasn't", lambda: f"{text}\n$echo smaller\nsmaller\n$echo all\nall\n$" in d.text(m.picture(), INSIDE, INSIDE, columns, rows))
+    m.press("alt-f11")
+    d.wait_text("\nsmaller\n$echo all\nall\n$")
+    d.columns, d.rows = COLUMNS, ROWS
+    d.drag((COLUMNS - 45) * WIDTH, (ROWS - 12) * HEIGHT)
+    d.wait_text(f"\n{text[:80]}\n{text[80:]}\n$echo smaller\n")
+
+
 def check_others(d):
     """Other programs."""
     m = d.m
@@ -228,6 +267,7 @@ def check(m):
     d.mouse.go(d.mouse.width - 1, d.mouse.height - 1)
     check_crash(d)
     check_copy(d)
+    check_size(d)
     check_others(d)
     print("terminal: is it the same crash on the text console ?")
     m.press("f1")
