@@ -20,6 +20,7 @@ console, or crash's run).
 What a program's allowed to do is in 'rights': 'h' is using the hardware (I/O ports, physical
 memory and interrupts), 'm' is reading the modules (auth's users are in one), and 'n' is
 connecting this machine to others. loader gives it those. Nothing that a user starts has any.
+'r' is for a service that's started again if it ends. (devmgr sees to drivers.)
 
 One that isn't in the package of the same name has 'package'.
 
@@ -52,7 +53,10 @@ local list = {
     { name = 'devmgr', type = 'a', needs = { 'auth' } },
     { name = 'vfs', type = 'a', needs = { 'devmgr' } },
     { name = 'console', type = 'a', needs = { 'devmgr' } },
-    { name = 'graphics-engine', type = 'a', needs = { 'console', 'video' }, graphics = true },
+    {
+        name = 'graphics-engine', type = 'a', rights = 'r',
+        needs = { 'console', 'video' }, graphics = true,
+    },
     { name = 'net', type = 'a', needs = { 'devmgr' } },
     { name = 'cluster', type = 'a', rights = 'n', needs = { 'net' } },
     { name = 'pci', type = 'd', rights = 'h', needs = { 'devmgr' } },
