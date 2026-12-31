@@ -40,6 +40,10 @@ The other tests use KVM if there's a `/dev/kvm` (`BFOS_KVM=0` says not to).
 
 ## Starting from a hard disk
 
+Files on ext2 disks have an owner, and a mode as on Linux. In crash, `share FILE USER read` (or `write`, or `no`) lets another
+user have one of yours, and for a directory, what's made in it from then on. Linux knows those as ACLs. What the system owns is
+everyone's, as far as their mount points let them. `scripts/owners.py` tries all of that.
+
 `scripts/harddisk.py` makes a disk with GRUB and an ext2 partition, which has what's on the CD. BFOS can write to it:
 
     ./build.sh --run python3 scripts/harddisk.py output/bfos.img
