@@ -90,6 +90,7 @@ local list = {
     { name = 'terminal', type = 'o', needs = { 'session', 'crash' }, graphics = true },
     { name = 'launcher', type = 'o', package = 'terminal', needs = { 'terminal' },
         graphics = true },
+    { name = 'remote', type = 'o', needs = { 'session', 'net', 'vfs' }, graphics = true },
     { name = 'clustertest', type = 'o', package = 'cluster', needs = { 'cluster' } },
     { name = 'crasher', type = 'd', package = 'libtest', needs = { 'devmgr' }, broken = true },
 }

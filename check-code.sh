@@ -62,6 +62,10 @@ echo "== session"
 	output/bfos-x86/libdraw/work/libdraw /tmp/session-test 1 100000 \
 	> output/check-session.log 2>&1 || { tail -n 40 output/check-session.log; echo "check-code: session: FAIL" >&2; exit 1; }
 
+echo "== remote"
+./build.sh --run output/bfos-x86/remote/work/remote/test/go.sh output/bfos-x86/mbedtls/work/mbedtls-4.1.2 /tmp/remote-test 1 \
+	> output/check-remote.log 2>&1 || { tail -n 40 output/check-remote.log; echo "check-code: remote: FAIL" >&2; exit 1; }
+
 echo "== libdraw"
 ./build.sh --run output/bfos-x86/libdraw/work/libdraw/test/go.sh output/bfos-x86/lib/work/lib/include /tmp/draw-test \
 	> output/check-libdraw.log 2>&1 || { tail -n 40 output/check-libdraw.log; echo "check-code: libdraw: FAIL" >&2; exit 1; }
@@ -221,6 +225,9 @@ npm-x86 npm-x86 terminal output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.b
 bfos-x86-smp bfos-x86 seats output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 4
 bfos-AMD64 bfos-AMD64 seats output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
 npm-x86 npm-x86 seats output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
+bfos-x86-smp bfos-x86 remote output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 4
+bfos-AMD64 bfos-AMD64 remote output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
+npm-x86 npm-x86 remote output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
 bfos-x86-smp bfos-x86 widgets output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 4
 bfos-AMD64 bfos-AMD64 widgets output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
 npm-x86 npm-x86 widgets output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
