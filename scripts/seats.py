@@ -118,17 +118,25 @@ class Screen(session.Screen):
 
     def bar(self, text):
         """Wait until the end of the bar at the bottom says this."""
+        width, height, _ = self.m.picture()
+        self.says("the bar", width - (len(text) + 1) * graphics.WIDTH, height - windows.TITLE + 4, text)
+
+    def title(self, w, text):
+        """And until the start of a window's title does."""
+        self.says(f"the title of '{w.name}'", w.x + graphics.WIDTH // 2, w.y - windows.TITLE + 4, text)
+
+    def says(self, what, x, y, text):
+        """Wait until there's this text there."""
         end = time.time() + 10
         while True:
-            width, height, pixels = self.m.picture()
-            x, y = width - (len(text) + 1) * graphics.WIDTH, height - windows.TITLE + 4
+            width, _, pixels = self.m.picture()
             said = "".join(self.m.which(b"".join(
                 pixels[((y + j) * width + x + i * graphics.WIDTH) * 3:((y + j) * width + x + (i + 1) * graphics.WIDTH) * 3]
                 for j in range(graphics.HEIGHT))) or "~" for i in range(len(text)))
             if said == text:
                 return
             if time.time() > end:
-                raise two.Failed(f"the bar says '{said}', not '{text}'")
+                raise two.Failed(f"{what} says '{said}', not '{text}'")
 
     def inside(self, what):
         """Is what's in each window right ? (They don't overlap, and their mice aren't over their text)"""
@@ -228,13 +236,56 @@ def another_user(m, qmp, s, font):
     qmp.press("f1")  # (which would take all of the screen)
     time.sleep(1)
     s.inside("or move them, or take the screen ?")
+    share(m, qmp, s, theirs)
     qmp.press("alt", "f6")
-    s.windows.remove(theirs)
-    left.keys = True
+    s.windows.remove(theirs)  # (and that keyboard's for the front window now, which is the right one)
     left.mouse = "30,100 0"
     s.inside("are the others the same once they've logged out ?")
     if s.has(theirs.colour * 40):
         raise two.Failed("someone's logged out, and their window's still there")
+
+
+def share(m, qmp, s, theirs):
+    """Someone can let the other use one of their windows, until they say not to."""
+    left, right = s.windows[:2]
+    qmp.press("alt", "f7")  # (only their own window)
+    x, y = s.corner(SECOND)
+    s.says("the box", x + graphics.WIDTH, y + 2, "Who can use: theirs")
+    s.says("the box", x + graphics.WIDTH, y + 2 * graphics.HEIGHT, " tester               only looks ")
+    qmp.press("ret")
+    s.title(right, "tester: right")
+    m.press("alt-f7")
+    m.press("spc", "ret")
+    s.title(right, "tester, scott: right")
+    s.use(2)
+    s.go(right.x + 40, right.y + 110)
+    s.buttons(1, 0)
+    qmp.press("o")
+    m.press("p")
+    right.typed += "op"
+    right.mouse = "40,110 0"
+    theirs.keys = False
+    s.inside("can someone else use a window that's shared with them ?")
+    m.press("alt-f7")
+    m.press("spc", "ret")
+    s.title(right, "tester: right")
+    theirs.keys = True
+    right.mouse = "30,120 0"  # (the other mouse is still there)
+    qmp.press("q")
+    m.press("r")
+    theirs.typed += "q"
+    right.typed += "r"
+    s.inside("and not once it isn't ?")
+    s.go(right.x + 50, right.y + 110)
+    s.buttons(1, 0)
+    qmp.press("s")
+    theirs.typed += "s"
+    s.inside("or by clicking on it ?")
+    s.go(left.x + 30, left.y + 100)
+    s.use(1)
+    s.go(right.x + 31, right.y + 120)
+    s.go(right.x + 30, right.y + 120)
+    right.mouse = "30,120 0"
 
 
 def check(m, font):
