@@ -22,7 +22,7 @@ bd = builddir()
 for _, file in ipairs({ 'Makefile', 'one.mk', 'libtest.h', 'libinlib.c', 'libbeside.c', 'libgone.c',
         'uselibs.c', 'usesgone.c', 'nothing.c', 'manyruns.c', 'hungry.c', 'nettest.c',
         'showargs.c', 'manystops.c', 'endings.c', 'spawning.c',
-        'filetest.c', 'bigfile.c', 'movetest.c', 'restarts.c', 'crasher.c', 'rights.c',
+        'filetest.c', 'owntest.c', 'bigfile.c', 'movetest.c', 'restarts.c', 'crasher.c', 'rights.c',
         'xwjoin.c', 'gewindow.c', 'scribble.c', 'gespeed.c', 'widgets.c' }) do
     bd:fetch {
         method = 'copyfile',

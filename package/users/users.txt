@@ -2,7 +2,8 @@
 # needs a new one. (So anyone who has the CD can read the passwords)
 #
 #  user NAME NUMBER                 what's after it is theirs. (Each number is from 1, and
-#                                   nobody else's)
+#                                   nobody else's. Their files on ext2 disks have it, so if some are
+#                                   from Linux, it should be the same there: it's often 1000)
 #  password PASSWORD                they can log in with this. (Or with any of them, if there
 #                                   are more)
 #  mount NAME DISK[:/DIRECTORY]     :NAME:/ (or /NAME/) is this directory. DISK is the disk's

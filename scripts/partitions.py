@@ -47,7 +47,7 @@ def make_part(work, label, size, block=512):
     with tempfile.TemporaryDirectory() as root:
         with open(os.path.join(root, "NAME.TXT"), "w", encoding="utf-8") as f:
             f.write(f"it's {label}\n")
-        subprocess.run(["mke2fs", "-q", "-F", "-t", "ext2", "-b", str(max(block, 1024)), "-L", label, "-d", root, path], check=True)
+        two.boot_test.mke2fs(path, root, "-b", str(max(block, 1024)), "-L", label)
     return path
 
 

@@ -187,6 +187,9 @@ npm-x86-high npm-x86 nvme --high
 bfos-x86-smp bfos-x86 partitions --processors 4
 bfos-AMD64 bfos-AMD64 partitions --processors 2
 npm-x86 npm-x86 partitions
+bfos-x86 bfos-x86 owners
+bfos-AMD64 bfos-AMD64 owners
+npm-x86 npm-x86 owners
 bfos-x86 bfos-x86 packets
 npm-x86 npm-x86 packets
 bfos-x86 bfos-x86 discs

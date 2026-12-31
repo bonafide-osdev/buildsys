@@ -162,6 +162,20 @@ def format_fat32(disk, label):
     return disk
 
 
+def mke2fs(disk, root, *options, size=()):
+    """Make an ext2 file system with what's in root. It's all the system's, not whoever's this is on Linux:
+    users' numbers aren't the same there."""
+    subprocess.run(["mke2fs", "-q", "-F", "-t", "ext2", *options, "-d", root, disk, *size],
+                   check=True, stderr=subprocess.DEVNULL)
+    names = [os.path.relpath(os.path.join(top, name), root)
+             for top, dirs, files in os.walk(root) for name in dirs + files]
+    said = subprocess.run(["debugfs", "-w", "-f", "-", disk], check=True, capture_output=True, text=True, input="".join(
+        f'set_inode_field "/{name}" {field} 0\n' for name in names for field in ("uid", "gid")))
+    wrong = [line for line in said.stderr.split("\n") if line and not line.startswith("debugfs ")]
+    if wrong:
+        raise SystemExit(f"{disk}: debugfs said {wrong[0]}")
+
+
 def make_ext2(disk, files):
     """Make the whole disk an ext2 file system, with these files."""
     with tempfile.TemporaryDirectory() as root:
@@ -174,8 +188,7 @@ def make_ext2(disk, files):
                 continue
             with open(path, "w", encoding="utf-8") as f:
                 f.write(text + "\n")
-        subprocess.run(["mke2fs", "-q", "-F", "-t", "ext2", "-L", "VIRTIO", "-d", root, disk],
-                       check=True)
+        mke2fs(disk, root, "-L", "VIRTIO")
 
 
 def split_file(file):

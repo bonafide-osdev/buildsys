@@ -5,7 +5,7 @@ LIB_ARGS = C_CODE=$@.c LIB_NAME=$@ SHARED_LIB=$@
 USER_ARGS = C_CODE=$@.c MODULE_NAME=$@
 AUTH = $(STAGING)/lib/libauth.a $(STAGING)/lib/libthing.a
 
-PROGRAMS = uselibs usesgone nothing manyruns hungry nettest showargs manystops endings spawning filetest bigfile movetest restarts rights xwjoin gewindow scribble gespeed widgets
+PROGRAMS = uselibs usesgone nothing manyruns hungry nettest showargs manystops endings spawning filetest owntest bigfile movetest restarts rights xwjoin gewindow scribble gespeed widgets
 
 all: $(PROGRAMS) crasher
 
@@ -24,7 +24,7 @@ usesgone: libgone
 nothing:
 	$(MAKE) -f one.mk $(USER_ARGS) all
 
-showargs filetest bigfile movetest:
+showargs filetest owntest bigfile movetest:
 	$(MAKE) -f one.mk $(USER_ARGS) LDOPTS="$(STAGING)/lib/libvfs.a $(AUTH)" all
 
 spawning:

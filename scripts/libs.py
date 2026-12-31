@@ -43,7 +43,7 @@ def make_disk(image, work):
         disk = os.path.join(work, "hard.img")
         with open(disk, "wb") as f:
             f.truncate(8 << 20)
-        subprocess.run(["mke2fs", "-q", "-F", "-t", "ext2", "-L", "HARD", "-d", root, disk], check=True)
+        two.boot_test.mke2fs(disk, root, "-L", "HARD")
     return disk
 
 

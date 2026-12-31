@@ -458,7 +458,7 @@ def make_disk(image, work):
                        check=True, stderr=subprocess.DEVNULL)
         with open(disk, "wb") as f:
             f.truncate(8 << 20)
-        subprocess.run(["mke2fs", "-q", "-F", "-t", "ext2", "-L", "HARD", "-d", root, disk], check=True)
+        boot_test.mke2fs(disk, root, "-L", "HARD")
     return ["-drive", f"file={disk},format=raw,if=ide,index=0"]
 
 
