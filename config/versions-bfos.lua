@@ -49,7 +49,7 @@ feature('testthing:url', 'https://github.com/bonafide-osdev/testthing.git#39df3c
 feature('usb-keyboard:url', 'https://github.com/bonafide-osdev/usb-keyboard.git#0f66545a0992cac33f8632d31661f981d020bcc0')
 feature('usb-mouse:url', 'https://github.com/bonafide-osdev/usb-mouse.git#f2afaf05f2b264aecc770f874de2fdbefbee7b59')
 feature('usb-storage:url', 'https://github.com/bonafide-osdev/usb-storage.git#2b7dbd806e04a5b7f3a24478b97126f7b6825d0a')
-feature('vfs:url', 'https://github.com/bonafide-osdev/vfs.git#ae082cf2f47891bfc6f73000710a760a939bb4c9')
+feature('vfs:url', 'https://github.com/bonafide-osdev/vfs.git#55dc54fef3cf33608ceec84a0081e96cc69fcf5f')
 feature('video:url', 'https://github.com/bonafide-osdev/video.git#30a1a05d763a3210ed2af3a50142ed29e2731cb6')
 feature('virtio-blk:url', 'https://github.com/bonafide-osdev/virtio-blk.git#bea417799247e4f465448c6f6b6a0da421d4d9be')
 feature('virtio-net:url', 'https://github.com/bonafide-osdev/virtio-net.git#3515157ef9f1ae53c8ae40c9f17b1234c790dfeb')
