@@ -866,6 +866,7 @@ def main():
         print(f"two-machines: can {ips[0]} talk to {ips[1]} ?")
         for m in machines:
             m.crash()
+            m.type("lock never")  # (it can be a long time between keys)
         talk(a, b, ips)
         print("two-machines: can one get a file from the other ?")
         fetch(a, b, ips)

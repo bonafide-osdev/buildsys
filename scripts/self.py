@@ -86,6 +86,7 @@ def build(args, work, disks):
     try:
         m.ready(60)
         m.crash()
+        m.type("lock never")  # (it can be a long time between keys)
         m.type("git clone -q git://10.0.2.2/buildsys /work/b")
         m.type("cd /work/b")
         m.type(f"buildsys targets/self-x86 --keep-going --parallel-packages 2"
