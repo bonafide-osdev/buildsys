@@ -148,10 +148,14 @@ class Screen:
         """The mouse is where there's nothing else."""
         self.go(self.width - 1, self.height - 1)
 
-    def drag(self, start, by):
-        """Press here, move by this, and let go."""
+    def drag(self, start, by, asks=None):
+        """Press here, move by this, and let go. asks: the window whose program has to ask for that. (It's told that the button
+        isn't held any more once it has. That could be a while, on a busy machine)"""
         self.go(*start)
         self.buttons(1)
+        if asks is not None:
+            asks.says("button 272 pressed")
+            asks.says("button 272 released")
         self.go(start[0] + by[0], start[1] + by[1])
         self.buttons(0)
 
@@ -272,12 +276,12 @@ def check_moving(s, red, blue):
     red.height += 20
     red.says(rf"size {red.width} {red.height} active\.")
     s.check("and from its top left ?")
-    s.drag((blue.x + 5, blue.y + 5), (20, 200))
+    s.drag((blue.x + 5, blue.y + 5), (20, 200), blue)
     blue.x += 20
     blue.y += 200
     s.front(blue)
     s.check("can one that draws its own edges be moved ?")
-    s.drag((blue.x + blue.width - 3, blue.y + blue.height - 3), (-50, 30))
+    s.drag((blue.x + blue.width - 3, blue.y + blue.height - 3), (-50, 30), blue)
     blue.width -= 50
     blue.height += 30
     s.check("and can its size change ?")
