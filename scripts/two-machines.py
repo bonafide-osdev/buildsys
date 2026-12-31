@@ -292,10 +292,23 @@ class Machine(Log):
         """Log in, and start crash. (It's ready)"""
         self.type(user)
         self.type(password)
-        self.wait(f"has said 'yes' about '{user}'", 20)
+        self.wait_either(f"has said 'yes' about '{user}'", "F2 to start a new program", 20)
         self.press("f2")
         self.type("crash")
-        self.wait(f"'{user}' is looking at 'crash'", 20)
+        self.wait_either(f"'{user}' is looking at 'crash'", "crash 0.1 started", 20)
+
+    def wait_either(self, pattern, text, seconds):
+        """Wait until the log has a pattern, or the screen has some text. (With several processors, two programs' lines can
+        be mixed in the log. What's on the screen isn't, but nobody can see that while there's a picture)"""
+        end = time.time() + seconds
+        while True:
+            try:
+                return self.wait(pattern, 0.5)
+            except Failed:
+                if text in self.screen():
+                    return None
+                if time.time() > end or self.qemu.poll() is not None:
+                    raise
 
     def screen(self):
         """What's on its screen."""
