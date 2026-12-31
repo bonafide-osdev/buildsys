@@ -82,7 +82,8 @@ copied. (Ctrl-C and Ctrl-V, in other windows.)
 Several people can use one screen, each with a keyboard and a mouse. Hit alt-F5 on a keyboard, and then click the mouse
 that goes with it: those have their own pointer and window now. Alt-F5 again puts them back with the others. Alt-F6 there is
 for someone else to log in: they get their own windows, and nobody can use the other's. Alt-F6 again logs them out. (F1 to
-F3 only work from the first keyboard, as they're for the whole screen.)
+F3 only work from the first keyboard, as they're for the whole screen.) Alt-F7 lets someone else use the window that you're
+in: its title says who can, and it's forgotten once either of you logs out.
 
 Each user's windows belong to their session (`session`), which the first program with a window starts. Programs use
 `libge` for theirs, and `libwidget` for what's usually in one: buttons, lists, menus, and so on (`widgets` has one of each).
