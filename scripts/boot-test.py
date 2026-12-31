@@ -300,22 +300,39 @@ def read_text(path):
         return ""
 
 
-def says(everything, text, others=120):
+def in_pieces(everything, text, most=5, least=3, short=1):
+    """Does everything start with some of text, with the rest of it after that, in order ?
+
+    In at most so many pieces, and each has at least so many characters, but for one that can be short. (Often that's its first
+    letter.)"""
+    ends = {(0, 0): 0}  # how much of it has been found, and in how many short pieces: the first place that it could end
+    for _ in range(most):
+        further = {}
+        for (done, shorts), end in ends.items():
+            for upto in range(done + 1, len(text) + 1):
+                at = everything.find(text[done:upto], end)
+                if at == -1 or (done == 0 and at != 0):
+                    break
+                now = (upto, shorts + (upto - done < least))
+                if now[1] <= short:
+                    further[now] = min(at + upto - done, further.get(now, len(everything)))
+        if any(done == len(text) for done, _ in further):
+            return True
+        ends = further
+    return False
+
+
+def says(everything, text, others=120, near=600):
     """Is text there, even if what other processors printed is in the middle?
 
-    Either it's in up to three pieces (a processor can stop for a while in the
-    middle of printing), or in any number of them with at most so many other
-    characters (two were printing at the same time)."""
-    for i in range(1, len(text) + 1):
-        first = everything.find(text[:i])
-        if first == -1:
-            break
-        for j in range(i, len(text) + 1):
-            second = everything.find(text[i:j], first + i)
-            if second == -1:
-                break
-            if everything.find(text[j:], second + j - i) != -1:
-                return True
+    Either it's in a few pieces that are near each other (a processor can stop
+    for a while in the middle of printing), or in any number of them with at
+    most so many other characters (two were printing at the same time)."""
+    if text in everything:
+        return True
+    for m in re.finditer(re.escape(text[0]), everything):
+        if in_pieces(everything[m.start():m.start() + len(text) + near], text):
+            return True
     start = everything.find(text[0])
     while start != -1:
         end = start
