@@ -62,6 +62,11 @@ echo "== session"
 	output/bfos-x86/libdraw/work/libdraw /tmp/session-test 1 100000 \
 	> output/check-session.log 2>&1 || { tail -n 40 output/check-session.log; echo "check-code: session: FAIL" >&2; exit 1; }
 
+echo "== ext3's journal"
+printf '%s\n' 1 2 | xargs -P 2 -I SEED ./build.sh --run output/bfos-x86/ext2/work/ext2/test/go.sh \
+	output/bfos-x86/lib/work/lib/include /tmp/ext3-test SEED 30 > output/check-ext3.log 2>&1 \
+	|| { tail -n 40 output/check-ext3.log; echo "check-code: ext3: FAIL" >&2; exit 1; }
+
 echo "== remote"
 ./build.sh --run output/bfos-x86/remote/work/remote/test/go.sh output/bfos-x86/mbedtls/work/mbedtls-4.1.2 /tmp/remote-test 1 \
 	> output/check-remote.log 2>&1 || { tail -n 40 output/check-remote.log; echo "check-code: remote: FAIL" >&2; exit 1; }
@@ -191,6 +196,9 @@ npm-x86-high npm-x86 nvme --high
 bfos-x86-smp bfos-x86 partitions --processors 4
 bfos-AMD64 bfos-AMD64 partitions --processors 2
 npm-x86 npm-x86 partitions
+bfos-x86 bfos-x86 journal output/bfos-x86/ext2/work/ext2/test/test.py
+bfos-AMD64 bfos-AMD64 journal output/bfos-x86/ext2/work/ext2/test/test.py
+npm-x86 npm-x86 journal output/bfos-x86/ext2/work/ext2/test/test.py
 bfos-x86 bfos-x86 owners
 bfos-AMD64 bfos-AMD64 owners
 npm-x86 npm-x86 owners

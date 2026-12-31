@@ -9,7 +9,7 @@ feature('crash:url', 'https://github.com/bonafide-osdev/crash.git#2d8bf41635f2f4
 feature('devmgr:url', 'https://github.com/bonafide-osdev/devmgr.git#57e10d8bf1e16821af1acece4bbd75ebb42c3168')
 feature('dtest:url', 'https://github.com/bonafide-osdev/dtest.git#0bb7911a583a68027fdb996eda9a284a4293c34a')
 feature('e1000:url', 'https://github.com/bonafide-osdev/e1000.git#6fe6a1f47319a3af93ce5fb8acf467f036a06154')
-feature('ext2:url', 'https://github.com/bonafide-osdev/ext2.git#d8b4ff0483cc6952f1fdd7ea4de78345ba7ea569')
+feature('ext2:url', 'https://github.com/bonafide-osdev/ext2.git#cc2a04f972e4caae1d18153a707bedddde99ea02')
 feature('fat:url', 'https://github.com/bonafide-osdev/fat.git#181c1b16a95c8b8833c8bb2113ef76afddc93d18')
 feature('floppy:url', 'https://github.com/bonafide-osdev/floppy.git#5501cd88bf57a737ff7aba9fdd61f2000ac05f34')
 feature('graphics-engine:url', 'https://github.com/bonafide-osdev/graphics-engine.git#a056c8e23ef7a2661621cdf835fb498a1fbbf55e')

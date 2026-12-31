@@ -40,6 +40,9 @@ The other tests use KVM if there's a `/dev/kvm` (`BFOS_KVM=0` says not to).
 
 ## Starting from a hard disk
 
+ext3 disks can be used too. Changes go to the journal first, so if BFOS stops in the middle of some, it puts the disk right itself
+when it's started again. (`mke2fs -t ext3` makes one. An ext2 disk is read-only after that, until e2fsck has been used.)
+
 Files on ext2 disks have an owner, and a mode as on Linux. In crash, `share FILE USER read` (or `write`, or `no`) lets another
 user have one of yours, and for a directory, what's made in it from then on. Linux knows those as ACLs. What the system owns is
 everyone's, as far as their mount points let them. `scripts/owners.py` tries all of that.
