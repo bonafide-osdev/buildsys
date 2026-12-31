@@ -165,6 +165,7 @@ def without_random(machine):
     try:
         m.ready(60)
         m.crash()
+        m.type("lock never")  # (it can be a long time between keys)
         m.wait_screen("crash", 20)
         m.type(f"curl -f http://10.0.2.2:{WEB}/file/none")
         m.wait_screen("(curl returned 22)", 30)
@@ -300,6 +301,7 @@ def main():
     try:
         m.ready(60)
         m.crash()
+        m.type("lock never")  # (it can be a long time between keys)
         for part in (hello, compilers, scripts, buildsyspp):
             part(m)
         git(m, machine)

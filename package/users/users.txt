@@ -9,6 +9,9 @@
 #  mount NAME DISK[:/DIRECTORY]     :NAME:/ (or /NAME/) is this directory. DISK is the disk's
 #        [read-only]                label, or "mem" for the files that are only in memory
 #  mount *                          they have every disk, by its label or number
+#  lock MINUTES                     a screen that they're looking at is locked when it hasn't been used for
+#                                   this long (if this isn't here, it's 10), or "never". They can change
+#                                   it with crash's lock command, which keeps it in their home
 #  allow network                    they can say what the network cards' addresses are
 #  allow drivers                    they can list the drivers, and restart them. (Nobody else can
 #                                   use devmgr)

@@ -92,6 +92,12 @@ for someone else to log in: they get their own windows, and nobody can use the o
 F3 only work from the first keyboard, as they're for the whole screen.) Alt-F7 lets someone else use the window that you're
 in: its title says who can, and it's forgotten once either of you logs out.
 
+A screen that nobody has used for 10 minutes is locked: what you were doing goes on, but it can't be seen until you give your password.
+`Alt-F8` (or `lock`, in crash) does that at once. `lock after 20` changes how many minutes it takes, `lock never` stops it, and that's
+kept in your home. (package/users/users.txt has what it is until then.) If several people are using a screen, it's only locked for the
+one who's gone away. Their windows aren't there for the others then, but for those that they've shared. Someone else can still use a
+locked screen: `Alt-F5`, a click, and `Alt-F6` to log in.
+
 Each user's windows belong to their session (`session`), which the first program with a window starts. Programs use
 `libge` for theirs, and `libwidget` for what's usually in one: buttons, lists, menus, and so on (`widgets` has one of each).
 `scripts/widgets.py` tries those.

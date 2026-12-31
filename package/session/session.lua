@@ -6,5 +6,6 @@ require 'helpers/bfos'
 depend('lib')
 depend('libauth')
 depend('libdraw')
+depend('libvfs')
 
 bfos.component()
