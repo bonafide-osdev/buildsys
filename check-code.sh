@@ -57,6 +57,10 @@ echo "== graphics-engine"
 	output/bfos-x86/lib/work/lib/include/graphics/xwm.h /xwm/common/wire.hpp /tmp/xwm-test \
 	> output/check-xwm.log 2>&1 || { tail -n 40 output/check-xwm.log; echo "check-code: xwm.h: FAIL" >&2; exit 1; }
 
+echo "== console's sizes"
+./build.sh --run output/bfos-x86/console/work/console/test/go.sh output/bfos-x86/lib/work/lib/include /tmp/console-test 1 500 \
+	> output/check-console.log 2>&1 || { tail -n 40 output/check-console.log; echo "check-code: console: FAIL" >&2; exit 1; }
+
 echo "== session"
 ./build.sh --run output/bfos-x86/session/work/session/test/go.sh output/bfos-x86/lib/work/lib/include \
 	output/bfos-x86/libdraw/work/libdraw /tmp/session-test 1 100000 \

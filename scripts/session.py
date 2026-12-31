@@ -44,14 +44,14 @@ class Window:
         self.x, self.y = place
         self.width, self.height = size
         self.typed = self.mouse = ""
-        self.keys = False
+        self.keys = self.full = False
         self.font = {char: lines for lines, char in font.items()}
 
     def pixel(self, x, y):
         """What's here."""
         row, line = divmod(y - TEXT_AT, graphics.HEIGHT)
         if x >= TEXT_AT and 0 <= row < 3:
-            text = (self.typed, self.mouse, f"{self.width}x{self.height}{' keys' if self.keys else ''}")[row]
+            text = (self.typed, self.mouse, f"{self.width}x{self.height}{' keys' if self.keys else ''}{' full' if self.full else ''}")[row]
             at, column = divmod(x - TEXT_AT, graphics.WIDTH)
             if at < len(text) and self.font[text[at]][line] >> (7 - column) & 1:
                 return TEXT
