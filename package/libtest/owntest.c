@@ -65,6 +65,68 @@ static bool is(const char *path, uid_t user, mode_t mode)
 	return s.st_uid == user && (s.st_mode & 07777) == mode;
 }
 
+/* Share a file with one other user, and see that it says so */
+static bool share(const char *path, u32 user, u32 may)
+{
+	const vfs_share one = { .user = user, .may = may };
+	vfs_share got[2];
+	return vfs_set_shares(path, &one, 1) && vfs_get_shares(path, got, 2) == 1 && got[0].user == user && got[0].may == may;
+}
+
+static void make_shares(void)
+{
+	const uid_t me = getuid();
+	const u32 scott = auth_find_user("scott");
+	char name[32];
+	vfs_share many[VFS_SHARES_MAX], got[VFS_SHARES_MAX];
+	check("names", scott != 0 && scott != me && auth_get_user_name(scott, name) && strcmp(name, "scott") == 0
+		&& auth_find_user("nobody") == 0 && !auth_get_user_name(12345, name));
+	check("share given", put("given", "for scott", 0600) && share("given", scott, VFS_SHARE_READ) && is("given", me, 0640));
+	check("share edited", put("edited", "", 0600) && share("edited", scott, VFS_SHARE_READ | VFS_SHARE_WRITE) && is("edited", me, 0660));
+	check("take back", put("taken", "x", 0600) && share("taken", scott, VFS_SHARE_READ) && vfs_set_shares("taken", NULL, 0)
+		&& vfs_get_shares("taken", got, 1) == 0 && is("taken", me, 0600));
+	check("chmod takes back", put("limited", "x", 0600) && share("limited", scott, VFS_SHARE_READ) && chmod("limited", 0600) == 0
+		&& vfs_get_shares("limited", got, 1) == 1 && got[0].may == 0);
+	check("less than everyone", put("notscott", "x", 0644) && share("notscott", scott, 0));
+	check("share team", mkdir("team", 0700) == 0 && put("team/before", "x", 0600)
+		&& share("team", scott, VFS_SHARE_READ | VFS_SHARE_WRITE | VFS_SHARE_USE | VFS_SHARE_NEW));
+	check("make in team", put("team/after", "x", 0666) && is("team/after", me, 0660) && mkdir("team/more", 0777) == 0
+		&& put("team/more/file", "x", 0666) && put("team/secret", "x", 0600));
+	for (u32 i = 0; i < VFS_SHARES_MAX; i++)
+		many[i] = (vfs_share){ .user = 1000 - i, .may = 1 + i % 7 };
+	check("many", put("many", "x", 0600) && vfs_set_shares("many", many, VFS_SHARES_MAX)
+		&& vfs_get_shares("many", got, VFS_SHARES_MAX) == VFS_SHARES_MAX && got[0].user == 1000 - VFS_SHARES_MAX + 1 && got[31].user == 1000);
+	check("delete many", unlink("many") == 0);
+	check("new only for directories", !share("given", scott, VFS_SHARE_READ | VFS_SHARE_NEW) && !share("given", 0, VFS_SHARE_READ) && errno == EINVAL);
+	many[0] = many[1];
+	check("nobody twice", !vfs_set_shares("given", many, 2) && errno == EINVAL);
+	check("not on mem", put("/mem/own", "x", 0600) && !vfs_set_shares("/mem/own", many, 1) && errno == ENOTSUP);
+
+	/* Linux's own, which it keeps with the inode */
+	check("linux's", vfs_get_shares("linux", got, 2) == 1 && got[0].user == scott && got[0].may == VFS_SHARE_READ);
+	many[0] = got[0];
+	many[1] = (vfs_share){ .user = 77, .may = VFS_SHARE_READ | VFS_SHARE_WRITE };
+	check("change linux's", vfs_set_shares("linux", many, 2) && vfs_get_shares("linux", got, 3) == 2 && got[1].user == 77);
+}
+
+static void use_shares(uid_t owner)
+{
+	const vfs_share us = { .user = getuid(), .may = 7 };
+	check("read given", has("given", "for scott"));
+	refused("write given", open("given", O_WRONLY), EACCES);
+	check("share given with ourselves", !vfs_set_shares("given", &us, 1) && errno == EACCES);
+	check("write edited", put("edited", "by scott", 0600) && has("edited", "by scott") && is("edited", owner, 0660));
+	refused("read taken", open("taken", O_RDONLY), EACCES);
+	refused("read limited", open("limited", O_RDONLY), EACCES);
+	refused("read notscott", open("notscott", O_RDONLY), EACCES);
+	refused("read before", open("team/before", O_RDONLY), EACCES);
+	check("write after", put("team/after", "by scott", 0600) && put("team/more/file", "by scott", 0600));
+	refused("read secret", open("team/secret", O_RDONLY), EACCES);
+	check("make in more", put("team/more/ours", "x", 0600) && unlink("team/more/ours") == 0 && unlink("team/secret") == 0);
+	check("read linux's", has("linux", "from linux\n"));
+	refused("write linux's", open("linux", O_WRONLY), EACCES);
+}
+
 static void make(void)
 {
 	const uid_t me = getuid();
@@ -94,6 +156,7 @@ static void make(void)
 
 	/* What was here before users had files is still everyone's */
 	check("system's file", has("system", "old\n") && put("system", "new", 0600) && has("system", "new"));
+	make_shares();
 }
 
 static void other(uid_t owner)
@@ -134,6 +197,7 @@ static void other(uid_t owner)
 	check("our own in sticky", put("sticky/ours", "x", 0600) && unlink("sticky/ours") == 0);
 	refused("delete closed", rmdir("closed"), EACCES);
 	check("delete mine", unlink("mine") == 0);
+	use_shares(owner);
 }
 
 int main(int argc, char **argv)
