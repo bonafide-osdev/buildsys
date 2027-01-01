@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-FileCopyrightText: 2026-2027 Scott Parlane
 # SPDX-License-Identifier: GPL-3.0-only
 """Boot a CD on two machines in a graphics mode, and use the windows of one on the other.
 
-remote.py IMAGE FONT [--keep DIR] [--machine i386] [--memory MB] [--processors N]
+remote.py IMAGE FONT [--keep DIR] [--machine i386] [--memory MB] [--processors N] [--cpu NAME]
 
 FONT is libdraw's font/spleen-8x16.bdf. DIR/desk and DIR/laptop have what the machines said, and pictures of their screens.
 (remote's own test, in its test directory, has what someone between them could try)
@@ -25,6 +25,7 @@ graphics, two = session.graphics, session.two
 
 RED = (144, 32, 32)
 NUMBER = r"\n\s+(\d\d\d \d\d\d)\n"
+RANDOM = 130  # (seconds: how long it can take to have enough random numbers, without rdrand)
 
 
 class Listening(two.Network):
@@ -102,10 +103,10 @@ def refuse(desk, laptop, address):
     """One of them says no."""
     print("remote: and not, if one of them says no ?")
     desk.type("remote pair other")
-    desk.wait_screen("Waiting for the other one", 20)
+    desk.wait_screen("Waiting for the other one", RANDOM)
     laptop.type(f"remote pair other {address}")
     for m in (desk, laptop):
-        m.wait_shown(NUMBER, 30)
+        m.wait_shown(NUMBER, RANDOM)
     desk.type("yes")
     laptop.type("no")
     desk.wait_screen("the other one didn't say yes", 15)
@@ -193,6 +194,7 @@ def main():
     ap.add_argument("--machine", default="i386", help="which qemu to use")
     ap.add_argument("--memory", type=int, default=128, help="each machine's memory, in MB")
     ap.add_argument("--processors", type=int, default=1, help="how many each has")
+    ap.add_argument("--cpu", default="max", help="which processor qemu pretends to have (core2duo has no random numbers of its own)")
     args = ap.parse_args()
     work = os.path.abspath(args.keep or tempfile.mkdtemp(prefix="remote."))
     os.makedirs(work, exist_ok=True)
@@ -205,7 +207,7 @@ def main():
             disks.append(make_disk(work, name))
             machines.append(graphics.Graphics(
                 font, args, work, name, f"52:54:00:12:34:5{number}", f"socket,connect=127.0.0.1:{network.port}",
-                ("-smp", str(args.processors), "-cpu", "max", "-drive", f"file={disks[-1]},format=raw,if=ide,index=0"),
+                ("-smp", str(args.processors), "-cpu", args.cpu, "-drive", f"file={disks[-1]},format=raw,if=ide,index=0"),
                 programs="graphics"))
         ips = two.addresses(machines)
         for m in machines:

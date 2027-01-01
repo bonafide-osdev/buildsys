@@ -117,8 +117,9 @@ desk) and then on the other (the laptop), where ADDRESS is the desk's:
 
 Both show a number, and want a `yes` if it's the same on both. Then `remote on` lets the machines that the desk knows use its
 windows, until `remote off`, and `remote show desk` on the laptop shows them there. (`remote forget laptop`, on the desk, is
-for when the laptop's lost.) Your home has to be on an ext2 disk, so that nobody else can read the key, and the processor has to
-have rdrand: with qemu, that's `-enable-kvm -cpu host`, or `-cpu max`. `scripts/remote.py` tries it with two machines.
+for when the laptop's lost.) Your home has to be on an ext2 disk, so that nobody else can read the key. On a processor that doesn't
+make random numbers itself (`rdrand`), which qemu's usual one doesn't, they're made from when devices interrupt. So `remote` can
+have to wait for some typing, or for the network. `scripts/remote.py` tries it with two machines.
 
 BFOS can also show the windows of a session of [xw-multiplexer](https://github.com/sparlane/xw-multiplexer) on the
 computer that qemu's on:
@@ -166,8 +167,8 @@ The compilers are gcc, g++ and gdc (D programs run on `libd`, so there's no Phob
 
 buildsyspp is on it as well (`buildsys`, from `package/tools/buildsyspp`), and downloads what packages need with
 curl (`wget` there is a small script for that). git is too, for what's on a disk there and for `git://`, `http://`
-and `https://`, but not SSH. HTTPS needs a processor that makes random numbers itself (`rdrand`), which qemu's usual
-one doesn't: start it with `-cpu max`.
+and `https://`, but not SSH. HTTPS needs random numbers, and says so if there aren't enough yet (on a processor without
+`rdrand`, such as qemu's usual one). Then try again after some typing.
 `/tools/share/buildsyspp` is a small project to try (copy it to `/mem` and run its `try.sh`).
 
 `scripts/tools.py` tries what's on it.

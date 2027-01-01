@@ -18,6 +18,7 @@ import ssl
 import subprocess
 import sys
 import tempfile
+import time
 import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -158,9 +159,9 @@ def certificates(work, ca):
              "-CAkey", os.path.join(work, "ca.key"))
 
 
-def without_random(machine):
-    """A processor without its own random numbers: everything but TLS works."""
-    print("tools: and without random numbers ?")
+def without_random(machine, digest):
+    """A processor without its own random numbers: TLS works once enough has happened."""
+    print("tools: and without the processor's random numbers ?")
     m = machine("old", "qemu32")
     try:
         m.ready(60)
@@ -169,8 +170,13 @@ def without_random(machine):
         m.wait_screen("crash", 20)
         m.type(f"curl -f http://10.0.2.2:{WEB}/file/none")
         m.wait_screen("(curl returned 22)", 30)
-        m.type(f"curl -k https://10.0.2.2:{TLS}/file/one")
-        m.wait_screen("curl: (35) TLS needs random numbers", 30)
+        end = time.time() + 120
+        while digest not in m.screen():  # (typing these helps)
+            if time.time() > end:
+                raise two.Failed("there still aren't enough random numbers:\n" + m.screen())
+            m.type(f"curl -k -o /mem/one https://10.0.2.2:{TLS}/file/one")
+            m.type("sha256sum /mem/one")
+            time.sleep(5)
     finally:
         m.qemu.kill()
         m.qemu.wait()
@@ -271,7 +277,7 @@ def git(m, machine):
             m.wait_screen("(curl returned 60)", 5)
         m.type(f"git clone -q https://10.0.2.2:{TLS}/repo /mem/no")
         m.wait_screen("(git returned 128)", 30)
-        without_random(machine)
+        without_random(machine, digest)
     finally:
         for web in webs:
             web.shutdown()

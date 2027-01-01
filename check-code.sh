@@ -249,8 +249,8 @@ bfos-x86-smp bfos-x86 engine output/bfos-x86/libdraw/work/libdraw/font/spleen-8x
 bfos-AMD64 bfos-AMD64 engine output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
 npm-x86 npm-x86 engine output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
 bfos-x86-smp bfos-x86 remote output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 4
-bfos-AMD64 bfos-AMD64 remote output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
-npm-x86 npm-x86 remote output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
+bfos-AMD64 bfos-AMD64 remote output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --cpu core2duo
+npm-x86 npm-x86 remote output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --cpu core2duo
 bfos-x86-smp bfos-x86 widgets output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 4
 bfos-AMD64 bfos-AMD64 widgets output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
 npm-x86 npm-x86 widgets output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
