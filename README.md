@@ -75,6 +75,9 @@ and VIA made (UHCI). They can be plugged in at any time (after hubs too). With q
 A keyboard that isn't for a screen yet is once ctrl-1 is hit on it. (Do `sync` before a stick is taken out.) Mice are
 for windows. `scripts/usb.py` tries all of that, and its `--controller` says which sort to use.
 
+"BFOS with one processor", in the boot loader's menu, is for a computer that has trouble when it uses them all. (There's
+one with a graphics mode too.)
+
 ## Windows
 
 "BFOS in a graphics mode", in the boot loader's menu, starts the graphics engine too: F4 is your windows, once you've

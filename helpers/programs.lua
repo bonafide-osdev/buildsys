@@ -104,11 +104,15 @@ local list = {
 -- What can be started, each with an entry in GRUB's menu (the first one's the default). A
 -- machine whose version (see qemu's -smbios type=1) is 'bfos-' and one's name starts that. They
 -- have the programs in 'programs', and what those need. (Or all of them, or all but the tests.)
--- The files on the CD are the same whichever it is. (graphics: GRUB sets a graphics mode for it)
+-- The files on the CD are the same whichever it is. (graphics: GRUB sets a graphics mode for it.
+-- one: the kernel doesn't use the computer's other processors)
 local sets = {
     { name = 'all', title = 'BFOS', programs = 'all' },
     { name = 'usual', title = 'BFOS without the tests', programs = 'usual' },
     { name = 'graphics', title = 'BFOS in a graphics mode', programs = 'usual', graphics = true },
+    { name = 'one', title = 'BFOS with one processor', programs = 'usual', one = true },
+    { name = 'one-graphics', title = 'BFOS in a graphics mode, with one processor',
+        programs = 'usual', graphics = true, one = true },
     { name = 'small', title = 'BFOS with only a console', programs = { 'crash' } },
     { name = 'files', title = 'BFOS with files', programs = {
         'crash', 'iso9660', 'fat', 'ext2', 'memfs', 'nvme', 'virtio-blk',
@@ -189,6 +193,7 @@ function programs.install(kernel, first)
         bd:cmd('', 'sh', args)
     end
 
+    write('../one-processor', { 'this is for the kernel, which only looks for its name' })
     local names = {}
     for _, set in ipairs(sets) do
         local found = find_programs(set)
@@ -208,6 +213,9 @@ function programs.install(kernel, first)
             end
         end
         table.insert(lines, 'users.txt')
+        if set.one then
+            table.insert(lines, 'one-processor')
+        end
         write(set.name, lines)
         table.insert(names, set.name .. (set.graphics and ' graphics' or ''))
     end
