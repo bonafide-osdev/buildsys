@@ -66,14 +66,14 @@ Disks can be IDE, SATA (AHCI), NVMe, virtio or USB. An NVMe one with qemu:
 
 ## USB
 
-Keyboards, sticks and other disks work, on controllers that have xHCI, and they can be plugged in at any time (after
-hubs too). With qemu:
+Keyboards, sticks and other disks work, on USB 3 controllers (xHCI), USB 2 ones (EHCI) and the USB 1 ones that Intel
+and VIA made (UHCI). They can be plugged in at any time (after hubs too). With qemu:
 
     qemu-system-i386 -m 512 -cdrom output/bfos-x86/install/boot.cd -device qemu-xhci -device usb-kbd \
         -drive file=stick.img,format=raw,if=none,id=stick -device usb-storage,drive=stick
 
 A keyboard that isn't for a screen yet is once ctrl-1 is hit on it. (Do `sync` before a stick is taken out.) Mice are
-for windows. `scripts/usb.py` tries all of that.
+for windows. `scripts/usb.py` tries all of that, and its `--controller` says which sort to use.
 
 ## Windows
 
