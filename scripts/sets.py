@@ -24,6 +24,7 @@ SETS = {
     "all": (["test", "net", "crash", "vfs"], []),
     "usual": (["net", "crash", "vfs", "floppy"], ["test", "dtest", "ping", "pong", "sleep", "testconsole", "testthing",
                                                   "compliance"]),
+    "one": (["net", "crash", "vfs", "floppy"], ["test"]),
     "small": (["crash", "console"], ["vfs", "net", "pci"]),
     "files": (["crash", "vfs", "iso9660"], ["net", "test"]),
     "net": (["crash", "vfs", "net", "e1000"], ["cluster", "test"]),
@@ -40,6 +41,9 @@ def check(m, name):
     wrong = [p for p in there if p not in modules] + [p for p in gone if p in modules]
     if wrong:
         raise two.Failed(f"{name} is wrong about {wrong}: it has {modules}")
+    ready = re.search(r"(\d+) of \d+ processors are ready", m.kernel.said()) # (NPM only ever uses one)
+    if ready and ready[1] != ("1" if name == "one" else "2"):
+        raise two.Failed(f"{name} uses {ready[1]} processors")
     m.never(two.BAD)
     print(f"sets: {name} has {len(modules)} programs")
 
@@ -54,7 +58,7 @@ def main():
     args = ap.parse_args()
     work = os.path.abspath(args.keep or tempfile.mkdtemp(prefix="sets."))
     for name in SETS:
-        m = two.Machine(args, work, name, "52:54:00:12:34:56", "user", programs=name)
+        m = two.Machine(args, work, name, "52:54:00:12:34:56", "user", ("-smp", "2"), programs=name)
         try:
             check(m, name)
         except two.Failed as e:
