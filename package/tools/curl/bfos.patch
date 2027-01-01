@@ -17,8 +17,8 @@
    }
 +  /* (mbedtls_init didn't say so, as everything but TLS works without it) */
 +  if(psa_crypto_init() != PSA_SUCCESS) {
-+    failf(data, "TLS needs random numbers, and this processor doesn't have "
-+          "its own (rdrand)");
++    failf(data, "TLS needs random numbers, and there aren't enough yet: try "
++          "again soon");
 +    return CURLE_SSL_CONNECT_ERROR;
 +  }
  

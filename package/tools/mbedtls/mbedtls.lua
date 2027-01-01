@@ -1,9 +1,9 @@
--- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-FileCopyrightText: 2026-2027 Scott Parlane
 -- SPDX-License-Identifier: GPL-3.0-only
 
 --[[
-mbedTLS, as libraries for programs on BFOS (tools/curl, for https). Its random numbers are only ever
-the processor's own, so without those (rdrand) there's no TLS: see bfos.patch
+mbedTLS, as libraries for programs on BFOS (tools/curl, for https). Its random numbers are
+the kernel's, and there's no TLS until that has some: see bfos.c
 ]]
 require 'helpers/buildsys'
 
@@ -20,6 +20,11 @@ bd:extract(bd:fetch {
     uri = site .. src .. '/' .. src .. '.tar.bz2',
 })
 bd:patch(src, 1, { './package/tools/mbedtls/bfos.patch' })
+bd:fetch {
+    method = 'copyfile',
+    uri = './package/tools/mbedtls/bfos.c',
+}
+bd:cp('', {}, 'bfos.c', src .. '/tf-psa-crypto/platform/')
 
 -- (these came with it, and making them again needs more of python than there is)
 local wrappers = '../tf-psa-crypto/core/psa_crypto_driver_wrappers'
