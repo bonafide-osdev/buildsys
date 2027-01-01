@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-FileCopyrightText: 2026-2027 Scott Parlane
 # SPDX-License-Identifier: GPL-3.0-only
 """Use USB devices, and plug them in and unplug them. Then look at the disks from Linux.
 
-usb.py IMAGE [--keep DIR] [--machine i386] [--memory MB] [--processors N]
+usb.py IMAGE [--controller xhci] [--keep DIR] [--machine i386] [--memory MB] [--processors N]
+
+--controller is which sort to use: xhci, uhci (USB 1), or ehci (USB 2, and then three USB 1 controllers have the same
+ports, as on a PC).
 
 It says what it's checking as it does it. What the machine said is in DIR/usb.
 """
@@ -24,7 +27,14 @@ two = sata.two
 
 BIG = 24  # MiB
 FAT_BIG = 4
-CONTROLLER = "xhci"
+
+# What qemu calls them, and how much can be written in a reasonable time
+CONTROLLERS = {
+    "xhci": (["qemu-xhci,id=usb"], BIG),
+    "uhci": (["piix3-usb-uhci,id=usb"], 3),
+    "ehci": (["ich9-usb-ehci1,id=usb,multifunction=on,addr=1d.7"]
+             + [f"ich9-usb-uhci{n + 1},masterbus=usb.0,firstport={n * 2},multifunction=on,addr=1d.{n}" for n in range(3)], BIG),
+}
 
 
 def make_disks(work):
@@ -39,10 +49,12 @@ def make_disks(work):
     return disks
 
 
-def options(disks):
+def options(disks, controller):
     """qemu's, for a controller with all of those. Port 2 has a hub, with another in its port 3."""
-    bus = f"bus={CONTROLLER}.0"
-    extra = ["-device", f"qemu-xhci,id={CONTROLLER}"]
+    bus = "bus=usb.0"
+    extra = []
+    for device in CONTROLLERS[controller][0]:
+        extra += ["-device", device]
     for name, path in disks.items():
         extra += ["-drive", f"file={path},format=raw,if=none,id={name}"]
     for device in ("usb-storage,drive=fast,id=sfast,port=1", "usb-hub,id=hub,port=2", "usb-hub,id=hub2,port=2.3",
@@ -58,7 +70,7 @@ def monitor(m, command):
 
 def plug(m, device):
     """Plug something in."""
-    monitor(m, f"device_add {device},bus={CONTROLLER}.0")
+    monitor(m, f"device_add {device},bus=usb.0")
 
 
 def echo(m, text):
@@ -71,8 +83,11 @@ def echo(m, text):
         time.sleep(0.5)
 
 
-def check(m):
+def check(m, controller):
     """Do all of it."""
+    big = CONTROLLERS[controller][1]
+    fat_big = min(big, FAT_BIG)
+    later = "2.4" if controller == "uhci" else "3"  # (it only has two ports)
     m.ready(90)
     end = time.time() + 30
     while len(re.findall("EXT2: found|FAT: it's FAT32|ISO9660: found", m.said())) < 3 and time.time() < end:
@@ -82,17 +97,17 @@ def check(m):
     echo(m, "AbC_:/9 usb")
 
     m.type("cd /bfos/progs")
-    for disk, big in (("fast", BIG), ("hubfat", FAT_BIG)):
+    for disk, size in (("fast", big), ("hubfat", fat_big)):
         print(f"usb: can a file be written on /{disk} ?")
-        sata.run(m, f"./bigfile.bin write {big} /{disk}/new", f"wrote /{disk}/new")
-        sata.run(m, f"./bigfile.bin check {big} /{disk}/new", f"right: /{disk}/new")
-    for driver, times, wait in (("usb-storage", 6, 150), ("xhci", 3, 700)):
+        sata.run(m, f"./bigfile.bin write {size} /{disk}/new", f"wrote /{disk}/new")
+        sata.run(m, f"./bigfile.bin check {size} /{disk}/new", f"right: /{disk}/new")
+    for driver, times, wait in (("usb-storage", 6, 150), (controller, 3, 700)):
         print(f"usb: can one be written while {driver} is restarted ?")
-        m.type(f"./restarts.bin {driver} {times} {wait} ./bigfile.bin write {BIG} /fast/{driver}")
+        m.type(f"./restarts.bin {driver} {times} {wait} ./bigfile.bin write {big} /fast/{driver}")
         m.wait_screen(f"wrote /fast/{driver}", 120)
         m.wait_screen("restarts:", 60)
         time.sleep(3)  # (until the keyboard's back)
-        sata.run(m, f"./bigfile.bin check {BIG} /fast/{driver}", f"right: /fast/{driver}")
+        sata.run(m, f"./bigfile.bin check {big} /fast/{driver}", f"right: /fast/{driver}")
         m.type("delete /fast/" + driver if driver == "usb-storage" else "echo")
 
     print("usb: does the mouse move ?")
@@ -111,36 +126,38 @@ def check(m):
     echo(m, "it is back")
 
     print("usb: and disks ?")
-    plug(m, "usb-storage,drive=later,id=slater,port=3")
+    plug(m, "usb-storage,drive=later,id=slater,port=" + later)
     sata.retry(m, "mounts", ":later:", 20)
-    sata.run(m, f"./bigfile.bin write {FAT_BIG} /later/new", "wrote /later/new")
+    sata.run(m, f"./bigfile.bin write {fat_big} /later/new", "wrote /later/new")
     m.type("sync")
     time.sleep(2)
     monitor(m, "device_del slater")
     time.sleep(1)
     sata.retry(m, "ls /later", "There isn't a /later", 20)
     monitor(m, "drive_add 0 file=" + os.path.join(os.path.dirname(m.work), "later.img") + ",format=raw,if=none,id=again")
-    plug(m, "usb-storage,drive=again,id=sagain,port=3")
+    plug(m, "usb-storage,drive=again,id=sagain,port=" + later)
     sata.run(m, "echo", "$", 5)
-    sata.retry(m, f"./bigfile.bin check {FAT_BIG} /later/new", "right: /later/new", 20)
+    sata.retry(m, f"./bigfile.bin check {fat_big} /later/new", "right: /later/new", 20)
 
-    print("usb: is all that's behind a hub gone with it ?")
-    monitor(m, "device_del hub")
-    time.sleep(2)
-    sata.retry(m, "ls /hubfat", "There isn't a /hubfat", 20)
-    sata.run(m, f"./bigfile.bin check {BIG} /fast/xhci", "right: /fast/xhci")
+    if controller != "ehci":  # (qemu crashes if something's sent to a hub that was just here, on a port that two share)
+        print("usb: is all that's behind a hub gone with it ?")
+        monitor(m, "device_del hub")
+        time.sleep(2)
+        sata.retry(m, "ls /hubfat", "There isn't a /hubfat", 20)
+    sata.run(m, f"./bigfile.bin check {big} /fast/{controller}", f"right: /fast/{controller}")
     m.type("sync")
     time.sleep(3)
-    if len(set(re.findall(r"PCI: \S+ has an interrupt of its own \(\d+\)", m.said()))) != 1:
+    if controller == "xhci" and len(set(re.findall(r"PCI: \S+ has an interrupt of its own \(\d+\)", m.said()))) != 1:
         raise two.Failed("the controller doesn't have an interrupt of its own")
     m.never(two.BAD)
 
 
-def check_disks(disks):
+def check_disks(disks, controller):
     """Does Linux think that they're right too ? Returns what isn't."""
     wrong = []
+    size = CONTROLLERS[controller][1]
     right = os.path.join(os.path.dirname(disks["fast"]), "right")
-    for name, file, big in (("fast", "new", BIG), ("fast", "xhci", BIG), ("later", "new", FAT_BIG)):
+    for name, file, big in (("fast", "new", size), ("fast", controller, size), ("later", "new", min(size, FAT_BIG))):
         sata.make_file(right, big)
         with open(right, "rb") as f:
             if sata.debugfs(disks[name], "cat " + file) != f.read():
@@ -155,6 +172,7 @@ def main():
     """Run the checks."""
     ap = argparse.ArgumentParser()
     ap.add_argument("image", help="the CD image")
+    ap.add_argument("--controller", default="xhci", choices=sorted(CONTROLLERS), help="which sort of controller")
     ap.add_argument("--keep", help="directory to keep the logs and disks in")
     ap.add_argument("--machine", default="i386", help="which qemu to use")
     ap.add_argument("--memory", type=int, default=128, help="the machine's memory, in MB")
@@ -163,18 +181,19 @@ def main():
     work = os.path.abspath(args.keep or tempfile.mkdtemp(prefix="usb."))
     os.makedirs(work, exist_ok=True)
     disks = make_disks(work)
-    m = two.Machine(args, work, "usb", "52:54:00:12:34:56", "user", options(disks) + ["-smp", str(args.processors)], "usb")
+    extra = options(disks, args.controller) + ["-smp", str(args.processors)]
+    m = two.Machine(args, work, "usb", "52:54:00:12:34:56", "user", extra, "usb")
     wrong = []
     try:
-        check(m)
+        check(m, args.controller)
     except two.Failed as e:
         wrong.append(str(e))
         print(m.screen())
-        print("\n".join(line for line in m.said().split("\n") if re.search("XHCI|USB-|DevMgr:|VFS:|EXT2", line))[-5000:])
+        print("\n".join(line for line in m.said().split("\n") if re.search("[XUE]HCI|USB-|DevMgr:|VFS:|EXT2", line))[-5000:])
     finally:
         m.qemu.kill()
         m.qemu.wait()
-    wrong = wrong or check_disks(disks)
+    wrong = wrong or check_disks(disks, args.controller)
     for what in wrong:
         print(f"usb: FAIL: {what}")
     print("usb: FAIL" if wrong else "usb: PASS")

@@ -1,5 +1,5 @@
 #!/bin/bash
-# SPDX-FileCopyrightText: 2026 Scott Parlane
+# SPDX-FileCopyrightText: 2026-2027 Scott Parlane
 # SPDX-License-Identifier: GPL-3.0-only
 #
 # Checks to run before every commit: lint the build scripts, build each
@@ -183,6 +183,11 @@ npm-x86-harddisk npm-x86 programs --harddisk npm-x86
 bfos-x86-smp bfos-x86 usb --processors 4
 bfos-AMD64 bfos-AMD64 usb --processors 2
 npm-x86 npm-x86 usb
+bfos-x86-uhci bfos-x86 usb --controller uhci
+npm-x86-uhci npm-x86 usb --controller uhci
+bfos-x86-ehci bfos-x86 usb --controller ehci --processors 4
+bfos-AMD64-ehci bfos-AMD64 usb --controller ehci --processors 2
+npm-x86-ehci npm-x86 usb --controller ehci
 bfos-x86-smp bfos-x86 drivers --processors 4 --card rtl8139
 bfos-AMD64 bfos-AMD64 drivers --processors 2
 npm-x86 npm-x86 drivers --card virtio-net-pci

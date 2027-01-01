@@ -1,4 +1,4 @@
--- SPDX-FileCopyrightText: 2026 Scott Parlane
+-- SPDX-FileCopyrightText: 2026-2027 Scott Parlane
 -- SPDX-License-Identifier: GPL-3.0-only
 
 --[[
@@ -64,10 +64,12 @@ local list = {
     { name = 'ahci', type = 'd', rights = 'h', needs = { 'vfs', 'pci' } },
     { name = 'nvme', type = 'd', rights = 'h', needs = { 'vfs', 'pci' } },
     { name = 'xhci', type = 'd', rights = 'h', needs = { 'pci' } },
-    { name = 'usb-storage', type = 'd', needs = { 'vfs', 'xhci' } },
+    { name = 'uhci', type = 'd', rights = 'h', needs = { 'pci' } },
+    { name = 'ehci', type = 'd', rights = 'h', needs = { 'pci', 'uhci' } },
+    { name = 'usb-storage', type = 'd', needs = { 'vfs', 'xhci', 'ehci' } },
     { name = 'keyboard', type = 'd', rights = 'h', needs = { 'console' } },
-    { name = 'usb-keyboard', type = 'd', needs = { 'console', 'xhci' } },
-    { name = 'usb-mouse', type = 'd', needs = { 'console', 'xhci' } },
+    { name = 'usb-keyboard', type = 'd', needs = { 'console', 'xhci', 'ehci' } },
+    { name = 'usb-mouse', type = 'd', needs = { 'console', 'xhci', 'ehci' } },
     { name = 'rtl8139', type = 'd', rights = 'h', needs = { 'net', 'pci' } },
     { name = 'rtl8125', type = 'd', rights = 'h', needs = { 'net', 'pci' } },
     { name = 'e1000', type = 'd', rights = 'h', needs = { 'net', 'pci' } },
