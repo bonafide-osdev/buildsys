@@ -43,7 +43,7 @@ feature('remote:url', 'https://github.com/bonafide-osdev/remote.git#54fcb5952d37
 feature('rtl8125:url', 'https://github.com/bonafide-osdev/rtl8125.git#86293aaedfe24fd8ed22a789ad41defeaccce7cf')
 feature('rtl8139:url', 'https://github.com/bonafide-osdev/rtl8139.git#ac26e9d44db412b211b809167a0a218d98bf76fd')
 feature('serial:url', 'https://github.com/bonafide-osdev/serial.git#986bc427b3de82ef23cc9f0c30734079958469a5')
-feature('session:url', 'https://github.com/bonafide-osdev/session.git#ce5ac7f7b168aaef17867fc047a1335b7efd3cd3')
+feature('session:url', 'https://github.com/bonafide-osdev/session.git#171c4d743675276bf74c06cb408fc9a29fe4d61e')
 feature('sleep:url', 'https://github.com/bonafide-osdev/sleep.git#13932e50941e713392d9dcdc871ee0f99360b668')
 feature('terminal:url', 'https://github.com/bonafide-osdev/terminal.git#a58624e7f01facfad624d2388362d9616e51868e')
 feature('test:url', 'https://github.com/bonafide-osdev/test.git#2aefd246a930cd7f349bc4666aec3df0f09baac5')
