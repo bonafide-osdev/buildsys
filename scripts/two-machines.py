@@ -288,6 +288,15 @@ class Machine(Log):
             if "Pairing successful" not in self.screen():
                 self.press("ctrl-1")
 
+    def join_mouse(self, number=r"\d+"):
+        """Press both of the mouse's buttons, so that it's for the same screen as the keyboard. Until then it does nothing."""
+        end = time.time() + 20
+        while not re.search(rf"CONSOLE: mouse {number} is for screen \d+ now", self.said()):
+            if time.time() > end:
+                raise Failed(f"{self.name}'s mouse can't be used")
+            boot_test.monitor(self.monitor, "mouse_button 3", "mouse_button 0")  # (left is 1, and right is 2)
+            time.sleep(0.5)
+
     def crash(self, user="tester", password="imatester"):
         """Log in, and start crash. (It's ready)"""
         self.type(user)

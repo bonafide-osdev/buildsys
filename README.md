@@ -73,7 +73,8 @@ and VIA made (UHCI). They can be plugged in at any time (after hubs too). With q
         -drive file=stick.img,format=raw,if=none,id=stick -device usb-storage,drive=stick
 
 A keyboard that isn't for a screen yet is once ctrl-1 is hit on it. (Do `sync` before a stick is taken out.) Mice are
-for windows. `scripts/usb.py` tries all of that, and its `--controller` says which sort to use.
+for windows, and each has to be told that it's for a screen too: press its left and right buttons together. It goes with the
+keyboard that was used last. `scripts/usb.py` tries all of that, and its `--controller` says which sort to use.
 
 "BFOS with one processor", in the boot loader's menu, is for a computer that has trouble when it uses them all. (There's
 one with a graphics mode too.)

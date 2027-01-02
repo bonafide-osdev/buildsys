@@ -110,6 +110,7 @@ def check(m, controller):
         sata.run(m, f"./bigfile.bin check {big} /fast/{driver}", f"right: /fast/{driver}")
         m.type("delete /fast/" + driver if driver == "usb-storage" else "echo")
 
+    m.join_mouse()
     print("usb: does the mouse move ?")
     monitor(m, "mouse_move 20 30")
     monitor(m, "mouse_button 1")

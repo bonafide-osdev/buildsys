@@ -66,6 +66,11 @@ class Graphics(two.Machine):
         self.size = (0, 0)
         super().__init__(*args, **more)
 
+    def ready(self, seconds):
+        """Wait until it has started, with a keyboard and a mouse for the screen."""
+        super().ready(seconds)
+        self.join_mouse()
+
     def which(self, cell):
         """Which character do these pixels have ? None: they aren't one."""
         behind = {cell[at:at + 3] for at in range(0, len(cell), 3)}

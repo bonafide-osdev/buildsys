@@ -4,7 +4,7 @@ feature('ahci:url', 'https://github.com/bonafide-osdev/ahci.git#5aa26ce313697304
 feature('auth:url', 'https://github.com/bonafide-osdev/auth.git#5cd86a0a5e39301570f52093ad77c65ee05c2915')
 feature('cluster:url', 'https://github.com/bonafide-osdev/cluster.git#3c48a18def8fba815ed238bde3fe811ece10328c')
 feature('compliance:url', 'https://github.com/bonafide-osdev/compliance.git#9f3754ea4db7dd36b577eefb71b92c204d458ed5')
-feature('console:url', 'https://github.com/bonafide-osdev/console.git#49a220a9897acf959779a6d6bef2fedf0cc8b104')
+feature('console:url', 'https://github.com/bonafide-osdev/console.git#d5f86094b88c8b39fbb073b4377afa750ef12658')
 feature('crash:url', 'https://github.com/bonafide-osdev/crash.git#a503f3c7e81c40618e4cc4e833eea8ff1876ab69')
 feature('devmgr:url', 'https://github.com/bonafide-osdev/devmgr.git#57e10d8bf1e16821af1acece4bbd75ebb42c3168')
 feature('dtest:url', 'https://github.com/bonafide-osdev/dtest.git#0bb7911a583a68027fdb996eda9a284a4293c34a')
