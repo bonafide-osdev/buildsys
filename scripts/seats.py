@@ -295,13 +295,12 @@ def check(m, font):
     m.ready(60)
     qmp = Qmp(os.path.join(m.work, "qmp.sock"))
     end = time.time() + 30
-    while "Login: x" not in m.screen():  # (its driver can take longer to start)
+    while not m.asks("x"):  # (its driver can take longer to start)
         if time.time() > end:
             raise two.Failed("the second keyboard doesn't work")
         qmp.press("ctrl", "1")  # (it's for the same screen)
         qmp.press("x")
         time.sleep(1)
-    m.press(*["backspace"] * 40)
     m.crash()
     for w in (left, right):
         session.run(m, w.name, w.colour, w.width, w.height)

@@ -81,8 +81,14 @@ one with a graphics mode too.)
 
 ## Windows
 
-"BFOS in a graphics mode", in the boot loader's menu, starts the graphics engine too: F4 is your windows, once you've
-logged in, and F1 to F3 are still the console's.
+"BFOS in a graphics mode", in the boot loader's menu, starts with a screen to log in at. It says how to use a keyboard
+there (ctrl-1), and then a mouse. Once you've logged in, it shows your windows. F1 is the console's menu: F4 goes back to your
+windows, and F3 logs out. Your programs carry on, and your windows are there the next time. F1 on the login screen is for logging
+in with text, which is also what there is if the graphics engine doesn't start, and F4 goes back. `scripts/login.py` tries all of that.
+
+A program could draw something that looks like the login screen, to be told your password. Programs never get F1 or Alt-F8, so those
+show which it is: on the real one, F1 asks for your name in text, and Alt-F8 does nothing. Otherwise, F1 is the menu of whoever left
+it there, and Alt-F8 locks the screen and says who that is.
 
 Alt-F2 there is for starting a program: choose one, or type its name and arguments (`crash`, for example). One that
 has a window of its own only gets that (try `scribble`, to draw with the mouse), and one that prints something gets a
