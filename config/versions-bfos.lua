@@ -13,7 +13,7 @@ feature('ehci:url', 'https://github.com/bonafide-osdev/ehci.git#50bfeb69c614f3e2
 feature('ext2:url', 'https://github.com/bonafide-osdev/ext2.git#cc2a04f972e4caae1d18153a707bedddde99ea02')
 feature('fat:url', 'https://github.com/bonafide-osdev/fat.git#181c1b16a95c8b8833c8bb2113ef76afddc93d18')
 feature('floppy:url', 'https://github.com/bonafide-osdev/floppy.git#5501cd88bf57a737ff7aba9fdd61f2000ac05f34')
-feature('graphics-engine:url', 'https://github.com/bonafide-osdev/graphics-engine.git#4be14473e55af4902b9f1a480057b56e7fe2a820')
+feature('graphics-engine:url', 'https://github.com/bonafide-osdev/graphics-engine.git#5d8b3d9b66667c5bb2527c8ea4ee5eb6495a3aa0')
 feature('ide:url', 'https://github.com/bonafide-osdev/ide.git#ce11404552f01225b080f636818fac2b6f158bdb')
 feature('iso9660:url', 'https://github.com/bonafide-osdev/iso9660.git#f52712afe2af593673712c6f2ece2a32e6ddf2a8')
 feature('keyboard:url', 'https://github.com/bonafide-osdev/keyboard.git#ed47ee4d6ac31d550d6dd4f9dab994491aa977ea')
