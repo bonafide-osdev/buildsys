@@ -313,6 +313,7 @@ def check(m, font):
     s.places[2] = (s.x, s.y)
     s.windows = [left, right]
     s.use(1)
+    m.join_mouse(1)  # (only the one that qemu starts with has been)
     s.drag((right.x + 60, right.y - 12), (500, 200))
     right.x += 500
     right.y += 200
