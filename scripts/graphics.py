@@ -23,6 +23,9 @@ spec.loader.exec_module(two)
 
 WIDTH, HEIGHT = 8, 16  # (the font's)
 BACKGROUND = b"\x2b\x4c\x6f"  # (the graphics engine's)
+BOX_WIDTH, BOX_HEIGHT = 48 * WIDTH, 7 * HEIGHT  # (what the login screen has in the middle)
+NAME_AT = 11 * WIDTH, 2 * HEIGHT  # (and where in that the name is)
+BAR_SPACE = 4  # (below the text in the bar at the bottom)
 CURSOR = 2  # (how many of a character's lines it covers, at the bottom)
 
 
@@ -67,9 +70,66 @@ class Graphics(two.Machine):
         super().__init__(*args, **more)
 
     def ready(self, seconds):
-        """Wait until it has started, with a keyboard and a mouse for the screen."""
-        super().ready(seconds)
+        """Wait until it has started, with the login screen, and a keyboard and a mouse for that."""
+        self.wait_hint(seconds)
+        end = time.time() + 20
+        while not self.asks():
+            if time.time() > end:
+                raise two.Failed(f"{self.name}'s keyboard doesn't work")
+            self.press("ctrl-1")
         self.join_mouse()
+
+    def wait_hint(self, seconds):
+        """Wait until there's a login screen that needs a keyboard."""
+        hint = "Press ctrl-1 to use this keyboard"
+        self.wait(".", seconds)  # (so qemu's running)
+        end = time.time() + seconds
+        while True:
+            width, height, _ = self.picture()
+            if width and self.text_at((width - len(hint) * WIDTH) // 2, height // 2, len(hint)) == hint:
+                return
+            if time.time() > end:
+                raise two.Failed(f"{self.name} didn't have a login screen in {seconds} seconds")
+            time.sleep(0.3)
+
+    def box(self):
+        """Where the login screen's box is."""
+        self.size = self.picture()[:2]
+        return (self.size[0] - BOX_WIDTH) // 2, (self.size[1] - BOX_HEIGHT) // 2
+
+    def asks(self, name=""):
+        """Is that there, with (at least) this much of a name in it ?"""
+        x, y = self.box()
+        return x > 0 and self.text_at(x + WIDTH, y + 2, 6) == "Log in" and \
+            self.text_at(x + NAME_AT[0], y + NAME_AT[1], len(name)) == name
+
+    def wait_login(self, name=""):
+        """Wait until it is."""
+        end = time.time() + 20
+        while not self.asks(name):
+            if time.time() > end:
+                raise two.Failed(f"there isn't a login screen for '{name}'")
+            time.sleep(0.3)
+
+    def log_in(self, user, password):
+        """Log in there, which shows their windows. (It's ready)"""
+        self.press("esc")
+        self.type(user)
+        self.type(password)
+        end = time.time() + 20
+        while self.text_at(WIDTH, self.size[1] - HEIGHT - BAR_SPACE, len(user) + 1) != user + " ":
+            if time.time() > end:
+                raise two.Failed(f"'{user}' can't log in")
+            time.sleep(0.3)
+
+    def crash(self, user="tester", password="imatester"):
+        """Log in there, and start crash, on the console."""
+        self.log_in(user, password)
+        self.press("f1")
+        self.wait_screen("F2 to start a new program", 20)
+        self.press("f2")
+        self.type("crash")
+        self.wait_screen("crash 0.1 started", 20)
 
     def which(self, cell):
         """Which character do these pixels have ? None: they aren't one."""
@@ -96,6 +156,13 @@ class Graphics(two.Machine):
                 if picture[0] != 0:
                     return picture
         return 0, 0, b""
+
+    def text_at(self, x, y, length):
+        """The text at this place, which can be anywhere. (~ is for what isn't a character)"""
+        width, _, pixels = self.picture()
+        return "".join(self.which(b"".join(
+            pixels[((y + j) * width + x + i * WIDTH) * 3:((y + j) * width + x + (i + 1) * WIDTH) * 3]
+            for j in range(HEIGHT))) or "~" for i in range(length))
 
     def screen(self):
         """What's on its screen. (~ is for what isn't a character)"""
@@ -209,10 +276,12 @@ def check_restart(m):
 
 
 def check(m):
-    """Log in, and use crash."""
+    """Log in with text, and use crash. (Everything else that has a picture uses the login screen)"""
     m.ready(60)
+    m.press("f1")
+    m.wait_screen("Login:", 15)
     print(f"graphics: the screen is {m.size[0]} by {m.size[1]}")
-    m.crash()
+    two.Machine.crash(m)
     m.type('showargs one "two and three" four')
     m.wait_screen("It has 4: [showargs] [one] [two and three] [four]", 15)
     print("graphics: does what's there move up ?")
@@ -228,7 +297,9 @@ def check(m):
     check_windows(m)
     check_restart(m)
     m.press("f3")
-    m.wait_screen("Goodbye tester", 15)
+    m.wait_login("tester")
+    m.press("f1")
+    m.wait_screen("Login:", 15)
     if "~" in m.screen():
         raise two.Failed("there's something on the screen that isn't a character:\n" + m.screen())
     m.never(two.BAD)

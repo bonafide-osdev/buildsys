@@ -342,7 +342,7 @@ def check(m, font):
     m.wait_screen("$", 15)
     check_picture(m, (80, 96))
     m.press("f1", "f3")
-    m.wait_screen("Goodbye tester", 15)
+    m.wait_login("tester")
     m.never(two.BAD)
 
 

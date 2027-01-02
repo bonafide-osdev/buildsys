@@ -227,6 +227,9 @@ bfos-AMD64-virtio bfos-AMD64 sockets --card virtio-net-pci
 bfos-x86-e1000e bfos-x86 sockets --card e1000e
 npm-x86-e1000e npm-x86 sockets --card e1000e
 npm-x86-virtio npm-x86 sockets --card virtio-net-pci
+bfos-x86-smp bfos-x86 login output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 4
+bfos-AMD64 bfos-AMD64 login output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
+npm-x86 npm-x86 login output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
 bfos-x86 bfos-x86 graphics output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf
 bfos-AMD64 bfos-AMD64 graphics output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf --processors 4
 npm-x86 npm-x86 graphics output/bfos-x86/libdraw/work/libdraw/font/spleen-8x16.bdf

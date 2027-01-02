@@ -406,7 +406,7 @@ def check(m, work, programs):
     s.windows.clear()
     s.check("do its windows go when the session does ?")
     m.press("f1", "f3")
-    m.wait_screen("Goodbye tester", 15)
+    m.wait_login("tester")
     m.never(two.BAD)
 
 

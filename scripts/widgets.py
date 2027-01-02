@@ -159,10 +159,7 @@ def check_launcher(d):
 def check(m):
     """All of it."""
     m.ready(60)
-    m.type("tester")
-    m.type("imatester")
-    m.wait_screen("F4 to see your windows", 20)
-    m.press("f4")
+    m.log_in("tester", "imatester")
     d = Widgets(m)
     d.wait("the windows aren't shown", lambda: m.picture()[2][:3] == graphics.BACKGROUND)
     d.mouse.x, d.mouse.y = d.mouse.width // 2, d.mouse.height // 2
